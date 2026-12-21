@@ -68,6 +68,9 @@ export function proposalHTML(d, base, note) {
   const sub = [d.evento && d.cliente ? d.evento : '', d.fecha, d.hora, d.pax ? `${d.pax} invitados` : ''].filter(Boolean).join('  ·  ');
   const hasTour = (d.it || []).some(r => /recorrido/i.test(r[1]));
   const lines = (L) => (L || []).map(([a, b, k]) => `<div class="ln ${k || ''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
+  // 21 dic 2026 (Eric): say up front, under what's included, that the waiters come separately, so they're no surprise under the price.
+  // Waiters and tip paid directly by the client (lines in d.aparte); explained in the client's terms, never as our staffing problem.
+  const apL = d.aparte?.lines || [], mesAparte = apL.some(x => /meseros|bartenders/i.test(x[0])), tipAparte = apL.some(x => /^Propina/.test(x[0]));
   const incl = d.space?.key && d.space.key !== 'rest'
     ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
@@ -233,7 +236,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .iv .gt .n{font-size:9.5pt;opacity:.9;margin-top:.04in}
 .iv .gt .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:30pt;line-height:1;text-align:right}
 .iv .gt .pp{font-size:9pt;opacity:.85;text-align:right;margin-top:.04in}
-.iv .ap{font-size:9pt;color:#5c4a4d;line-height:1.45}
+.iv .ap{font-size:9pt;color:#5c4a4d;line-height:1.45;margin-top:.06in}.iv .ap b{color:#3a2a2d}
 .iv .min2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:11pt;color:#5a1f2b;border-left:2px solid #a0783a;padding-left:.15in;margin:.08in 0}
 .iv .pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25in;margin-top:.18in;padding-top:.16in;border-top:1px solid #d8c9a9}
 .iv .pay .k,.iv .nc .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
@@ -314,7 +317,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <div class="cap3">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div>
     <div class="spc2">
       <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}</div>
-      ${incl.length ? `<div><div class="k" style="margin-bottom:.08in">Ya está contemplado</div><div class="inc1">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div></div>` : ''}
+      ${incl.length ? `<div><div class="k" style="margin-bottom:.08in">Ya está contemplado</div><div class="inc1">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>${mesAparte ? `<div class="k" style="margin:.16in 0 .06in">Aparte</div><div class="inc1"><div>Meseros banqueteros, especialistas en eventos; se les paga directo (vea los precios)</div></div>` : ''}</div>` : ''}
     </div>
   </div>
   ${pageFoot(3)}
@@ -355,7 +358,8 @@ ${(() => {
     ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Directo a los proveedores' : 'Directo al equipo de servicio, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
     <div class="gt"><div><div class="k">Su celebración completa</div><div class="n">${d.dbSinIva ? `Antes de IVA ${esc(d.todoSinIva)} · IVA ${esc(d.ivaTot)} · con IVA ${esc(d.grand)}<br>Pago a Dos Búhos: ${esc(d.dbSinIva)} + IVA = ${esc(d.dbTotal)}` : ''}${d.directo ? `${d.dbSinIva ? '<br>' : `Pago a Dos Búhos ${esc(d.dbTotal)} · `}Directo ${esc(d.directo)}` : (d.dbSinIva ? '' : `${d.fact ? 'Servicio e ' : ''}IVA incluido`)}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
-    ${d.directo ? `<div class="ap">Los meseros banqueteros son una contratación externa que les ayudamos a hacer con las empresas de servicio con las que tenemos convenio; se les paga directamente, en efectivo. La propina se entrega en efectivo con el pago final y no se factura.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : ''}
+    ${mesAparte ? `<div class="ap"><b>Meseros.</b> Dos Búhos pone la cocina, la coordinación y el espacio. El servicio en mesa lo dan meseros banqueteros, especialistas en eventos, de las empresas de servicio con las que trabajamos. Así su evento tiene exactamente los meseros que necesita, y usted les paga directo, en efectivo, a la tarifa del proveedor.</div>` : ''}
+    ${tipAparte ? `<div class="ap"><b>Propina.</b> El ${esc(String(d.propinaPct || 15))} % se entrega en efectivo con el pago final y se reparte entre todo el equipo del evento, cocina y meseros. En efectivo les llega completa. Si necesita factura de todo, va como servicio en la factura, con un cargo administrativo de 4 %.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : (d.directo && d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="ap">&#9744; ${esc(d.aparte.check)}.</div>` : '')}
   </div>
   <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${4 + mo} / ${pages}</span></div>
 </section>
