@@ -212,6 +212,8 @@
   .facr.ok b{color:#2a6a3c}
   .facp{width:100%;font:inherit;font-size:15px;min-height:42px;padding:8px 12px;border:1px solid var(--line);background:#fff;box-sizing:border-box}
   @media (min-width:900px){.facr{grid-template-columns:minmax(0,1.3fr) 1fr 1fr;align-items:center}}
+  .f > button.lk{background:none;border:0;padding:6px 0;min-height:44px;font:inherit;font-size:13px;color:var(--wine);text-decoration:underline;cursor:pointer;display:block}
+  label .lx{font-weight:400;color:var(--muted)}
 </style>
 </head>
 <body class="mode-list">
@@ -306,7 +308,7 @@
       <div class="f"><label>Menú por tiempos y conteos</label><textarea data-b="orden.menu" data-def="menu"></textarea></div>
       <div class="f"><label>Alergias y restricciones</label><textarea data-b="orden.alergias" placeholder="Quién, qué y en qué mesa"></textarea></div>
       <div class="f"><label>Barra</label><textarea data-b="orden.barra" data-def="barra"></textarea></div>
-      <div class="f"><label>Cronograma</label><textarea data-b="orden.cronograma" data-def="crono" style="min-height:110px"></textarea></div>
+      <div class="f"><label>Cronograma<span class="lx"> · se arma sola; edítala aquí</span></label><textarea data-b="orden.cronograma" data-def="crono" style="min-height:110px"></textarea></div>
       <div class="f"><label>Peticiones especiales</label><textarea data-b="orden.especiales"></textarea></div>
       <div class="f"><label>Proveedores externos</label><textarea data-b="orden.proveedores" data-def="prov"></textarea></div>
       <div class="f"><label>Contactos del día</label><textarea data-b="orden.contactos" data-def="contactos"></textarea></div>
@@ -483,6 +485,13 @@ function bindInputs() {
     const k = el.dataset.b, v = get(E, k);
     if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? (el.dataset.def ? DEF(el.dataset.def) : "");
     el.addEventListener(el.type === "checkbox" ? "change" : "input", () => { set(E, k, el.type === "checkbox" ? el.checked : el.value); queueSave(); if (!el.matches("textarea")) render(); });
+    // 21 dic 2026 (Eric): sections Velada fills in (schedule, menu, bar…) are edited by hand here; this puts the automatic
+    // text back if someone wants to start over.
+    if (el.matches("textarea[data-def]")) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "lk"; b.textContent = "Volver al texto automático";
+      b.addEventListener("click", () => { if (!confirm("¿Borrar los cambios a mano y volver al texto que arma Velada?")) return; set(E, k, null); el.value = DEF(el.dataset.def); queueSave(); });
+      el.insertAdjacentElement("afterend", b);
+    }
   });
 }
 
