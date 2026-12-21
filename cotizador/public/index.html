@@ -1901,9 +1901,11 @@ function spaceText(S) {
   if (S.s === "rest") return `Una mesa en nuestro restaurante, en horario regular, con ${Q.sobremesaHoras || 3} horas incluidas. Si desean extender la sobremesa, cada hora adicional equivale a una copa de vino por invitado; lo que no se consuma, se lleva en botellas.`;
   if (!S.s) return "";
   const X = LAST && LAST.X, pax = LAST ? LAST.pax : 0, mx = mobMax();
-  const apoyo = X && X.valOn === false ? "Sanitarios atendidos" : "Estacionamiento con valet y sanitarios atendidos";
+  // 21 dic 2026 (Eric): only promise attendants the quote actually budgets (0 people = not mentioned).
+  const hayV = !X || (X.valOn !== false && X.nVal > 0), hayB = !X || X.nBan > 0;
+  const apoyo = hayV && hayB ? "Estacionamiento con valet y sanitarios atendidos" : hayV ? "Estacionamiento con valet" : hayB ? "Sanitarios atendidos" : "";
   const mob = pax > mx ? `mesas y sillas de Dos Búhos para ${mx} invitados (las de los ${pax - mx} restantes se rentan con un proveedor externo, por cuenta del cliente; con gusto les recomendamos uno); mantelería, cristalería y vajilla.` : "mobiliario, mantelería, cristalería y vajilla.";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. ${apoyo}; ${mob}` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.total100 ? `\n\nEl espacio en exclusiva va incluido con su consumo de alimentos y bebidas (su renta sería de ${m(S.desc)} más IVA).` : S.desc ? `\n\nIncluye un descuento de ${S.pct ? String(S.pct).replace(".0", "") + " %" : m(S.desc)} en la renta del espacio.` : "");
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. ${apoyo ? apoyo + "; " + mob : mob.charAt(0).toUpperCase() + mob.slice(1)}` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.total100 ? `\n\nEl espacio en exclusiva va incluido con su consumo de alimentos y bebidas (su renta sería de ${m(S.desc)} más IVA).` : S.desc ? `\n\nIncluye un descuento de ${S.pct ? String(S.pct).replace(".0", "") + " %" : m(S.desc)} en la renta del espacio.` : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();
@@ -1989,7 +1991,7 @@ function proposalData(L) {
   const keep = L => L.filter(x => x[2] !== "red");
   return { cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), hora: horaTexto(), por: g("cv_por"), pax,
     hoy: new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }),
-    space: S.s ? { key: S.s, name: SN[S.s], hrs: S.h || 3, est: !!S.est, aux: S.aux || [], text: spaceText(S) } : null,
+    space: S.s ? { key: S.s, name: SN[S.s], hrs: S.h || 3, est: !!S.est, aux: S.aux || [], text: spaceText(S), valet: !!(LAST && LAST.X && LAST.X.valOn !== false && LAST.X.nVal > 0), banos: !!(LAST && LAST.X && LAST.X.nBan > 0) } : null,
     it: itinerary(F), fb: { lines: keep(F.L), total: m(F.total) }, sp: S.s ? { lines: S.LC, total: m(S.total) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: m(O.total), nota: O.coord ? `Dos Búhos pone el espacio, la cocina y la barra. Con gusto coordinamos además a otros proveedores para su evento; por esa coordinación cobramos el ${O.pct} % de los servicios que coordinamos (mínimo ${m(OX_MIN)}), más IVA.` : "" } : null; })(),
     ...(() => { const A = aparte(F, ST), todo = grand + A.total; return { grand: m(todo), pp: pax ? m(todo / pax) : "", dbTotal: m(grand), directo: A.total ? m(A.total) : "", aparte: A,

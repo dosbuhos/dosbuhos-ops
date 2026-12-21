@@ -72,7 +72,7 @@ export function proposalHTML(d, base, note) {
   // Waiters and tip paid directly by the client (lines in d.aparte); explained in the client's terms, never as our staffing problem.
   const apL = d.aparte?.lines || [], mesAparte = apL.some(x => /meseros|bartenders/i.test(x[0])), tipAparte = apL.some(x => /^Propina/.test(x[0]));
   const incl = d.space?.key && d.space.key !== 'rest'
-    ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
+    ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
   // 19 dic 2026: a menu sheet after "El lugar" when the quote has a menu or bites; the pages after it shift by one.
