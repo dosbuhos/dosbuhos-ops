@@ -2099,7 +2099,7 @@ function margenQuote(F, S, X, ST) {
   const calc = { pax: F.pax, consumo: F.sub || 0, priv: (S.s === "bodega" || S.s === "garden") && $("cz_modo").value !== "renta", hrs: 0, H: 0, crew: {},
     espacio: S.s, sp: S.s ? { renta: Math.max(0, S.sub - S.op - (S.ayuda || 0)) } : null, por: String($("cv_por").value || ""),
     operacion: X ? { cobro: S.total100 ? 0 : X.op } : null, loza: F.loza && F.loza.renta ? { costo: F.loza.kit * F.pax } : null, costIn: costInputs(F) };
-  calc.incluido = !!F.incl; calc.montajeAntes = ST ? Math.max(0, ST.setup - (CV.montajeDespues ?? 1)) : undefined; calc.transporte = transp(); calc.comida = $("st_comida").value || "auto"; calc.fechaIso = $("cv_fecha").value; calc.inicio = $("cv_inicio").value; calc.postre = $("st_postre").value; calc.cocinaFin = $("st_cocina").value; calc.meserosCasa = $("st_mescasa").checked;   // so overtime and the meal follow the real start
+  calc.tourIngreso = ((F.tour || 0) + (F.tnv || 0)) / (1 + P.iva); calc.incluido = !!F.incl; calc.montajeAntes = ST ? Math.max(0, ST.setup - (CV.montajeDespues ?? 1)) : undefined; calc.transporte = transp(); calc.comida = $("st_comida").value || "auto"; calc.fechaIso = $("cv_fecha").value; calc.inicio = $("cv_inicio").value; calc.postre = $("st_postre").value; calc.cocinaFin = $("st_cocina").value; calc.meserosCasa = $("st_mescasa").checked;   // so overtime and the meal follow the real start
   if (ST) { calc.hrs = ST.hrsEv; calc.H = ST.H; calc.crew = { lider: ST.on ? ST.lider : 0, coc: ST.coc, lav: ST.lav, mdb: ST.mdb, meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena || 0, cenaH: ST.cenaH || 0 }; calc.priv = !!ST.priv; }
   try { const PG = VELADA.pagos(calc, CV, {}), K = PG.costo, ch = $("comida_hint");
     const kh = $("cocina_hint"); if (kh) kh.textContent = !ST || !ST.on ? "" : PG.cocina.sale ? `Cocina sale a las ${PG.cocina.sale}; lavaloza y coordinación hasta las ${PG.cocina.hasta}. Tiempo extra por horas reales; en la propina cuentan todo el evento.` : "Sin hora de postre, la cocina se queda hasta el cierre.";
@@ -2134,7 +2134,7 @@ function costInputs(F) {
   const VN = CV.vino || {}, porInv = F.h ? (VN.b3 || 0.77) + (VN.bh || 0.255) * Math.max(0, F.h - 3) : 0;
   // Bottles: the welcome glass is sparkling, a smaller pour, 10 glasses per bottle (Eric, 21 dic 2026); sobremesa glasses are
   // still wine, 5 per bottle.
-  const copas = ((F.cpv || F.cpz) ? pax / 2 : 0) + (F.sobV && !F.sobCub ? F.sobH * pax : 0);   // in 5-per-bottle equivalents
+  const copas = ((F.cpv || F.cpz) ? pax / 2 : 0) + (F.sobV && !F.sobCub ? F.sobH * pax : 0) + (F.tp || 0) * (F.tw || 0);   // 21 dic 2026: the recorrido's glasses too   // in 5-per-bottle equivalents
   const barBot = porInv * (F.bpx || 0);
   const otros = F.h ? (P.barNA[F.h] || 0) * (F.nal || 0) * 0.3 : 0;
   return { alimentos: Math.round(alimentos), botellas: Math.round(((F.grb ? 0 : barBot) + copas / 5) * 100) / 100, botellasGR: Math.round((F.grb ? barBot : 0) * 100) / 100,
@@ -2145,7 +2145,7 @@ function calcSummary() {
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
   return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0) + (F.tipPropio || 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
-    incluido: !!F.incl, priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, montajeAntes: Math.max(0, ST.setup - (CV.montajeDespues ?? 1)), H: ST.H, fmt: ST.fmt, transporte: transp(), comida: $("st_comida").value || "auto", postre: $("st_postre").value, cocinaFin: $("st_cocina").value, meserosCasa: $("st_mescasa").checked,
+    tourIngreso: r(((F.tour || 0) + (F.tnv || 0)) / (1 + P.iva)), incluido: !!F.incl, priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, montajeAntes: Math.max(0, ST.setup - (CV.montajeDespues ?? 1)), H: ST.H, fmt: ST.fmt, transporte: transp(), comida: $("st_comida").value || "auto", postre: $("st_postre").value, cocinaFin: $("st_cocina").value, meserosCasa: $("st_mescasa").checked,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb, cena: ST.cena || 0, cenaH: ST.cena ? Math.round(ST.cenaH * 100) / 100 : 0 },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
     operacion: X ? { cobro: r(S.total100 ? 0 : X.op), costo: r(X.cost), margen: Q.margenOperacion, personas: X.nOp } : null,

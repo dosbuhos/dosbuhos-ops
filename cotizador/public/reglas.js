@@ -294,7 +294,8 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const CI = calc.costIn; if (!CI) return null;
     const V = cfg.vino || {}, pb = V.prod > 0 ? V.prod : (V.dist || 0), pg = V.prodGR > 0 ? V.prodGR : (V.distGR || 0);
     const op = (calc.operacion && calc.operacion.cobro) || 0;
-    const ingresos = x.consumo + x.renta + op;
+    // 21 dic 2026: the recorrido (sold IVA included) is income too; its wine is in the bottle count.
+    const ingresos = x.consumo + x.renta + op + (calc.tourIngreso || 0);
     const tarjetaMonto = Math.max(0, Number(opts.tarjeta) || 0);
     const c = {
       alimentos: CI.alimentos || 0,
