@@ -195,3 +195,19 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   veces) y servilletas/toallas al 0% (3). Pueden ser facturas mal timbradas y
   no deducibles.
 
+## 21 dic 2026 — Precios se vuelve un catálogo
+
+- El listado ya no es "comprado dos veces alguna vez" (3,401 artículos) sino "dos compras o más
+  en los últimos doce meses" (641). Lo demás vive en **Histórico**, con su historial de precio
+  completo; nada se borró.
+- Orden alfabético por defecto, saltando el SKU del proveedor pegado al inicio del nombre
+  (`*48-89-2718`, `/45032`, `[ROSS-JIT01]`), que si no se amontonan al principio.
+- Botón por artículo: **Mantener en el listado** / **Quitar del listado** / **Volver al cálculo**
+  (columnas `fijado` y `oculto`). Para el empaque de embotellado, que se compra una vez al año.
+- Por área: cocina 406, mantenimiento 76, jardín 49, empaque 48, bodega 21, limpieza 21,
+  uniformes 14, oficina 6.
+
+### Pendiente de decidir con Eric
+- El umbral. 2 compras/12 meses da 641; 3/12 meses da 395; 2/6 meses da 332.
+- Precios de mercado: solo 4 de 641 tienen con qué compararse, así que el semáforo está apagado
+  en el resto. Es lo siguiente que hace útil la página.
