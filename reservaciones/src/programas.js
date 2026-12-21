@@ -624,16 +624,16 @@ export function fechasFlyer(p, hoy) {
  *  ('s:<clave>:<YYYY-MM>'), as the house text Claude already gets for the brief, plus the dates with their weekdays and
  *  the hours. Null when it no longer exists. */
 export async function fichaFlyer(env, llave, hoy) {
-  let p = null, mes = '';
+  let p = null, mes = '', cupo = 0;
   const m = /^p:(\d+)$/.exec(String(llave || '')), s = /^s:(.+):(\d{4}-\d{2})$/.exec(String(llave || ''));
   if (m) { p = await env.DB.prepare('SELECT * FROM programas WHERE id=?').bind(Number(m[1])).first(); if (p) mes = String(p.desde || hoy).slice(0, 7); }
-  else if (s && esMes(s[2])) { const x = delMes(s[2], hoy).find((e) => e.clave === s[1]); if (x) { p = desdeExperiencia(x, s[2], hoy); mes = s[2]; } }
+  else if (s && esMes(s[2])) { const x = delMes(s[2], hoy).find((e) => e.clave === s[1]); if (x) { p = desdeExperiencia(x, s[2], hoy); mes = s[2]; cupo = Number(x.cupo) || 0; } }
   if (!p) return null;
   const fs = fechasFlyer(p, hoy), hora = p.hora_desde ? `${p.hora_desde}${p.hora_hasta ? ` a ${p.hora_hasta}` : ''}` : '';
   const oficiales = await leerDatos(env.DB, llave);
-  const datos = `${datosDe(p)}${fs.length ? `\nFechas que vienen (con su día de la semana, ya revisado): ${fs.join('; ')}` : ''}${hora ? `\nHorario: ${hora}` : ''}${p.meta_personas ? `\nLugares: ${p.meta_personas}` : ''}\n\n${textoDatos(oficiales)}`;
+  const datos = `${datosDe(p)}${fs.length ? `\nFechas que vienen (con su día de la semana, ya revisado): ${fs.join('; ')}` : ''}${hora ? `\nHorario: ${hora}` : ''}${cupo ? `\nLugares por sesión: ${cupo}` : ''}\n\n${textoDatos(oficiales)}`;
   // what the flyer's "Datos oficiales" box offers before anyone types (src/flyer-datos.js)
-  const sugeridos = { fechas: fs.slice(0, 4).join('; '), horario: hora, precio: p.precio ? `$${Number(p.precio).toLocaleString('es-MX')} por persona` : '', lugares: p.meta_personas ? String(p.meta_personas) : '', reservar: 'dosbuhos.com · WhatsApp 415 124 7583' };
+  const sugeridos = { fechas: fs.slice(0, 4).join('; '), horario: hora, precio: p.precio ? `$${Number(p.precio).toLocaleString('es-MX')} por persona` : '', lugares: cupo ? `${cupo} lugares` : '', reservar: 'dosbuhos.com · WhatsApp 415 124 7583' };
   return { titulo: p.titulo, mes, datos, precio: p.precio ?? null, oficiales, sugeridos };
 }
 

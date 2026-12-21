@@ -36,7 +36,7 @@ test('without official facts the flyer is told to stay generic; once typed, it g
   const { d1 } = propia(), llave = await programa(d1), { fetcher } = falsos(), env = { DB: d1 };
   const f0 = await fichaFlyer(env, llave, HOY);
   assert.match(f0.datos, /DATOS OFICIALES: todavía no hay/); assert.match(f0.datos, /Nunca escribas \[DEFINIR\]/);
-  assert.match(f0.sugeridos.fechas, /sábado 2 de enero de 2027/); assert.equal(f0.sugeridos.horario, '13:00 a 15:00'); assert.equal(f0.sugeridos.precio, '$650 por persona'); assert.equal(f0.sugeridos.lugares, '12');
+  assert.match(f0.sugeridos.fechas, /sábado 2 de enero de 2027/); assert.equal(f0.sugeridos.horario, '13:00 a 15:00'); assert.equal(f0.sugeridos.precio, '$650 por persona'); assert.equal(f0.sugeridos.lugares, '');   // meta_personas is the month's target, not seats
   const g = await (await llamar(env, '/flyer/datos', null, fetcher, 'GET', `?llave=${llave}`)).json();
   assert.equal(g.guardados, null); assert.equal(g.sugeridos.precio, '$650 por persona'); assert.equal(g.campos.length, 5);
   const p = await (await llamar(env, '/flyer/datos', { llave, datos: { fechas: 'Sábados 9, 16 y 23 de enero', precio: '$650', horario: '' } }, fetcher)).json();
