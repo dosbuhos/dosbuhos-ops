@@ -35,13 +35,18 @@ export function temporada(d) { const f = String(d.fecha || '').toLowerCase(), i 
 // Lunch or dinner, from the start time: a 14:00 event is not a "velada".
 export function deDia(d) { const h = /(\d{1,2}):/.exec(String(d.hora || '')); return h ? +h[1] < 17 : false; }
 export function introText(d) {
+  // Template opening (also the fallback when the AI note is unavailable): it sells the day, not the price list.
   const who = d.cliente ? esc(String(d.cliente).split(' · ')[0]) + ', gracias' : 'Gracias';
   const evn = String(d.evento || '').split(' · ')[0].trim(), ev = evn ? ` para su ${esc(lc1(evn.replace(/^(la|el|su|una?)\s+/i, '')))}` : '';
-  const where = d.space?.est ? 'con la hacienda completa en exclusiva' : ({ bodega: 'en la Bodega de Arte', garden: 'en el Winegarden', rest: 'en nuestro restaurante' }[d.space?.key] || '');
-  const bits = [[d.pax ? `${d.pax} invitados` : '', where].filter(Boolean).join(' '), d.space?.key && d.space.key !== 'rest' ? `${d.space.hrs || 3} horas` : '', d.fecha ? `el ${esc(lc1(d.fecha))}` : ''].filter(Boolean);
-  return `${who} por pensar en Dos Búhos${ev}. ` +
-    (bits.length ? `Esta propuesta reúne lo que platicamos: ${bits.join(', ')}. ` : 'Esta propuesta reúne lo que platicamos. ') +
-    'Todo lo que ve aquí lo hace nuestro equipo en casa: la cocina, los vinos de nuestro viñedo orgánico y la coordinación del día.';
+  const its = (d.it || []).map(r => String(r[1] || '')), tour = its.some(x => /recorrido/i.test(x)), mesa = its.some(x => /mesa|men[uú]/i.test(x));
+  const sitio = d.space?.est ? 'la hacienda completa' : ({ bodega: 'la Bodega de Arte', garden: 'el Winegarden', rest: '' }[d.space?.key] || '');
+  const parts = [];
+  if (sitio) parts.push(`${sitio.charAt(0).toUpperCase() + sitio.slice(1)} será solo para su grupo${d.pax ? `, ${d.pax} invitados` : ''}.`);
+  if (tour && mesa) parts.push('Empiezan caminando el viñedo con quien hace nuestros vinos y terminan en la mesa, con la cocina de la casa y los vinos de nuestro viñedo orgánico.');
+  else if (mesa) parts.push('La mesa la pone nuestra cocina, con ingredientes de la huerta y del Bajío y los vinos de nuestro viñedo orgánico.');
+  else if (tour) parts.push('Caminan el viñedo y entran a la bodega con quien hace nuestros vinos.');
+  const t = temporada(d);
+  return `${who} por pensar en Dos Búhos${ev}. ` + (t ? t + ' ' : '') + (parts.length ? parts.join(' ') : 'Todo lo que ve aquí lo hace nuestro equipo en casa: la cocina, los vinos de nuestro viñedo orgánico y la coordinación del día.');
 }
 
 const num = s => Number(String(s ?? '').replace(/[^0-9.-]/g, '')) || 0;
@@ -292,7 +297,6 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <h2>Así imaginamos su ${deDia(d) ? 'tarde' : 'velada'}<small>${deDia(d) ? 'De la llegada a la sobremesa' : 'De la llegada a la última copa'}</small></h2>
     <div class="it">${(d.it || []).length ? d.it.map(([t, h, x]) => `<div class="t">${esc(t)}&nbsp;</div><div class="d"><b>${esc(h)}</b><span>${esc(x)}</span></div>`).join('') : `<div class="t">&nbsp;</div><div class="d"><span>Afinamos juntos el menú, la barra y los tiempos.</span></div>`}</div>
     <div class="story">
-      ${temporada(d) ? `<p><b>${esc(temporada(d).split(/[:;]/)[0])}</b>${esc(temporada(d).slice(temporada(d).split(/[:;]/)[0].length))}</p>` : ''}
       <p>Todo lo que llega a su mesa sale de nuestra cocina y de nuestra tierra: verduras de la huerta, productores del Bajío que conocemos por su nombre y el fuego como manera de cocinar. Los vinos son nuestros, de un viñedo orgánico certificado a 2,000 metros de altura, y los sirve el mismo equipo que los cuida todo el año.</p>
       <p>Nuestro trabajo es que ustedes no tengan que pensar en nada más que en su gente.</p>
     </div>
