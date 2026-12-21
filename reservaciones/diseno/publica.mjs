@@ -2,7 +2,7 @@
 //   node publica.mjs        (from reservaciones/diseno; needs unido/ built: UNIDO=1 node build-u.mjs in a copy of the kit)
 // It rebuilds the browser bundles (kit/empaca.mjs) and writes, from app/, unido/ and ref/fonts:
 //   ../public/index.html      the page: app/index.html with its files under n/ and what a served page needs
-//   ../public/n/              app.js, adaptar.js, dia.js, programas.js, flyer.js (+ flyer/), pulso.css and the fonts
+//   ../public/n/              app.js, adaptar.js, dia.js, programas.js, flyer.js with publicar.js and flyer-datos.js (+ flyer/), pulso.css and the fonts
 // Everything it writes is generated: change the sources, never public/n or public/index.html by hand.
 // The app before the redesign stays whole at ../public/antes.html (served at /antes), with its own files where they were.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -11,7 +11,7 @@ process.chdir(AQUI);                                             // the bundles 
 await import('./kit/empaca.mjs');
 rmSync(N, { recursive: true, force: true }); mkdirSync(`${N}fonts`, { recursive: true });
 // muestra.js (every frame on the kit's sample) stays out: only screens that run on real data are served
-for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js', 'recorridos.js', 'flyer.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
+for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js', 'recorridos.js', 'flyer.js', 'publicar.js', 'flyer-datos.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
 // the flyer studio's files (Lechuza fonts, logos, the sheet of graded ads, the page the background job draws on)
 cpSync(`${AQUI}app/flyer`, `${N}flyer`, { recursive: true });
 copyFileSync(`${AQUI}unido/pulso.css`, `${N}pulso.css`);
