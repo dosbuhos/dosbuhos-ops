@@ -55,6 +55,8 @@
   .howb a{color:var(--wine)}
   .gobtn.off{background:#cfc6b4;pointer-events:none}
   .tog{position:relative;width:46px;height:26px;flex:0 0 auto}
+  .incl_cost{background:#f6ead8;border:1px solid #e2c89a;padding:10px 12px;margin:2px 0 12px;font-size:14px;line-height:1.45}
+  .incl_cost small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#855600;font-weight:700;margin-bottom:2px}
   .tog input{opacity:0;width:0;height:0}
   .tog i{position:absolute;inset:0;background:#d9d1c0;border-radius:26px;transition:.2s}
   .tog i:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
@@ -927,6 +929,7 @@
           <div class="card">
             <div class="f nrest"><label>Tarifa</label><div class="seg h" style="--n:2" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Fin de semana</option><option value="lj">Entre semana</option></select><input type="hidden" id="sp_dia_man"><div class="hint" id="dia_hint"></div></div>
             <div class="sw nrest" id="incl_row"><span>Espacio incluido con consumo mínimo<small id="incl_sm">Sin renta: el espacio va incluido si el consumo llega al mínimo. Si no, se cobra la renta.</small></span><label class="tog"><input type="checkbox" id="sp_incl"><i></i></label></div>
+            <div class="incl_cost nrest" id="incl_cost" hidden></div>
             <div class="sw nrest"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
             <div class="f nrest" id="mob_f"><label for="sp_mob">Mesas y sillas de Dos Búhos<span class="lx">invitados que cubrimos sin costo</span></label><div class="step"><button type="button" onclick="bumpMob(-10)" aria-label="Diez menos">−</button><input id="sp_mob" type="number" inputmode="numeric" min="0" step="10" placeholder="100"><button type="button" onclick="bumpMob(10)" aria-label="Diez más">+</button></div><div class="hint" id="mob_hint"></div></div>
             <details class="aux nrest" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · tú pones el precio</small></span></summary>
@@ -1715,7 +1718,12 @@ function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
     document.body.classList.toggle("renta", r); document.querySelector(".fmodo").hidden = $("sp_space").value === "rest";
     $("incl_row").hidden = r; const io = inclOn(), IT = inclTarifa(); $("sp_desc").closest(".g3").style.display = io ? "none" : "";
-    $("incl_sm").textContent = io ? `Sin renta. Mínimo ${m(IT.pp)} por invitado las primeras 3 h + ${m(IT.hx)} por invitado por hora adicional, antes de IVA. Si no llega, falta y se ve en rojo.` : "Sin renta: el espacio va incluido si el consumo llega al mínimo. Si no se prende, se cobra la renta.";
+    // 21 dic 2026 (Eric): meant for Monday to Thursday and up to 100 guests. Outside that the switch still works (no
+    // approval flow in the app), but says to turn it on only with Melanie's OK.
+    const px = Math.floor(n("fb_pax")) || 0, finde = $("sp_dia").value !== "lj", grande = px > 100;
+    const fuera = finde || grande, porque = [finde ? "Solo de lunes a jueves" : "", grande ? "solo hasta 100 invitados" : ""].filter(Boolean).join(" y ");
+    $("incl_sm").textContent = (fuera ? `${porque.charAt(0).toUpperCase() + porque.slice(1)}. ${finde ? "En fin de semana" : `Con ${px} invitados`} el espacio se cobra; actívalo solo con autorización de Melanie.` : "Lunes a jueves, hasta 100 invitados. Sin renta si el consumo llega al mínimo.")
+      + (io ? ` Mínimo ${m(IT.pp)} por invitado las primeras 3 h + ${m(IT.hx)} por invitado por hora adicional, antes de IVA.` : "");
     $("modo_hint").textContent = r ? "El cliente trae su banquete; sin consumo mínimo. Puede contratar con nosotros barra libre, copa de bienvenida, recorrido y cata o botellas (en Extras de Dos Búhos)." : `Aplica el consumo mínimo en uso privado: ${m(P.minimoPax)} por invitado (nunca menos de ${m(P.minimo)}) antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por hora adicional.`; }
   { const sig = $("sp_aux").value + "|" + $("sp_space").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
   { const hh = horasDelHorario();   // the schedule is the one source of event hours
@@ -1844,6 +1852,9 @@ function recalc() {
   syncUI();
   { const hh = horasDelHorario(); $("o_hora").textContent = hh ? (Number.isInteger(hh) ? `${hh} h de evento` : `${hh} h → se cotizan ${Math.ceil(hh)} h`) : ""; }
   const F0 = calcFB(), ST = calcST(F0, { s: $("sp_space").value, h: n("sp_hrs") }), X = opCalc(F0, ST), S = calcSP(F0.pax, X), F = taxFB(F0, ST), A = aparte(F, ST);
+  { const ic = $("incl_cost"), sv = $("sp_space").value, ok = (sv === "bodega" || sv === "garden") && $("cz_modo").value !== "renta" && S.pax;
+    ic.hidden = !ok;
+    if (ok) ic.innerHTML = `<small>Solo lo ves tú</small>${S.incl ? "Con el espacio incluido dejas de cobrar" : "Si lo activas, dejas de cobrar"} <b>${m(S.incl ? S.desc : S.sub + (S.desc || 0))}</b> de renta, antes de IVA.`; }
   ST.est = X.nVal; ST.ban = X.nBan; ST.total = ST.lider + ST.meseros + ST.bar + ST.coc + ST.lav + X.nVal + X.nBan;
   lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total); lines($("dir_lines"), A.lines.concat(A.check ? [[`☐ ${A.check}`, "", "chk"]] : []));
   $("o_pp").textContent = F.pax ? `${m(F.total / F.pax)} por invitado · MXN, ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}` : "";
@@ -2274,7 +2285,7 @@ function uiC() {
   if (pax > mobMax() && (S.s === "bodega" || S.s === "garden")) ok(`Mesas y sillas de ${pax - mobMax()} invitados: las renta el cliente fuera (ya lo dice la propuesta)`);
   if (horasDelHorario() > 10) w(`El evento dura ${horasDelHorario()} h: revisa la hora de inicio y de fin`);
   if (F.prv) F.gap > 0 ? w(`Bajo el consumo mínimo: faltan ${m(F.gap)}. Si se manda así, que lo autorice Eric.`) : ok("Consumo mínimo cubierto");
-  if (S.incl) ok("Espacio incluido con consumo mínimo"); else if (S.desc) S.pct > P.cortesiaMax ? w(`Descuento de ${S.pct} %: más de ${P.cortesiaMax} % necesita autorización de Eric`) : ok(`Descuento dentro del ${P.cortesiaMax} %`);
+  if (S.incl) ($("sp_dia").value !== "lj" || (Math.floor(n("fb_pax")) || 0) > 100) ? w("Espacio incluido fuera de regla (fin de semana o más de 100 invitados): solo con autorización de Melanie") : ok("Espacio incluido con consumo mínimo"); else if (S.desc) S.pct > P.cortesiaMax ? w(`Descuento de ${S.pct} %: más de ${P.cortesiaMax} % necesita autorización de Eric`) : ok(`Descuento dentro del ${P.cortesiaMax} %`);
   if (F.h && S.h && F.h != S.h) w(`La barra libre (${F.h} h) no cubre las horas del evento (${S.h} h)`);
   if (X && ((X.nVal && !X.tVal) || (X.nBan && !X.tBan))) w("Falta la tarifa de estacionamiento o sanitarios");
   if ($("ct_on").checked) { if (F.menu && pax > 100) w("Más de 100 invitados con nuestro menú: revisa el contrato con Melanie"); else if ((F.menu || F.h) && (S.s === "bodega" || S.s === "garden")) w("Falta el contrato para eventos con banquete"); if (!g("ct_cliente")) w("Falta quién firma por el cliente"); }

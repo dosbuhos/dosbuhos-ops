@@ -137,7 +137,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   minimum is per guest for the first 3 h by space and day (Bodega $1,200 Fri–Sun / $1,100 Mon–Thu, +$125 per guest per extra
   hour; Winegarden $1,050 / $950, +$100), in precios.js and base.json; a shortfall shows in red and is filled by hand.
   Melanie gets 25 % of the event's profit instead of her rent share and 5 % (Eric: no conflict of interest, so only on
-  this switch). Off: everything as before. Closed days (Mon–Tue) use the Mon–Thu row: same rent rate, overtime already in
+  this switch). Meant for Monday to Thursday and up to 100 guests; outside that the switch still works but says to turn it
+  on only with Melanie's OK (no approval flow in the app), and Revisar flags it. An internal line always shows the rent
+  given up. Off: everything as before. Closed days (Mon–Tue) use the Mon–Thu row: same rent rate, overtime already in
   the cost. Eric accepts a smaller pie: it is a better deal for booking more. Pending: the one-page client rate sheet
   (con nuestro banquete / solo renta).
 - Also pending: a Proveedores section in the menu (supplier, contact and WhatsApp, service, how it charges: per hour, per
