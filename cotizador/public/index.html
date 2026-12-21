@@ -950,6 +950,7 @@
           <div class="whyb" id="why_mesa" hidden></div>
           <div class="f fbm"><label>Menú</label><div class="tiles" data-for="fb_menu"></div></div>
           <select id="fb_menu" class="vh" tabindex="-1" aria-hidden="true"><option value="">Sin menú</option><option value="342">Menú Esencial · tres tiempos · $342</option><option value="470">Menú Selección · tres tiempos · $470</option><option value="640">Menú Reserva · tres tiempos · $640</option><option value="412.29">Parrillada de la huerta · $412</option><option value="637.18">Parrillada fuego y bodega · $637</option></select>
+          <div class="f fbm fbo"><label for="fb_menu_pp">Precio por persona acordado<span class="lx">solo si se pactó otro precio; vacío = precio de lista</span></label><input id="fb_menu_pp" type="number" inputmode="decimal" min="0" placeholder="Precio de lista"></div>
           <div class="card g2">
             <div class="f full"><label>Barra libre<span class="lx" id="bar_hint"></span></label><div class="seg h two" style="--n:3" id="bar_seg"><button type="button" data-v="est">Estándar</button><button type="button" data-v="gr">Gran Reserva</button><button type="button" data-v="">Sin barra</button></div><button type="button" class="lk" onclick="barInfo(this)" aria-expanded="false">Qué incluye cada barra</button><div class="mdet" id="bar_info" hidden></div></div>
             <div class="tiles t3 vhide" id="bar_tiles"></div>
@@ -1201,7 +1202,7 @@ let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the 
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
+const IDS = ["fb_menu_pp", "st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -1286,11 +1287,15 @@ function calcFB() {
   // events (regular hours, restaurant line) never carry it. The client never sees it apart; "Números internos" does.
   const LZ = Q.loza, lzOn = !!(LZ && !renta && (sps === "bodega" || sps === "garden"));
   const lzKit = !lzOn ? 0 : menu ? ((menu == 412.29 || menu == 637.18) ? LZ.parrillada : LZ.tiempos) : (canpp || bot ? LZ.bocados : 0) + (h ? LZ.barra : 0);
-  const lzPg = lzKit ? Math.ceil(lzKit * (1 + (LZ.margen || 0))) : 0, lzTot = lzPg * pax, lzRenta = !!(lzKit && pax > (LZ.desde || 50));
+  const lzPg = lzKit ? Math.ceil(lzKit * (1 + (LZ.margen || 0))) : 0; let lzTot = lzPg * pax; const lzRenta = !!(lzKit && pax > (LZ.desde || 50));
   // Prices end in 5 (19 dic 2026): menus and bites per guest round to the nearest $…5, tableware included in private events
   // ($398 → $395, $526 → $525; restaurant $342 → $345). The bar keeps its own round prices; tableware on a bar-only event rides on the bar.
   const lzTo = !lzPg ? "" : menu ? "a" : canpp ? "cnv" : bot ? "b" : "c";
-  const menuU = r5(menu + (lzTo === "a" ? lzPg : 0)), canU = canpp ? r5(canpp + (lzTo === "cnv" ? lzPg : 0)) : 0, botU = bot ? r5(bot + (lzTo === "b" ? lzPg : 0)) : 0;
+  // A price agreed with the client (e.g. a quote made under older rules) replaces the list price per person; margins still use real costs.
+  const menuU = menu && n("fb_menu_pp") > 0 ? n("fb_menu_pp") : r5(menu + (lzTo === "a" ? lzPg : 0)), canU = canpp ? r5(canpp + (lzTo === "cnv" ? lzPg : 0)) : 0, botU = bot ? r5(bot + (lzTo === "b" ? lzPg : 0)) : 0;
+  // With an agreed menu price, only what it carries above the bare menu counts as tableware inside the price (an old-rules
+  // price of $342 carries none, so the whole price earns the tip).
+  if (lzTo === "a" && menu && n("fb_menu_pp") > 0) lzTot = Math.min(lzPg, Math.max(0, menuU - menu)) * pax;
   const cnv = canU * pax, a = menuU * pax, b = botU * pax, c = barpp * bpx + (lzTo === "c" ? lzTot : 0), c2 = h ? (P.barNA[h] || 0) * nal : 0;
   let sub = a + cnv + b + c + c2 + cpv;
   if (!sobZ) sub += sobV;
@@ -1309,7 +1314,7 @@ function calcFB() {
   if (tour) post.push([`Recorrido con vino · ${tp} pers. · ${tw} copas`, m(tour)]);
   if (tnv) post.push([`Recorrido sin alcohol · ${tnp} pers.`, m(tnv)]);
   if (bott) post.push([`Botellas de obsequio · ${bq} (IVA incl.)`, m(bott)]);
-  return { items: L, post, pax, menu, cpz, cpv, canpp, bot, h, grb, nal, bpx, tp, tw, tnp, bq, gap, MIN, shh, prv, spend, sub, tour, tnv, bott, sobH, sobV, sobZ, sobCub, loza: lzTot ? { pg: lzPg, total: lzTot, kit: lzKit, renta: lzRenta, en: a ? "menú" : cnv ? "canapés" : b ? "botanera" : "barra" } : null,
+  return { items: L, post, pax, menu, cpz, cpv, canpp, bot, h, grb, nal, bpx, tp, tw, tnp, bq, gap, MIN, shh, prv, spend, sub, tour, tnv, bott, sobH, sobV, sobZ, sobCub, loza: lzPg && lzTo ? { pg: lzPg, total: lzTot, kit: lzKit, renta: lzRenta, en: a ? "menú" : cnv ? "canapés" : b ? "botanera" : "barra" } : null,
     barnew: (!h && pax) ? P.bar[Math.min(Math.max(shh, 3), 8)] * pax : 0,
     barup: (h && h < 8) ? ((grb ? P.barGR[h + 1] - P.barGR[h] : P.bar[h + 1] - P.bar[h]) * bpx) : 0,
     copaup: (!cpv && pax) ? P.copa * pax : 0,
@@ -1410,14 +1415,18 @@ function calcSP(fbpax, X) {
   const aux = auxL.map(x => x.t), auxP = auxL.reduce((t, x) => t + x.precio, 0);
   // The discount covers the whole space rental: main space, extra hours, whole estate and auxiliary spaces (not the operation).
   const base = space + extra + est + auxP, mxn = $("sp_desc_t").value === "mxn";
-  const desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0;
+  let desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0;
+  // A 100 % courtesy means the client pays nothing for the space (21 dic 2026): it also covers the operation staff and the
+  // attendants folded into the rent. Their real cost still counts in the margin; partial discounts never touch them.
+  const total100 = base > 0 && pct >= 100;
   const L = [["Renta del espacio", s === "rest" ? "Sin costo" : m(space)]];
   if (op) L.push([`Personal de operación · ${X.nOp} de Dos Búhos${X.sup ? " (supervisa)" : ""} · costo ${m(X.cost)} + ${Q.margenOperacion} %`, m(op)]);
   if (extra) L.push(["Horas adicionales", m(extra)]);
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
   auxL.forEach(x => L.push([x.nota || x.t, x.precio ? m(x.precio) : "Sin costo"]));
-  if (desc) L.push([`Descuento en la renta del espacio${pct ? ` (${String(pct).replace(".0", "")} %)` : ""}`, m(-desc)]);
+  if (total100) desc = base + op + ayuda;
+  if (desc) L.push([total100 ? "Cortesía total del espacio" : `Descuento en la renta del espacio${pct ? ` (${String(pct).replace(".0", "")} %)` : ""}`, m(-desc)]);
   const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
@@ -1425,7 +1434,7 @@ function calcSP(fbpax, X) {
   // discount never touches them or the operation staff, because we pay for those.
   const LC = [[op || ayuda ? "Renta del espacio · incluye personal de operación" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op + ayuda)]]
     .concat(L.slice(op ? 2 : 1).filter(x => x[0] !== "Estacionamiento y sanitarios atendidos"));
-  return { L, LC, total, sub, iva, op, ayuda, basis, s, h, pax, est, desc, pct, aux, auxNota, auxL };
+  return { L, LC, total, sub, iva, op, ayuda, basis, s, h, pax, est, desc, pct, total100, aux, auxNota, auxL };
 }
 
 // Personal de operación (17 dic 2026, replaces the flat $1,300 per event hour): the real cost of the Dos Búhos people who
@@ -1690,7 +1699,7 @@ function syncDesc(S) {
   const h = $("desc_hint"), over = S && S.pct > P.cortesiaMax;
   h.className = over ? "hint warnh" : "hint";
   h.textContent = !S || !S.desc ? `En ${mxn ? "pesos" : "porcentaje"} sobre la renta (toca ${mxn ? "$" : "%"} para cambiar). Hasta ${P.cortesiaMax} % a tu criterio; más, con autorización de Eric. El personal de operación no se descuenta.`
-    : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
+    : S.total100 ? `Cortesía total: el cliente no paga nada por el espacio, tampoco el personal de operación (${m(S.op + (S.ayuda || 0))}); ese costo sigue contando en el margen. Sale como "Cortesía total del espacio".` : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
@@ -1842,7 +1851,7 @@ function recalc() {
   MINNOTE = $("o_min_note").textContent = (F.prv && F.gap > 0) ? `Para eventos privados fuera de nuestro horario regular manejamos un consumo mínimo de ${m(F.MIN)} en alimentos y bebidas para un evento de ${F.shh} horas, antes de IVA: así abrimos la bodega solo para ustedes, con todo nuestro equipo. Para grupos pequeños, lo que falte lo convertimos en algo que disfruten: un mejor menú, canapés o vino de nuestra bodega para llevar a casa.` : "";
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
-  $("in_net").textContent = priv ? m(S.sub - S.op) : "—";
+  $("in_net").textContent = priv ? m(Math.max(0, S.sub - S.op)) : "—";
   renderST(ST, S, X); renderApoyo(X, S); $("st_sum").dataset.base = $("st_sum").textContent;
   const al = [];
   if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. Ver opciones abajo antes de enviar.`);
@@ -2048,7 +2057,7 @@ function shareWA() {
 function margenQuote(F, S, X, ST) {
   if (!F || !F.pax) return null;
   const calc = { pax: F.pax, consumo: F.sub || 0, priv: (S.s === "bodega" || S.s === "garden") && $("cz_modo").value !== "renta", hrs: 0, H: 0, crew: {},
-    espacio: S.s, sp: S.s ? { renta: S.sub - S.op - (S.ayuda || 0) } : null, por: String($("cv_por").value || ""),
+    espacio: S.s, sp: S.s ? { renta: Math.max(0, S.sub - S.op - (S.ayuda || 0)) } : null, por: String($("cv_por").value || ""),
     operacion: X ? { cobro: X.op } : null, loza: F.loza && F.loza.renta ? { costo: F.loza.kit * F.pax } : null, costIn: costInputs(F) };
   calc.transporte = transp(); calc.comida = $("st_comida").value || "auto"; calc.fechaIso = $("cv_fecha").value; calc.inicio = $("cv_inicio").value; calc.postre = $("st_postre").value; calc.cocinaFin = $("st_cocina").value;   // so overtime and the meal follow the real start
   if (ST) { calc.hrs = ST.hrsEv; calc.H = ST.H; calc.crew = { lider: ST.on ? ST.lider : 0, coc: ST.coc, lav: ST.lav, mdb: ST.mdb, meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena || 0, cenaH: ST.cenaH || 0 }; calc.priv = !!ST.priv; }
@@ -2102,11 +2111,11 @@ function calcSummary() {
     operacion: X ? { cobro: r(X.op), costo: r(X.cost), margen: Q.margenOperacion, personas: X.nOp } : null,
     lino: (() => { const t = $("st_prem").checked ? "premium" : "estandar", X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena, cenaH: ST.cenaH }, ST.H, Q, t); return { n: ST.lino, tier: t, hora: r(X.hora), total: r(X.total) }; })(), mdbAmt: r(F.mdbAmt),
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
-    sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op), ayuda: r(S.ayuda), renta: r(S.sub - S.op - (S.ayuda || 0)) } : null,
+    sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op), ayuda: r(S.ayuda), renta: r(Math.max(0, S.sub - S.op - (S.ayuda || 0))) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: r(O.total), sub: r(O.sub), iva: r(O.iva) } : null; })(),
     // Subcontracted services billed by us: their provider's invoice (CFDI) must come back to Dos Búhos (event page, Contabilidad and Cierre).
     subcontratos: oxGet().filter(x => x.paga === "db" && (Number(x.v) || 0) > 0).map(x => { const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a; return { d: String(x.d || "Servicio").trim(), sub: r(sub), total: r(sub * (1 + P.iva)) }; }),
-    baseComision: r(F.sub + (F.tipPropio || 0) + (S.s ? S.sub - S.op - (S.ayuda || 0) : 0)), costIn: costInputs(F),
+    baseComision: r(F.sub + (F.tipPropio || 0) + (S.s ? Math.max(0, S.sub - S.op - (S.ayuda || 0)) : 0)), costIn: costInputs(F),
     grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
