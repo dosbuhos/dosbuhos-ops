@@ -302,7 +302,7 @@
       <div class="row2"><div class="f"><label>Niños</label><input data-b="orden.ninos" type="number" inputmode="numeric" min="0" placeholder="0"></div><div class="f"><label>Invitados confirmados</label><input data-b="orden.paxFinal" type="number" inputmode="numeric" min="0"></div></div>
       <div class="row2"><div class="f"><label>Llamado cocina</label><input data-b="orden.llamadoCocina" type="time"></div><div class="f"><label>Llamado piso</label><input data-b="orden.llamadoPiso" type="time"></div></div>
       <div class="f"><label>Contacto del cliente el día</label><input data-b="orden.contacto" placeholder="Nombre y WhatsApp"></div>
-      <div class="f"><label>Montaje</label><textarea data-b="orden.montaje" placeholder="Mesas, acomodo, mantelería, flores, mesa de regalos…"></textarea></div>
+      <div class="f"><label>Montaje</label><textarea data-b="orden.montaje" data-def="montaje" placeholder="Mesas, acomodo, mantelería, flores, mesa de regalos…"></textarea></div>
       <div class="f"><label>Menú por tiempos y conteos</label><textarea data-b="orden.menu" data-def="menu"></textarea></div>
       <div class="f"><label>Alergias y restricciones</label><textarea data-b="orden.alergias" placeholder="Quién, qué y en qué mesa"></textarea></div>
       <div class="f"><label>Barra</label><textarea data-b="orden.barra" data-def="barra"></textarea></div>
@@ -499,9 +499,11 @@ const nombre = f => (E.asign || {})[f.key] || "";
 const dias = f => f.diasNormales == null ? "" : `${f.diasNormales.toFixed(1)} días normales`;
 function DEF(k) {
   if (!C) return "";
+  const NO = C.notasOrden || {};   // the quote's per-section notes for the service order (21 dic 2026)
   if (k === "menu") { const MK = { "Menú Esencial": "esencial", "Menú Selección": "seleccion", "Menú Reserva": "reserva", "Parrillada de la huerta": "huerta", "Parrillada fuego y bodega": "fuego" }, M = V.menuParse((CFG.menus || {})[MK[C.menu]] || "");
-    return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : ""); }
-  if (k === "barra") return C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre";
+    return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : "") + (NO.menu ? "\n" + NO.menu : ""); }
+  if (k === "barra") return (C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre") + (NO.barra ? "\n" + NO.barra : "");
+  if (k === "montaje") return NO.montaje || "";
   if (k === "crono") return (C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`).join("\n");
   if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || C.lino?.tier || "premium"] || ""} · ${C.crew?.cena ? `${C.lino.n - C.crew.cena} × ${C.H} h y ${C.crew.cena} × ${C.crew.cenaH} h (llegan para la cena)` : `${C.lino.n} personas × ${C.H} h`}` : "";
   if (k === "contactos") return `Coordinación Dos Búhos: \nChef: \nCapitán del proveedor de meseros: `;
@@ -798,7 +800,7 @@ function docBody(t) {
       (t === "cierre" ? `<div class="sig"><div>Coordinador(a) · entrega del reparto</div><div>Melanie Harris · revisión</div></div>` : `<div class="note">Uso interno. Las pagas por persona no se comparten con el equipo; para anotarse se publica el texto por puesto.</div>`);
   }
   if (t === "orden") {
-    const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
+    const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", montaje: "montaje", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
     const box = (h, k) => v(k) ? `<h2>${h}</h2><div class="box">${esc(v(k))}</div>` : "";
     return KV([["Cliente", C.cliente], ["Evento", C.evento], ["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", get(E, "orden.paxFinal") || C.pax], ["Niños", get(E, "orden.ninos") || ""], ["Espacio", C.space + (C.estate ? " · hacienda completa" : "")], ["Espacios adicionales", (C.aux || []).length ? C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "") : ""], ["Contacto el día", get(E, "orden.contacto") || ""], ["Llamado cocina", get(E, "orden.llamadoCocina") || ""], ["Llamado piso", get(E, "orden.llamadoPiso") || ""],
       ["Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor`], ["Prepara", C.por]]) +
@@ -854,7 +856,7 @@ function transpTxt(P) {
 function docText(t) {
   const P = calcFor(t === "cierre"), F = keyed(P), hd = [`*${DOCN[t]}*`, [C.cliente, C.evento].filter(Boolean).join(" · "), [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).join(" · "), ""];
   if (t === "personal") return optText(P, F);
-  if (t === "orden") { const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
+  if (t === "orden") { const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", montaje: "montaje", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
     return [...hd, get(E, "orden.ninos") ? `Niños: ${get(E, "orden.ninos")}` : "", get(E, "orden.llamadoCocina") ? `Llamado cocina: ${get(E, "orden.llamadoCocina")}` : "", get(E, "orden.llamadoPiso") ? `Llamado piso: ${get(E, "orden.llamadoPiso")}` : "",
       ...[["Montaje", "montaje"], ["Menú", "menu"], ["Alergias", "alergias"], ["Barra", "barra"], ["Cronograma", "cronograma"], ["Especiales", "especiales"], ["Proveedores", "proveedores"], ["Contactos", "contactos"]].filter(([, k]) => v(k)).map(([h, k]) => `\n*${h}*\n${v(k)}`), cocinaTxt(P) ? `\n*Salida de cocina*\n${cocinaTxt(P)}` : "", comidaTxt(P) ? `\n*Comida del equipo*\n${comidaTxt(P)}` : "", transpTxt(P) ? `\n*Apoyo para transporte*\n${transpTxt(P)}` : ""].filter(x => x !== "").join("\n"); }
   if (t === "conta") { const pg = E.pagos || [], pagado = pg.reduce((s, x) => s + num(x.monto), 0);

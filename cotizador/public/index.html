@@ -1041,6 +1041,9 @@
             <div class="f"><label for="fb_notas">Para el cliente · salen en la propuesta</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
             <div class="f"><label for="sp_notas">Para el cliente · condiciones y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
             <div class="f"><label for="cz_nint">Internas · no las ve el cliente; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
+            <div class="f"><label for="on_menu">Orden de servicio · menú<span class="lx">conteos, vegetarianos, cambios; no lo ve el cliente</span></label><textarea class="textarea" id="on_menu" placeholder="Ej. risotto vegetariano para 3 a 5 personas"></textarea></div>
+            <div class="f"><label for="on_barra">Orden de servicio · barra y vinos<span class="lx">qué vinos se sirven y cuántas botellas</span></label><textarea class="textarea" id="on_barra" placeholder="Ej. copa con la cena: nuestro Sémillon y nuestro Mosaico Tinto"></textarea></div>
+            <div class="f"><label for="on_montaje">Orden de servicio · montaje<span class="lx">horarios de montaje, proveedores del cliente, quién abre</span></label><textarea class="textarea" id="on_montaje" placeholder="Ej. 08:00 llega la pantalla del cliente; Jess abre la Bodega"></textarea></div>
           </div>
         </div>
       </section>
@@ -1207,7 +1210,7 @@ let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the 
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["sp_incl", "st_mescasa", "fb_menu_pp", "st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
+const IDS = ["on_menu", "on_barra", "on_montaje", "sp_incl", "st_mescasa", "fb_menu_pp", "st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -2152,7 +2155,7 @@ function calcSummary() {
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
     tour: F.tp, tourCopas: F.tw, tourNA: F.tnp, botellas: F.bq, gap: r(F.gap), MIN: F.MIN,
     cliente: g("cv_cliente"), evento: g("cv_evento"), por: g("cv_por"), fecha: fechaTexto(), fechaIso: g("cv_fecha"), hora: horaTexto(),
-    inicio: g("cv_inicio"), fin: g("cv_fin"), notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), notasInternas: g("cz_nint"), it: itinerary(F) };
+    inicio: g("cv_inicio"), fin: g("cv_fin"), notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), notasInternas: g("cz_nint"), notasOrden: { menu: g("on_menu"), barra: g("on_barra"), montaje: g("on_montaje") }, it: itinerary(F) };
 }
 function save() { try { localStorage.setItem("cotizador", JSON.stringify(snapshot())); } catch (e) {} queueSave(); }
 
