@@ -1,6 +1,7 @@
 // The steps of a run, without the Workers-only modules so they can be tested.
 import { parseCFDI } from './cfdi.js';
 import { leeTicket, buscaPortal } from './leer.js';
+import { buscaEnContabilidad } from './contabilidad.js';
 import { pide, herramienta } from './claude.js';
 import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
 import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe } from './comun.js';
@@ -48,6 +49,7 @@ export async function leer(env, id) {
 
 export async function dondePedir(env, id) {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), c = conocido(t);
+  if (c?.cuenta) { if (!(await buscaEnContabilidad(env, t).catch(() => false))) await aManual(env, id, 'cuenta', `Se pide desde la cuenta de ${c.cuenta}, en el pedido.`); return false; }
   // Plenty of vendors have no portal: a person said so on this ticket, or on an earlier one from the same place.
   const antes = await deAntes(env, t), whats = t.whatsapp || antes.whatsapp || '', correo = t.correo_vendedor || antes.correo || c?.correo || '', suyo = { whatsapp: whats, correo_vendedor: correo };
   if (t.a_mano === 1 || (antes.a_mano === 1 && t.a_mano !== -1 && !urlSegura(t.qr) && !t.url)) { await cambia(env, id, { ...suyo, a_mano: 1 }); await aManual(env, id, 'directo', comoPedir({ ...t, ...suyo })); return false; }

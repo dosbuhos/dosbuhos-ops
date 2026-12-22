@@ -27,6 +27,8 @@ Abre en timbre.dosbuhos.com o apps.dosbuhos.com/timbre/. El botón amarillo abre
 - **Ticket largo**: hasta 7 fotos por gasto (`tickets.fotos`), leídas juntas. **Constancia fiscal**: PDF en R2 (`empresa/constancia.pdf`), se sube en Ajustes.
 - **Sin señal** (`public/sw.js`): abre con lo último que se cargó. La red va siempre primero; al cerrar sesión se borra lo guardado.
 
+- **Amazon y Mercado Libre**: una revisión semanal del Gmail de Eric los agrega (fuera de esta app). Se piden en la cuenta donde se compró, así que no van en el correo de Brenda. Lo que ya tiene contabilidad (base de Requisa, solo lectura) cierra el gasto solo, una vez al día (`src/contabilidad.js`).
+
 ## Cómo corre
 `src/flujo.js` (Workflow, uno por ticket): leer → buscar el portal → intentar → esperar 20 min, 5 h, 20 h → una persona.
 `src/robot.js` abre el portal en Browser Run y Claude elige cada paso. **Ante un CAPTCHA, un inicio de sesión o un pago se detiene**; no trata de

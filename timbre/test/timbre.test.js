@@ -5,6 +5,7 @@ import worker from '../src/worker.js';
 import { urlSegura, limiteDe, atajo, whatsapp } from '../src/comun.js';
 import { liga, mandaResumen } from '../src/resumen.js';
 import { leer, dondePedir, guardaXML } from '../src/proceso.js';
+import { delPedido, revisaContabilidad } from '../src/contabilidad.js';
 import { revisaSAT, expresion, lee as leeSAT } from '../src/sat.js';
 
 import { pareja, revisaCorreo, sinRespuesta } from '../src/correo.js';
@@ -157,3 +158,14 @@ test('el asunto del correo dice lo que vence', async () => {
   const env = entorno(); const d = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'captcha', comercio: 'A', total: 100, fecha: '2026-12-01', limite: d }, { canal: 'fisico', estado: 'manual', motivo: 'captcha', comercio: 'B', total: 50, fecha: '2026-12-01' }]);
   await env.DB.prepare("INSERT OR REPLACE INTO ajustes VALUES ('brenda_correo','facturacion@dosbuhos.com')").run(); await mandaResumen(env); assert.match(env.correos[0][1], /^Faltan 2 facturas por pedir \(\$150\.00\), 1 vence mañana$/);
 });
+
+test('los pedidos de Amazon y Mercado Libre se cierran con lo que ya tiene contabilidad', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:'); db.exec("CREATE TABLE cfdi (uuid TEXT, tipo TEXT, emisor_rfc TEXT, emisor_nombre TEXT, receptor_rfc TEXT, fecha TEXT, total REAL, iva_trasladado REAL, moneda TEXT); CREATE TABLE cfdi_item (uuid TEXT, descripcion TEXT, fecha TEXT)");
+  const mete = (u, r, n, f, tot, d) => { db.prepare("INSERT INTO cfdi VALUES (?,'I',?,?,'EKU9003173C9',?,?,1,'MXN')").run(u, r, n, f, tot); db.prepare('INSERT INTO cfdi_item VALUES (?,?,?)').run(u, d, f); };
+  mete('AAAA0000-1', 'ANE140618P37', 'SERVICIOS COMERCIALES AMAZON MEXICO', '2026-12-06T10:00:00', 543.07, 'Amazon Basics - Funda protectora de colchón ajustable'); mete('BBBB0000-2', 'FIE010101AAA', 'FIERRO 300', '2026-12-03T10:00:00', 105, 'Extensión Eléctrica Doméstica 3 M Blanca Con Clavija Plana'); mete('CCCC0000-3', 'XXX010101AAA', 'OTRO VENDEDOR', '2026-12-05T10:00:00', 495, 'Servicio de limpieza'); mete('DDDD0000-4', 'FON010101AAA', 'LA FONDA DEL CENTRO', '2026-12-08T10:00:00', 300, 'Consumo');
+  const REQUISA = { prepare: (q) => ({ bind: (...v) => ({ all: async () => ({ results: db.prepare(q).all(...v) }) }) }) }, env = entorno({ REQUISA }), ped = (o) => ({ canal: 'linea', estado: 'manual', motivo: 'cuenta', fecha: '2026-11-30', ...o });
+  await siembra(env, [ped({ comercio: 'Amazon, funda de colchón', total: 543.06, datos: '{"Producto":"Amazon Basics Funda protectora"}' }), ped({ comercio: 'Mercado Libre, extensión', datos: '{"Producto":"Extensión Eléctrica Doméstica 3 M Blanca Con Clavija Plana Ed-3b"}' }), ped({ comercio: 'Amazon, funda iPad', total: 495, datos: '{"Producto":"ProCase Funda para iPad"}' }), { canal: 'fisico', estado: 'pedida', comercio: 'La Fonda', fecha: '2026-12-07', total: 300 }]);
+  assert.equal(await revisaContabilidad(env), 3); assert.deepEqual([(await fila(env, 1)).estado, (await fila(env, 2)).total, (await fila(env, 3)).estado, (await fila(env, 4)).uuid], ['facturado', 105, 'manual', 'DDDD0000-4'], 'mismo monto de otro vendedor no cuenta');
+  assert.equal(delPedido({ comercio: 'Amazon', total: 10, moneda: 'MXN', datos: '{}' }, [1, 2].map((i) => ({ uuid: 'u' + i, total: 10, moneda: 'MXN', emisor_rfc: 'ANE140618P37', conceptos: 'x' }))), null, 'dos posibles: ninguna');
+});
+test('un pedido no abre el robot ni va en el correo de Brenda', async () => { const env = entorno(); await siembra(env, [{ canal: 'linea', estado: 'nuevo', comercio: 'Mercado Libre, trampa', fecha: '2026-12-11', url: 'https://myaccount.mercadolibre.com.mx/my_purchases/1/status' }]); assert.equal(await dondePedir(env, 1), false); const t = await fila(env, 1); assert.deepEqual([t.estado, t.motivo], ['manual', 'cuenta']); const d = await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json(); assert.equal(d.tickets.length, 0); });

@@ -10,7 +10,8 @@ export async function ligaValida(env, token, ahora = Date.now()) {
   const [exp, f] = String(token).split('-'); if (!exp || !f || parseInt(exp, 36) * 1000 < ahora) return false;
   const q = await firma(env, 'resumen.' + exp); let d = q.length ^ f.length; for (let i = 0; i < q.length; i++) d |= q.charCodeAt(i) ^ (f.charCodeAt(i) || 0); return d === 0;
 }
-export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND canal<>'eeuu' AND personal=0 ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
+// Amazon and Mercado Libre orders stay in the app: only whoever holds the account can ask for those.
+export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND motivo NOT IN ('cuenta','lista') AND canal<>'eeuu' AND personal=0 ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
 const POR_PAGAR = "SELECT * FROM tickets WHERE reembolso='pendiente' AND total IS NOT NULL AND estado<>'duplicado' ORDER BY a_quien, fecha, id";
 /** What the company owes to people, each with the amount to pay. What people owe the company stays in the app. */
 export const porPagar = async (env) => (await all(env, POR_PAGAR)).filter((t) => !debe(t)).map((t) => ({ ...t, total: montoReembolso(t) }));

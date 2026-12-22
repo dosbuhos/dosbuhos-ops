@@ -17,6 +17,8 @@ export const CONOCIDOS = [
   { re: /viva\s*aerobus|vivaaerobus|aeroenlaces/i, url: 'https://facturacion.vivaaerobus.com/', dias: 30, correo: 'facturacion.electronica@vivaaerobus.com', captcha: true },
   { re: /volaris|concesionaria vuela/i, url: 'https://factura.volaris.com/', dias: 30, captcha: true },
   { re: /corntech|luka pokes/i, dias: 7 },
+  // Asked for inside the buyer's own account, so the robot never tries. What Amazon itself sells it invoices alone; other sellers have to be asked.
+  { re: /\bamazon\b/i, cuenta: 'Amazon' }, { re: /mercado\s*libre/i, cuenta: 'Mercado Libre' },
 ];
 export const conocido = (t) => CONOCIDOS.find((c) => c.re.test(`${t.comercio} ${t.url} ${t.qr}`)) || null;
 
@@ -106,5 +108,5 @@ export async function deAntes(env, t) {
   const q = (campo, no) => one(env, `SELECT ${campo} v FROM tickets WHERE id<>? AND ${campo}<>${no} AND ((rfc_emisor<>'' AND rfc_emisor=?) OR (comercio<>'' AND lower(comercio)=lower(?))) ORDER BY actualizado DESC LIMIT 1`, t.id, t.rfc_emisor || '', t.comercio || '').then((r) => r?.v);
   return { a_mano: (await q('a_mano', '0')) || 0, whatsapp: (await q('whatsapp', "''")) || '', correo: (await q('correo_vendedor', "''")) || '' };
 }
-export const MOTIVOS = { directo: 'Se pide directo al comercio', cancelada: 'El comercio canceló la factura en el SAT', captcha: 'El portal pide comprobar que es una persona', login: 'El portal pide usuario y contraseña', vencido: 'El portal dice que ya pasó el plazo', datos: 'Falta un dato o el portal no reconoce el ticket',
+export const MOTIVOS = { directo: 'Se pide directo al comercio', cuenta: 'Se pide desde la cuenta donde se compró', lista: 'La factura ya está lista en la cuenta, falta bajarla', cancelada: 'El comercio canceló la factura en el SAT', captcha: 'El portal pide comprobar que es una persona', login: 'El portal pide usuario y contraseña', vencido: 'El portal dice que ya pasó el plazo', datos: 'Falta un dato o el portal no reconoce el ticket',
   sin_portal: 'El ticket no trae página para facturar', sin_archivo: 'Se pidió, pero no llegó el XML', error: 'El portal falló varias veces', no_llego: 'Se pidió y no ha llegado', sin_ticket: 'Salió en el estado de cuenta sin factura. Falta el ticket, o pedirla al comercio.', distinta: 'La factura salió con otros datos' };

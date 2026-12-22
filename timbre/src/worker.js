@@ -5,6 +5,7 @@ import { withHubSecret } from './hub-secret.js';
 import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
+import { revisaContabilidad } from './contabilidad.js';
 import { revisaSAT } from './sat.js';
 import { cruza, pideCargos } from './tarjetas.js';
 import { mandaResumen, paginaResumen, constancia, recibeArchivo, paga } from './resumen.js';
@@ -205,11 +206,11 @@ export default {
   },
   async scheduled(event, rawEnv) {
     const env = await withHubSecret(rawEnv);
-    if (event.cron === '0 15 * * *') { await sinRespuesta(env).catch((e) => console.log('timbre sinRespuesta', String(e))); const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
+    if (event.cron === '0 15 * * *') { await revisaContabilidad(env).then((n) => n && console.log('timbre contabilidad', n)).catch((e) => console.log('timbre contabilidad', String(e).slice(0, 300))); await sinRespuesta(env).catch((e) => console.log('timbre sinRespuesta', String(e))); const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
     // Facturas that arrived by email since the last look.
     await revisaCorreo(env).then((r) => (r.nuevos || r.casados) && console.log('timbre correo', JSON.stringify(r))).catch((e) => console.log('timbre correo', String(e).slice(0, 300)));
-    // Purchases the weekly email check left as 'nuevo'. Two at a time: each one opens a browser.
-    for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 2")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }
+    // Purchases the weekly email check left as 'nuevo'. A few at a time: some open a browser.
+    for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 5")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }
     // Photos whose other half never arrived: read what there is.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal<>'linea' AND creado<? LIMIT 5", Date.now() - 3_600_000)) await arranca(env, t.id);
     await revisaSAT(env).then((r) => r.vistas && console.log('timbre sat', JSON.stringify(r))).catch((e) => console.log('timbre sat', String(e).slice(0, 300)));
