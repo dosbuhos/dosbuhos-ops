@@ -14,6 +14,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const money = (n) => `$${Math.round(Number(n || 0)).toLocaleString('es-MX')}`;
 const money2 = (n) => `$${Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (s) => s ? new Date(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+const num = (x) => Number(x || 0).toLocaleString('es-MX');
 const hace = (s) => { if (!s) return ''; const d = Math.round((Date.now() - new Date(s)) / 86400000);
   return d === 0 ? 'hoy' : d === 1 ? 'ayer' : d < 31 ? `hace ${d} días` : `hace ${Math.round(d / 30)} meses`; };
 
@@ -27,103 +28,106 @@ function toast(msg, clase = '') {
 const ICONOS = {
   inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   requisiciones: '<path d="M8 3h8l2 4H6z"/><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 12h6M9 16h4"/>',
+  paraque: '<path d="M12 17h.01"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><circle cx="12" cy="12" r="9"/>',
   precios: '<path d="M4 19V5"/><path d="M8 19v-6M12 19V9M16 19v-4M20 19V7"/>',
   banderas: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
 };
 
 function pintaTabs() {
-  const tabs = [['inicio', 'Inicio'], ['requisiciones', 'Requisiciones'], ['precios', 'Precios'], ['banderas', 'Banderas']];
+  const tabs = [['inicio', 'Inicio'], ['paraque', 'Para qué'], ['precios', 'Precios'], ['banderas', 'Banderas']];
   const abiertas = S.estado?.banderas || 0;
+  const porMarcar = S.porMarcar || 0;
   $('#tabs').innerHTML = tabs.map(([id, txt]) => `
     <a href="#${id}" ${S.vista === id ? 'aria-current="page"' : ''}>
       <span class="tab-i"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[id]}</svg>
-        ${id === 'banderas' && abiertas ? `<b class="badge" aria-label="${abiertas} sin revisar">${abiertas > 99 ? '99+' : abiertas}</b>` : ''}</span>${txt}
+        ${id === 'banderas' && abiertas ? `<b class="badge" aria-label="${abiertas} sin revisar">${abiertas > 99 ? '99+' : abiertas}</b>` : ''}
+        ${id === 'paraque' && porMarcar ? `<b class="badge" aria-label="${porMarcar} sin marcar">${porMarcar > 99 ? '99+' : porMarcar}</b>` : ''}</span>${txt}
     </a>`).join('');
 }
 
 // ---------- inicio ----------
+// La portada contesta dos preguntas, en este orden: para qué sirve esto, y qué necesita a
+// una persona hoy. Los cuatro números que había antes (facturas en la base, proveedores)
+// no contestan ninguna de las dos: nadie puede hacer nada con ellos.
+
+const GUIA_OCULTA = 'requisa.guia.oculta';
+const guiaOculta = () => { try { return localStorage.getItem(GUIA_OCULTA) === '1'; } catch { return false; } };
+
+function tarjetaGuia() {
+  if (guiaOculta()) return '';
+  return `
+  <div class="card guia">
+    <div class="guia-cab">
+      <h3>Para qué sirve esto</h3>
+      <button class="link" id="guia-ocultar">Ocultar</button>
+    </div>
+    <ol class="guia-pasos">
+      <li><b>Marca para qué fue cada compra</b><span>Si fue de la operación de todos los días o de un evento. Es lo que luego deja ver cuánto costó de verdad cada evento.</span></li>
+      <li><b>Antes de cerrar un precio, míralo en Precios</b><span>Qué hemos pagado por ese artículo, cuándo, y si viene subiendo.</span></li>
+      <li><b>Lo que no cuadra aparece aquí abajo</b><span>Un precio que se disparó, una factura a crédito sin complemento. Cada uno dice qué hacer.</span></li>
+    </ol>
+  </div>`;
+}
+
 async function vistaInicio() {
   const e = S.estado;
-  const pend = await api('requisiciones?estado=pendiente');
-  const mias = pend.requisiciones.filter((r) => puedoAprobar(r));
-  const kpi = (n, t, clase = '') => `<div class="kpi-t"><b class="tnum ${clase}">${n}</b><small>${t}</small></div>`;
 
   // Nothing loaded yet: four zeros tell you nothing and look broken. Say what to do first instead.
-  if (!e.facturas.n && !pend.requisiciones.length) return `
+  if (!e.facturas.n) return `
     <div class="card arranque">
       <h2>Todavía no hay nada aquí</h2>
-      <p class="note">Requisa se llena de dos lados, y los dos empiezan hoy.</p>
+      <p class="note">Requisa se llena de las facturas que ya le llegan al contador.</p>
       <ol class="pasos-arranque">
         <li><b>Carga las facturas</b><span>El .zip de XML del contador. De ahí salen solos el catálogo, los proveedores y el historial de precios.</span></li>
-        <li><b>Levanta una requisición</b><span>Lo que alguien necesita comprar. Bajo ${money(S.ajustes.umbral_auto)} se aprueba sola.</span></li>
       </ol>
       ${S.yo.dueno ? `<button class="btn pri grande" id="ir-ajustes">Cargar facturas</button>` : ''}
     </div>`;
 
-  const gasto = await api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null);
+  const [gasto, dest] = await Promise.all([
+    api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null),
+    api('destino').catch(() => null),
+  ]);
+  S.porMarcar = dest ? dest.pendientes.length : 0;
+  pintaTabs();
+
+  // Una tarjeta por cosa que una persona puede hacer hoy. Si no hay nada que hacer, no hay
+  // tarjeta: una lista vacía con un palomita es media pantalla que no dice nada.
+  const pendientes = [];
+  if (dest && dest.pendientes.length) {
+    const n = dest.pendientes.length;
+    pendientes.push(`
+      <a class="aviso" href="#paraque">
+        <div class="aviso-l1"><b>${n === 60 ? '60 o más' : n} factura${n === 1 ? '' : 's'} sin marcar</b></div>
+        <p>Falta decir si fueron de la operación o de un evento. Son unas cuatro al día.</p>
+        <span class="aviso-ir">Marcarlas →</span>
+      </a>`);
+  }
+  if (e.banderas) {
+    pendientes.push(`
+      <a class="aviso neg" href="#banderas">
+        <div class="aviso-l1"><b>${num(e.banderas)} cosa${e.banderas === 1 ? '' : 's'} que no cuadran</b></div>
+        <p>Precios que subieron, facturas a crédito sin complemento de pago.</p>
+        <span class="aviso-ir">Revisarlas →</span>
+      </a>`);
+  }
 
   return `
-  <div class="kpis-r">
-    ${kpi(mias.length, 'Por aprobar', mias.length ? 'acento' : '')}
-    ${kpi(e.banderas, 'Banderas abiertas', e.banderas ? 'neg' : '')}
-    ${kpi(e.facturas.n.toLocaleString('es-MX'), 'Facturas en la base')}
-    ${kpi(e.proveedores, 'Proveedores')}
-  </div>
+  ${tarjetaGuia()}
 
-  ${mias.length ? `
-    <div class="sec sep"><h3>Esperan tu firma</h3></div>
-    <div class="card lista">${mias.map(filaRequisicion).join('')}</div>` : `
+  ${pendientes.length ? `
+    <div class="sec sep"><h3>Necesitan que alguien haga algo</h3></div>
+    ${pendientes.join('')}` : `
     <div class="card sep"><div class="vacio chico">
       <svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-      <b>Nada esperando tu firma</b><span>Las requisiciones bajo ${money(S.ajustes.umbral_auto)} se aprueban solas.</span>
+      <b>Nada pendiente</b><span>Todas las facturas están marcadas y no hay precios fuera de lugar.</span>
     </div></div>`}
 
   ${gasto && gasto.meses && gasto.meses.length ? `
     <div class="sec sep"><h3>Gasto por mes</h3><span class="note">${gasto.meses.length} meses</span></div>
-    <div class="card">${barrasMes(gasto.meses)}
-      ${sinRequisicion(gasto.cobertura)}
-    </div>` : ''}
+    <div class="card">${barrasMes(gasto.meses)}</div>` : ''}
 
   ${S.yo.dueno ? `<div class="sep"><button class="btn ancho" id="ir-ajustes">Cargar facturas y ajustes</button></div>` : ''}`;
 }
-
-// How much of what we spent had somebody authorise it first. The endpoint gives the
-// pieces rather than the percentage, so the screen works it out; an older version read
-// a field that no longer exists and took the whole home screen down with it.
-function sinRequisicion(c) {
-  if (!c || !c.total) return '';
-  const pct = ((c.total - (c.con_requisicion || 0)) / c.total) * 100;
-  if (pct <= 1) return '';
-  return `<p class="note sep">${Math.round(pct)}% del gasto no pasó por una requisición.</p>`;
-}
-
-function barrasMes(meses) {
-  const max = Math.max(...meses.map((m) => m.total), 1);
-  return `<div class="chispa" style="height:60px">${meses.slice(-18).map((m, i, a) =>
-    `<i style="height:${Math.max(3, (m.total / max) * 100)}%" class="${i === a.length - 1 ? 'ult' : ''}" title="${m.mes}: ${money(m.total)}"></i>`).join('')}</div>
-    <div class="sec" style="margin-top:6px"><small>${meses.at(-18)?.mes || meses[0].mes}</small><small>${meses.at(-1).mes} · ${money(meses.at(-1).total)}</small></div>`;
-}
-
-const puedoAprobar = (r) => {
-  if (r.solicitante === S.yo.email) return false;
-  if (r.monto_estimado < S.ajustes.umbral_direccion) return S.yo.jefe;
-  return S.yo.dueno;
-};
-
-const titulo = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
-const ESTADO_CHIP = { pendiente: 'ambar', aprobada: 'azul', rechazada: 'rojo', comprada: 'azul', recibida: 'verde', cerrada: '', cancelada: '' };
-
-const filaRequisicion = (r) => `
-  <button class="fila" data-req="${r.id}">
-    <span class="fila-t">
-      <b>${esc(r.folio)} · ${esc(r.solicitante_nombre)}</b>
-      <span class="meta">${esc(titulo(r.area))} · ${esc(r.motivo || 'Sin motivo')}</span>
-      <span class="meta">${hace(r.creado_at)}${r.facturas ? ` · ${r.facturas} factura${r.facturas > 1 ? 's' : ''}` : ''}</span>
-    </span>
-    <span class="fila-v"><span class="v tnum">${money(r.monto_estimado)}</span>
-      <span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(r.estado)}</span></span>
-  </button>`;
-
 // ---------- requisiciones ----------
 let filtroEstado = '';
 async function vistaRequisiciones() {
@@ -232,6 +236,86 @@ function hojaNueva() {
   api('items').then((d) => {
     $('#catalogo').innerHTML = d.items.slice(0, 200).map((i) => `<option value="${esc(i.nombre)}">${money2(i.ultimo_precio || 0)}</option>`).join('');
   }).catch(() => {});
+}
+
+// ---------- para qué fue cada compra ----------
+// Brenda ya captura las facturas; lo único que se le pide de más es un toque que diga si la
+// compra fue de la operación o de un evento. El área no se pregunta: sale sola de los
+// artículos. Son unas cuatro facturas al día, así que la cola se atiende de pie.
+
+function filaPorMarcar(f) {
+  return `
+  <div class="pm" data-uuid="${esc(f.uuid)}">
+    <div class="pm-cab">
+      <div class="pm-quien">
+        <b>${esc(f.emisor_nombre || 'Sin nombre')}</b>
+        <span class="note">${fecha(f.fecha)}${f.folio ? ` · ${esc(f.serie || '')}${esc(f.folio)}` : ''}</span>
+      </div>
+      <div class="pm-monto tnum">${money(f.total)}</div>
+    </div>
+    ${f.que ? `<p class="pm-que">${esc(f.que)}</p>` : ''}
+    <div class="pm-ops">
+      <button class="btn" data-destino="carta">De la operación</button>
+      <button class="btn" data-destino="evento">De un evento</button>
+    </div>
+    <button class="link pm-otro" data-destino="otro">Ninguna de las dos</button>
+  </div>`;
+}
+
+async function vistaParaQue() {
+  const d = await api('destino');
+  S.porMarcar = d.pendientes.length;
+  S.eventos = d.eventos || [];
+  pintaTabs();
+
+  if (!d.pendientes.length) return `
+    <div class="card sep"><div class="vacio chico">
+      <svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+      <b>Todo marcado</b><span>${num(d.marcadas)} facturas ya dicen para qué fueron.</span>
+    </div></div>
+    ${bloqueEventos(d.eventos)}`;
+
+  return `
+  <p class="cuenta">${d.pendientes.length === 60 ? 'Las 60 más nuevas · ' : ''}${num(d.pendientes.length)} factura${d.pendientes.length === 1 ? '' : 's'} esperan que digas para qué fueron</p>
+  <div class="pm-lista">${d.pendientes.map(filaPorMarcar).join('')}</div>
+  ${bloqueEventos(d.eventos)}`;
+}
+
+function bloqueEventos(ev) {
+  if (!ev || !ev.length) return '';
+  return `
+  <div class="sec sep"><h3>Eventos con gasto</h3><span class="note">${ev.length}</span></div>
+  <div class="card lista">
+    ${ev.map((e) => `
+      <div class="fila">
+        <div class="fila-t"><b>${esc(e.nombre)}</b>
+          <span class="note">${num(e.facturas)} factura${e.facturas === 1 ? '' : 's'} · última ${fecha(e.ultima)}</span>
+        </div>
+        <div class="fila-n tnum">${money(e.gasto)}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+// Marcar. Un evento necesita nombre, y se reofrecen los que ya existen para que el mismo
+// evento no acabe escrito de tres maneras y su gasto quede partido en tres.
+async function marcaDestino(uuid, destino, fila) {
+  let ref = '';
+  if (destino === 'evento') {
+    const sugeridos = (S.eventos || []).map((e) => e.nombre);
+    ref = prompt(`¿De qué evento?${sugeridos.length ? '\n\nYa existen: ' + sugeridos.slice(0, 6).join(', ') : ''}`, '');
+    if (ref === null) return;
+    ref = ref.trim();
+    if (!ref) return toast('Dinos de qué evento', 'mal');
+  }
+  if (destino === 'otro') {
+    ref = (prompt('¿Para qué fue? (opcional)', '') || '').trim();
+  }
+  try {
+    await api(`cfdi/${uuid}/destino`, { method: 'PUT', body: JSON.stringify({ destino, destino_ref: ref }) });
+    fila.classList.add('listo');
+    toast(destino === 'evento' ? `Marcada: ${ref}` : destino === 'carta' ? 'Marcada: operación' : 'Marcada', 'ok');
+    setTimeout(() => { if (S.vista === 'paraque') pinta(); }, 450);
+  } catch (e) { toast(e.message, 'mal'); }
 }
 
 // ---------- precios ----------
@@ -566,7 +650,7 @@ async function pinta() {
   $('#fab').hidden = v !== 'requisiciones' && v !== 'inicio';
   pintaTabs();
   try {
-    $('#main').innerHTML = await { inicio: vistaInicio, requisiciones: vistaRequisiciones, precios: vistaPrecios, banderas: vistaBanderas }[v]();
+    $('#main').innerHTML = await { inicio: vistaInicio, paraque: vistaParaQue, requisiciones: vistaRequisiciones, precios: vistaPrecios, banderas: vistaBanderas }[v]();
   } catch (e) {
     $('#main').innerHTML = `<div class="card"><div class="vacio"><b>No cargó</b><span>${esc(e.message)}</span></div></div>`;
   }
@@ -590,6 +674,18 @@ document.addEventListener('click', async (ev) => {
   const v = t.closest('[data-ver]');
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
+
+  const guiaX = t.closest('#guia-ocultar');
+  if (guiaX) {
+    try { localStorage.setItem(GUIA_OCULTA, '1'); } catch { /* sin almacenamiento, se queda */ }
+    return pinta();
+  }
+
+  const dest = t.closest('[data-destino]');
+  if (dest) {
+    const fila = dest.closest('.pm');
+    if (fila) return marcaDestino(fila.dataset.uuid, dest.dataset.destino, fila);
+  }
 
   const enLista = t.closest('#item-lista');
   if (enLista) return cambiaListaItem(enLista.dataset.id, enLista.dataset.estado);

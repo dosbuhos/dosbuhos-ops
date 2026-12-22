@@ -325,6 +325,50 @@ export default {
         return json({ yo, ajustes: aj, facturas: cf, pendientes: req.n, banderas: ban.n, proveedores: prov.n });
       }
 
+      // --- para qué fue la compra ---
+      // El área de cada factura sale sola de sus artículos. Lo que ninguna factura dice es si
+      // el gasto fue de la operación de todos los días o de un evento, y sin ese corte no se
+      // puede saber si un evento costó lo que se cobró. Brenda lo marca al capturar.
+      const DESTINOS = ['carta', 'evento', 'otro'];
+
+      if (p === '/api/destino') {
+        // La cola: facturas de insumos sin marcar, la más nueva primero. Son unas cuatro al día,
+        // así que la cola se mantiene corta si se atiende seguido.
+        const dias = Math.min(Math.max(nmero(url.searchParams.get('dias')) || 120, 7), 730);
+        const [pendientes, hechas, eventos] = await Promise.all([
+          all(env, `SELECT c.uuid, c.emisor_nombre, c.fecha, c.total, c.serie, c.folio,
+              (SELECT GROUP_CONCAT(d, ' · ') FROM (
+                 SELECT DISTINCT substr(ci.descripcion, 1, 40) AS d FROM cfdi_item ci
+                 WHERE ci.uuid = c.uuid LIMIT 3)) AS que
+            FROM cfdi c
+            WHERE c.tipo = 'I' AND c.destino IS NULL AND c.fecha >= date('now', '-' || ? || ' day')
+            ORDER BY c.fecha DESC LIMIT 60`, dias),
+          one(env, `SELECT COUNT(*) n FROM cfdi WHERE tipo = 'I' AND destino IS NOT NULL`),
+          // Los eventos ya escritos se reofrecen, para que el mismo evento no acabe con tres
+          // ortografías distintas y los totales queden partidos.
+          all(env, `SELECT destino_ref AS nombre, COUNT(*) AS facturas, SUM(total) AS gasto,
+              MAX(fecha) AS ultima
+            FROM cfdi WHERE tipo = 'I' AND destino = 'evento' AND destino_ref IS NOT NULL
+            GROUP BY destino_ref ORDER BY ultima DESC LIMIT 25`),
+        ]);
+        return json({ pendientes, marcadas: hechas?.n || 0, eventos, destinos: DESTINOS });
+      }
+
+      const mDest = p.match(/^\/api\/cfdi\/([0-9A-Fa-f-]{36})\/destino$/);
+      if (mDest && request.method === 'PUT') {
+        const uuid = mDest[1].toUpperCase();
+        const c = await one(env, "SELECT uuid FROM cfdi WHERE uuid = ? AND tipo = 'I'", uuid);
+        if (!c) return mal('No existe esa factura', 404);
+        const destino = txt(body.destino, 12);
+        if (!DESTINOS.includes(destino)) return mal('Destino no válido', 400);
+        // Un evento sin nombre no sirve de nada: el corte que se busca es por evento.
+        const ref = txt(body.destino_ref, 90);
+        if (destino === 'evento' && !ref) return mal('Dinos de qué evento', 400);
+        await run(env, 'UPDATE cfdi SET destino = ?, destino_ref = ?, destino_por = ?, destino_at = ? WHERE uuid = ?',
+          destino, ref || null, yo.email, ahora(), uuid);
+        return json({ ok: true, uuid, destino, destino_ref: ref || null });
+      }
+
       // --- ingesta del dump ---
       if (p === '/api/ingesta/subir' && request.method === 'POST') {
         if (!yo.dueno) return mal('Solo dirección sube el dump', 403);

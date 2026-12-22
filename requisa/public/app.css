@@ -627,3 +627,41 @@ main.ancho { max-width: 1240px; }
   .conc-cab h1 { font-size: 1.9rem; }
 }
 .busca input { padding-left: 42px !important; }
+
+/* ---------- la guía de la portada ---------- */
+/* Dice qué hacer, no qué es el app, y se puede ocultar: no es un cartel permanente. */
+.guia { padding: 15px 16px 14px; }
+.guia-cab { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.guia-cab h3 { flex: 1; }
+.guia-pasos { list-style: none; counter-reset: g; margin: 0; padding: 0; display: grid; gap: 13px; }
+.guia-pasos li { counter-increment: g; display: grid; grid-template-columns: 22px 1fr; gap: 11px; align-items: start; }
+.guia-pasos li::before { content: counter(g); width: 22px; height: 22px; border-radius: 50%; background: var(--soft);
+  color: var(--muted); font-size: .76rem; font-weight: 700; display: grid; place-items: center; }
+.guia-pasos b { font-size: .94rem; font-weight: 600; line-height: 1.35; }
+.guia-pasos span { display: block; color: var(--muted); font-size: .86rem; line-height: 1.45; margin-top: 2px; }
+
+/* ---------- avisos de portada: una tarjeta por cosa que alguien puede hacer hoy ---------- */
+.aviso { display: block; padding: 13px 15px; margin-bottom: 10px; border-radius: var(--r); border: 1px solid var(--rule);
+  border-left: 3px solid var(--warn); background: var(--card); color: inherit; }
+.aviso:active { background: var(--press); }
+.aviso.neg { border-left-color: var(--bad); }
+.aviso-l1 b { font-size: .97rem; font-weight: 600; }
+.aviso p { margin: 3px 0 7px; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+.aviso-ir { font-size: .86rem; font-weight: 600; color: var(--accent); }
+
+/* ---------- para qué fue cada compra ---------- */
+/* Cada factura es una tarjeta con sus dos respuestas de siempre como botones de ancho igual.
+   Lo raro ("ninguna de las dos") es un enlace debajo, no un tercer botón que compita. */
+.pm-lista { display: grid; gap: 10px; }
+.pm { padding: 13px 15px 12px; border-radius: var(--r); border: 1px solid var(--rule); background: var(--card);
+  transition: opacity .25s, transform .25s; }
+.pm.listo { opacity: .35; transform: scale(.985); }
+.pm-cab { display: flex; align-items: baseline; gap: 10px; }
+.pm-quien { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.pm-quien b { font-size: .95rem; font-weight: 600; line-height: 1.3; }
+.pm-quien .note { font-size: .8rem; }
+.pm-monto { flex: none; font-size: 1rem; font-weight: 700; }
+.pm-que { margin: 7px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.4; }
+.pm-ops { display: flex; gap: 8px; margin-top: 11px; }
+.pm-ops .btn { flex: 1; min-height: var(--tap); }
+.pm-otro { display: block; width: 100%; margin-top: 8px; text-align: center; font-size: .85rem; padding: 6px 0; }

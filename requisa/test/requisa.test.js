@@ -325,3 +325,31 @@ test('en uso son dos compras o mas en doce meses, y la mano manda encima', () =>
   // Un platillo que salió de la carta sigue contando compras un rato.
   assert.equal(enLista({ compras_ano: 9, fijado: 0, oculto: 1 }), false);
 });
+
+// --- para qué fue cada compra -------------------------------------------
+
+test('un evento no se puede marcar sin nombre', () => {
+  const valida = (destino, ref) => {
+    if (!['carta', 'evento', 'otro'].includes(destino)) return 'Destino no válido';
+    if (destino === 'evento' && !ref) return 'Dinos de qué evento';
+    return null;
+  };
+  assert.equal(valida('carta', ''), null);
+  assert.equal(valida('otro', ''), null);
+  assert.equal(valida('evento', ''), 'Dinos de qué evento');
+  assert.equal(valida('evento', 'Posada Quince'), null);
+  assert.equal(valida('bodega', ''), 'Destino no válido');
+});
+
+test('el gasto de un evento suma sus facturas y no las de la operación', () => {
+  const facturas = [
+    { destino: 'evento', destino_ref: 'Posada Quince', total: 12000 },
+    { destino: 'evento', destino_ref: 'Posada Quince', total: 3400 },
+    { destino: 'carta', destino_ref: null, total: 9000 },
+    { destino: null, destino_ref: null, total: 5000 },
+  ];
+  const porEvento = facturas.filter((f) => f.destino === 'evento')
+    .reduce((a, f) => ({ ...a, [f.destino_ref]: (a[f.destino_ref] || 0) + f.total }), {});
+  assert.deepEqual(porEvento, { 'Posada Quince': 15400 });
+  assert.equal(facturas.filter((f) => !f.destino).length, 1);
+});
