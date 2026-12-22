@@ -4,7 +4,7 @@ import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe, lista, plazoDe, conPlazo } from './comun.js';
 import { empaqueta } from './zip.js';
-import { revisaCorreo, sinRespuesta } from './correo.js';
+import { revisaCorreo, revisaConstancia, sinRespuesta } from './correo.js';
 import { numero, reparto, MARCAS } from '../public/reglas.js';
 import { revisaContabilidad } from './contabilidad.js';
 import { revisaSAT } from './sat.js';
@@ -193,7 +193,7 @@ async function api(request, env, yo, url) {
   if (p === '/constancia' && m === 'POST') {
     if (!yo.admin) return mal('Solo un administrador cambia los ajustes.', 403);
     const b = await request.arrayBuffer(); if (new TextDecoder('latin1').decode(b.slice(0, 5)) !== '%PDF-') return mal('Sube la constancia en PDF, como la da el SAT.', 415); if (b.byteLength > 6e6) return mal('El archivo pesa demasiado.', 413);
-    await env.ARCHIVO.put('empresa/constancia.pdf', b, { httpMetadata: { contentType: 'application/pdf' } }); await run(env, "INSERT INTO ajustes (clave, valor) VALUES ('constancia', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", hoy()); return json({ ok: true });
+    await env.ARCHIVO.put('empresa/constancia.pdf', b, { httpMetadata: { contentType: 'application/pdf' } }); await run(env, "INSERT INTO ajustes (clave, valor) VALUES ('constancia', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", hoy()); await run(env, "INSERT INTO ajustes (clave, valor) VALUES ('constancia_en', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", String(Date.now())); return json({ ok: true });
   }
   if (p === '/ajustes' && m === 'PUT') {
     if (!yo.admin) return mal('Solo un administrador cambia los ajustes.', 403);
@@ -223,6 +223,7 @@ export default {
     if (event.cron === '0 15 * * *') { await revisaContabilidad(env).then((n) => n && console.log('timbre contabilidad', n)).catch((e) => console.log('timbre contabilidad', String(e).slice(0, 300))); await sinRespuesta(env).catch((e) => console.log('timbre sinRespuesta', String(e))); const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
     // Facturas that arrived by email since the last look.
     await revisaCorreo(env).then((r) => (r.nuevos || r.casados) && console.log('timbre correo', JSON.stringify(r))).catch((e) => console.log('timbre correo', String(e).slice(0, 300)));
+    await revisaConstancia(env).then((n) => n && console.log('timbre constancia', n)).catch((e) => console.log('timbre constancia', String(e).slice(0, 300)));
     await contestaron(env).then((n) => n && console.log('timbre contestaron', n)).catch((e) => console.log('timbre contestaron', String(e).slice(0, 300)));
     // Purchases the weekly email check left as 'nuevo'. A few at a time: some open a browser.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 5")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }

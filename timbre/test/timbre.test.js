@@ -259,3 +259,8 @@ test('el QR es una encuesta: se marca, se va al portal bueno, y el siguiente tic
   await env.DB.prepare("INSERT INTO portales (host, comercio, url, notas, exitos, fallos, actualizado, no_sirve) VALUES ('s.maison-kayser.com.mx','','','',0,1,1,1)").run();
   for (const id of [1, 2]) { assert.equal(await dondePedir(env, id), true); assert.equal((await fila(env, id)).url, 'https://www.maison-kayser.com.mx/general-4'); }
 });
+test('la constancia sale sola del buzón: la más nueva, con nuestro RFC y de los nuestros', async () => {
+  const { revisaConstancia } = await import('../src/correo.js'), a = Date.now(), pdf = (s) => new TextEncoder().encode('%PDF-1.4 ' + s.padEnd(80)), arch = { 1: [['Csf_EKU9003173C9.pdf', 'vieja']], 2: [['Factura EKU9003173C9.pdf', 'no'], ['Csf_EKU9003173C9-4.pdf', 'nueva']], 3: [['Csf_EKU9003173C9.pdf', 'ajena']], 4: [['CSF OTRO010101AAA.pdf', 'otra']] };
+  const m = (id, d, de) => ({ id: String(id), ms: a - d * 864e5, de }), env = entorno({ CORREO: { list: async () => ({ mensajes: [m(1, 60, 'C <c@dosbuhos.com>'), m(2, 20, 'R <g@linktey.com>'), m(3, 1, 'x@otro.com'), m(4, 2, 'b@dosbuhos.com')] }), adjuntos: async (_, id) => arch[id].map(([nombre, s]) => ({ nombre, bytes: pdf(s) })) } }); await siembra(env, []);
+  assert.equal(await revisaConstancia(env, a), 'Csf_EKU9003173C9-4.pdf'); assert.match(new TextDecoder().decode(env.r2.get('empresa/constancia.pdf').b), /nueva/); assert.equal(await revisaConstancia(env, a), ''); assert.equal(await revisaConstancia(env, a + 864e5), '');
+});

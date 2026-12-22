@@ -58,3 +58,18 @@ export async function sinRespuesta(env, ahora = Date.now()) {
   const ts = await all(env, "SELECT id FROM tickets WHERE estado='pedida' AND COALESCE(pedida_en, creado)<?", ahora - 5 * DIA);
   for (const t of ts) { await cambia(env, t.id, { estado: 'manual', motivo: 'no_llego', motivo_texto: 'Se pidió hace 5 días y no ha llegado. Hay que insistir.' }); await anota(env, t.id, 'Pasaron 5 días sin que llegara; vuelve a pendientes.'); } return ts.length;
 }
+
+/** The company's constancia de situación fiscal, taken from the facturación mailbox (received or sent) and replaced when a newer one
+ *  shows up: vendors ask for a recent one. Only the SAT's own file name with our RFC in it, and only from our own people. */
+export async function revisaConstancia(env, ahora = Date.now()) {
+  const aj = await ajustes(env), rfc = aj.f_rfc; if (!env.CORREO || !rfc || ahora - Number(aj.constancia_visto || 0) < DIA - 3_600_000) return '';
+  const pon = (k, v) => run(env, 'INSERT INTO ajustes (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor', k, String(v)); await pon('constancia_visto', ahora);
+  const l = (await env.CORREO.list(BUZON, `in:anywhere has:attachment filename:pdf {csf constancia "situacion fiscal" ${rfc}} newer_than:365d`, null, 40)).mensajes, desde = Number(aj.constancia_en || 0);
+  const nuestros = l.filter((m) => m.ms > desde && /@(dosbuhos\.com|linktey\.com)>?\s*$|<?emaycotte@gmail\.com>?\s*$/i.test(m.de)).sort((a, b) => b.ms - a.ms).slice(0, 15);
+  for (const m of nuestros) {
+    const a = (await env.CORREO.adjuntos(BUZON, m.id).catch(() => [])).find((x) => new RegExp(`(csf|constancia).*${rfc}|${rfc}.*(csf|constancia)`, 'i').test(x.nombre) && clasifica(new Uint8Array(x.bytes)) === 'pdf'); if (!a) continue;
+    await env.ARCHIVO.put('empresa/constancia.pdf', new Uint8Array(a.bytes), { httpMetadata: { contentType: 'application/pdf' } });
+    await pon('constancia', new Date(m.ms - 216e5).toISOString().slice(0, 10)); await pon('constancia_en', m.ms); return a.nombre;
+  }
+  return '';
+}
