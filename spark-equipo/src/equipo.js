@@ -85,11 +85,11 @@ export function prioridades(D, persona) {
   for (const t of venc.slice(0, 2)) out.push(['Pedido de Dirección vencido', `${t.titulo}. Vencía el ${diaCorto(t.vence)} (${plural(dDias(t.vence, hoy), 'día', 'días')}).`, 'r']);
   for (const t of hoyT.slice(0, 2)) out.push(['Pedido de Dirección que vence hoy', t.titulo, 'a']);
   const S = lista(D, [persona], 'Todas'), tocan = S.filter((s) => s.proximo === hoy);
-  if (tocan.length) out.push([`Te ${tocan.length === 1 ? 'toca' : 'tocan'} hoy`, tocan.slice(0, 4).map((s) => s.cuenta).join(', ') + (tocan.length > 4 ? ` y ${tocan.length - 4} más` : '') + '.', '']);
+  if (tocan.length) out.push([`Te ${tocan.length === 1 ? 'toca' : 'tocan'} hoy`, tocan.length > 4 ? `Y ${tocan.length - 4} más en Spark.` : 'Seguimiento con fecha de hoy.', '', tocan.slice(0, 4).map((s) => [s.cuenta, ''])]);
   const Z = sinContacto(D, [persona]);
-  if (Z.length) out.push(['Compran y nadie los contacta', Z.slice(0, 3).map((z) => `${z.cliente} (${z.d == null ? 'sin contacto en el CRM' : `${z.d} días`})`).join(', ') + '. Una visita o una llamada, y regístrala.', 'r']);
+  if (Z.length) out.push(['Compran y nadie los contacta', 'Una visita o una llamada, y regístrala.', 'r', Z.slice(0, 3).map((z) => [z.cliente, z.d == null ? 'sin contacto' : `${z.d} días`])]);
   const pronto = S.filter((s) => s.cliente).map((s) => ({ s, x: proximoPedido(D, s) })).filter(({ x }) => x.fecha && x.fecha <= sumaDias(hoy, 7) && x.v).sort((a, b) => b.x.v - a.x.v);
-  if (pronto.length) out.push(['Deberían volver a pedir esta semana', pronto.slice(0, 3).map(({ s, x }) => `${s.cuenta} (~${peso(x.v)})`).join(', ') + '. Adelántate al pedido.', 'a']);
+  if (pronto.length) out.push(['Deberían volver a pedir esta semana', 'Adelántate al pedido.', 'a', pronto.slice(0, 3).map(({ s, x }) => [s.cuenta, `~${peso(x.v)}`])]);
   const v = S.filter((s) => s.estado === 'vencida').sort((a, b) => (b.dias_vencido || 0) - (a.dias_vencido || 0));
   if (v.length) out.push([`${plural(v.length, 'seguimiento vencido', 'seguimientos vencidos')}`, `Empieza por ${v[0].cuenta} (${plural(v[0].dias_vencido || 0, 'día', 'días')}).`, 'a']);
   return out.slice(0, 5);
@@ -111,9 +111,9 @@ export function hechos(D, todos, persona) {
 // When Claude gives nothing, the reading comes from rules over the same facts.
 export function lecturaBase(H) {
   const L = [], P = H.prospeccion;
-  if (P.contactos_mes && P.este_mes < Math.max(20, P.mes_pasado)) L.push({ titulo: 'Abre cuentas nuevas', texto: `Este mes ${P.este_mes}% de tus contactos fue prospección (el mes pasado ${P.mes_pasado}%, el equipo ${P.equipo}%). Aparta hoy un bloque solo para prospectos y regístralos como Prospección.` });
-  if (H.compran_sin_contacto.length) L.push({ titulo: 'Cuida a quien ya compra', texto: `${H.compran_sin_contacto.map((z) => z.cliente).slice(0, 3).join(', ')} compran y no tienen contacto reciente en el CRM. Una cuenta que no visitas la visita la competencia.` });
-  if (H.deberian_pedir_esta_semana.length) L.push({ titulo: 'Adelántate al resurtido', texto: `${H.deberian_pedir_esta_semana.map((x) => x.cuenta).slice(0, 3).join(', ')} ${H.deberian_pedir_esta_semana.length === 1 ? 'debería' : 'deberían'} pedir esta semana. Llama antes de que se les acabe el vino.` });
+  if (P.contactos_mes && P.este_mes < Math.max(20, P.mes_pasado)) L.push({ titulo: 'Abre cuentas nuevas', texto: `${P.este_mes}% de tus contactos fue prospección (equipo ${P.equipo}%). Aparta hoy un bloque solo para prospectos y regístralos como Prospección.` });
+  if (H.compran_sin_contacto.length) L.push({ titulo: 'Cuida a quien ya compra', texto: `${plural(H.compran_sin_contacto.length, 'cliente compra', 'clientes compran')} sin contacto reciente. Una cuenta que no visitas la visita la competencia.` });
+  if (H.deberian_pedir_esta_semana.length) L.push({ titulo: 'Adelántate al resurtido', texto: `${plural(H.deberian_pedir_esta_semana.length, 'cuenta debería', 'cuentas deberían')} pedir esta semana. Llama antes de que se les acabe el vino.` });
   if (H.pedidos_de_direccion.vencidos.length) L.push({ titulo: 'Cierra lo que pidió Dirección', texto: `Tienes ${plural(H.pedidos_de_direccion.vencidos.length, 'pedido vencido', 'pedidos vencidos')}. Ciérralos hoy o pide otra fecha en Spark con tu razón.` });
   if (H.ventas_mes && H.ventas_mes.ritmo_pct < 90) L.push({ titulo: 'Ventas abajo del ritmo', texto: `Vas al ${H.ventas_mes.ritmo_pct}% del ritmo del mes. Las cuentas que deberían pedir son el camino más corto.` });
   return L.slice(0, 3);
@@ -124,7 +124,8 @@ Cada mañana escribes a un vendedor de tu equipo una "Lectura del día": tres pu
 Reglas:
 - Español de México, de tú, directo y respetuoso. Sin halagos, sin relleno, sin signos de exclamación.
 - Usa SOLO los datos que te doy. No inventes cifras, metas, cuentas ni hechos. Si un dato falta, no lo menciones.
-- Cada punto: un título de 2 a 5 palabras y un texto de máximo 2 frases que diga qué está pasando y qué hacer hoy o esta semana.
+- Cada punto: un título de 2 a 5 palabras y una sola frase corta (máximo 22 palabras) que diga qué hacer hoy o esta semana.
+- No enumeres cuentas: la lista de cuentas ya va en las prioridades del correo.
 - Prioriza: abrir cuentas nuevas (prospección), no perder a quien ya compra (contacto y resurtido) y cumplir lo que pidió Dirección.
 - No menciones a otros vendedores por nombre; compara solo con "el equipo".
 Responde llamando a la herramienta "lectura".`;
@@ -156,9 +157,12 @@ export function correoVendedor({ D, todos, persona, lect, url = 'https://apps.do
   const w = (D.semanas || []).find((r) => r.persona === persona && r.semana === lunes) || { contactos: 0, meta: 0 }, M = mezclaDe(D, [persona], mes);
   const ayerN = (D.contactos || []).filter((c) => c.persona === persona && c.fecha === ayer).length, P = prioridades(D, persona);
 
-  const prio = P.length ? P.map(([t, s, k], i) => tarjeta(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
-    + `<td width="34" style="vertical-align:top;font-size:22px;line-height:24px;font-weight:800;color:${C.vino}">${i + 1}</td>`
-    + `<td style="vertical-align:top"><div style="font-size:15.5px;line-height:21px;font-weight:700">${esc(t)}</div><div style="font-size:14px;line-height:20px;color:${C.tinta};margin-top:3px">${esc(s)}</div></td></tr></table>`, k)).join('')
+  // the accounts of a priority, one per row with its detail on the right, so the line never runs on (Eric, 22 Dec)
+  const filasDe = (L) => (L && L.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px">${L.map(([a, b]) => `<tr><td style="padding:5px 0;border-top:1px solid ${C.regla};font-size:14.5px;line-height:20px;font-weight:600;color:${C.tinta}">${esc(a)}</td>`
+    + `<td align="right" style="padding:5px 0 5px 10px;border-top:1px solid ${C.regla};font-size:13.5px;line-height:20px;color:${C.mute};white-space:nowrap">${esc(b)}</td></tr>`).join('')}</table>` : '');
+  const prio = P.length ? P.map(([t, s, k, L], i) => tarjeta(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
+    + `<td width="28" style="vertical-align:top;font-size:20px;line-height:22px;font-weight:800;color:${C.vino}">${i + 1}</td>`
+    + `<td style="vertical-align:top"><div style="font-size:15.5px;line-height:21px;font-weight:700">${esc(t)}</div><div style="font-size:14px;line-height:20px;color:${C.mute};margin-top:2px">${esc(s)}</div>${filasDe(L)}</td></tr></table>`, k)).join('')
     : tarjeta(p('Nada urgente hoy. Usa el día para prospectar: cuentas nuevas, registradas como Prospección.', 'tinta'), 'g');
   const lec = (lect && lect.puntos && lect.puntos.length) ? tarjeta(lect.puntos.map((x, i, L) => linea(esc(x.titulo), esc(x.texto), '', i === L.length - 1)).join('')) : '';
   const pide = pedidos.length ? tarjeta(pedidos.slice(0, 10).map((t, i, L) => linea(esc(t.titulo), t.vence ? `Para el ${diaCorto(t.vence)}` : 'Sin fecha',
