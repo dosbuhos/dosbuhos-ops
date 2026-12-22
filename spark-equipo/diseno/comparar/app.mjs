@@ -9,12 +9,12 @@ import { extname, join, normalize } from 'node:path';
 import { comparar } from './compara.mjs';
 const AQUI = new URL('.', import.meta.url).pathname, REF = join(AQUI, '..', 'ref') + '/', PUB = join(AQUI, '..', '..', 'public') + '/';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
-// DATOS=modelo (Dirección) or DATOS=modelo:rep: the invented model of test/modelo.js; DATOS=<file.json>: any other one.
+// DATOS=modelo (Dirección), DATOS=modelo:rep or DATOS=modelo:carlos (an admin who also sells): the invented model of test/modelo.js; DATOS=<file.json>: any other one.
 const DAT = process.env.DATOS || '', GUARDADO = [];
 // the logins Ajustes shows, invented
 const GENTE_M = [{ email: 'direccion@bodega.example', persona: null, rol: 'admin' }, { email: 'jl@bodega.example', persona: 'José Luis', rol: 'rep' }, { email: 'carlos@bodega.example', persona: 'Carlos', rol: 'admin' }];
 let MODELO = null;
-if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODELO = m.modelo(DAT.endsWith(':rep') ? m.REP : m.DIR); } else if (DAT) MODELO = JSON.parse(readFileSync(DAT, 'utf8'));
+if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODELO = m.modelo(DAT.endsWith(':rep') ? m.REP : DAT.endsWith(':carlos') ? { admin: true, dueno: false, persona: 'Carlos', nombre: 'Carlos' } : m.DIR); } else if (DAT) MODELO = JSON.parse(readFileSync(DAT, 'utf8'));
 // What a save does to the invented model, the way the worker does it to Spark's database: enough to walk a flow. It answers
 // the refusal, or nothing when the save went through.
 function ensaya(ruta, b) {

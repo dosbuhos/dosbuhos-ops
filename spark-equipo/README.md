@@ -367,3 +367,9 @@ Una página por pestaña, con fotos reales en vez de íconos (kit `diseno/kit/fk
 - **Corregir** (forma `corregir`): fecha, qué pasó, qué sigue y próximo contacto. `POST /api/actividad/corregir {persona, antes: {fecha, cuenta, resultado}, cambios}`: solo contactos propios de los últimos 30 días (Dirección: de cualquiera). Si el contacto ya está en la hoja del CRM, se reescribe su renglón con `SHEETS_W.update` (cellar `SheetsAppend.update`, que antes de escribir revisa que el renglón siga siendo esa cuenta).
 - `activity.fila` (migración 0033): el renglón de la pestaña del vendedor donde vive cada contacto; lo pone la lectura de la hoja y, para lo que sube Spark, el rango que devuelve el append.
 - El directorio incluye las cuentas que solo están en el CRM (prospectos, cuentas que aún no están en Zoho) con el contacto, teléfono y correo que el vendedor ya escribió en la hoja (`src/directorio.js`); lo que se guardó en Spark gana.
+
+## Simulación nocturna (22 dic)
+`sh diseno/comparar/noche.sh [semilla inicial] [final] [toques]`: para Dirección, un vendedor y un administrador que también vende (`DATOS=modelo:carlos`), en teléfono y computadora, cada corrida con servidores propios sobre el modelo inventado (nada toca Spark):
+- `dia.mjs`: el día de un vendedor a propósito (tres contactos seguidos desde Registrar, doble toque en Guardar, la app dejada con media nota, guardar sin nada, sin señal, corregir un contacto, cerrar un pedido de Dirección).
+- `mono.mjs`: toques al azar en lo que un dedo alcanza, texto raro, scroll y atrás; anota errores, pantallas vacías, "undefined", pantallas más anchas que el teléfono y botones que no responden, con una foto de cada falla.
+- Resumen en `$OUT/resumen.txt` (por omisión `/tmp/spark-noche`).

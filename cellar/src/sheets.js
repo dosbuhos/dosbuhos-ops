@@ -103,7 +103,7 @@ export async function updateRow(env, sheetId, tab, fila, values, antes) {
   const cur = ((await g.json().catch(() => ({}))).values || [[]])[0] || [];
   const mismo = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
   if (!antes || !mismo(cur[2], antes.cuenta)) throw new Error('El renglón de la hoja cambió; no se tocó');
-  const r = await fetch(sheetsBase(env) + sheetId + '/values/' + encodeURIComponent(range) + '?valueInputOption=USER_ENTERED',
+  const r = await fetch(sheetsBase(env) + sheetId + '/values/' + encodeURIComponent(range) + '?valueInputOption=RAW',      // as append does: a phone like +52… must not become a formula
     { method: 'PUT', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ values: [values.map((v) => String(v ?? ''))] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
