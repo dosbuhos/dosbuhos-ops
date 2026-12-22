@@ -66,6 +66,7 @@
 //   POST /api/flyer/guardar|version|descartar|aprobar             the team's edits, a version, approval (Eric or Diana)
 //   *    /api/kpis...                        the events seller's month: score, evidence, approval (src/kpis.js; owner only here)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
+import { enviarConversiones } from './conversiones-meta.js';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { listaPublica, listaApp, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
@@ -398,7 +399,9 @@ export default {
     const ahora = Date.now(), log = (k) => (r) => { if (r && (r.error || r.ok === false)) console.log(k, r.error || 'falló'); }, mal = (k) => (e) => console.log(k, String(e));
     // Every five minutes: the guests of new reservations (growth reads the reservations themselves at that pace while
     // the restaurant serves). Everything else keeps to the quarter hours (:04, :19, :34, :49).
-    ctx.waitUntil(sincronizar(env, ahora).then(log('huespedes')).catch(mal('huespedes')));
+    ctx.waitUntil(sincronizar(env, ahora).then(log('huespedes')).catch(mal('huespedes'))
+      // then the bookings and visits to Meta's Conversions API, hashed (src/conversiones-meta.js)
+      .then(() => enviarConversiones(env, Date.now())).then(log('conversiones-meta')).catch(mal('conversiones-meta')));
     const minuto = new Date(c?.scheduledTime || ahora).getUTCMinutes();
     if (minuto % 15 !== 4) return;
     // What the guest asked for, the visit notes, the occasion and the missing phones, for every booking (src/registros.js).

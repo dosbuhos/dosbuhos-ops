@@ -941,3 +941,15 @@ Under "Lo que falló" and "Los que no resolvió", every chat has "Abrir la conve
 it opens in Mensajes' inbox with its card, so the team can reply or move it (Eric: "bring me into the bandeja view for
 that item so that I can intervene"). A chat Tito handled alone is in neither list; its card is built from the detail
 (`adaptarConversaciones`, `suelta`) with a note that Tito answered alone, and a stage change puts it in the list.
+
+## Reservations to Meta's Conversions API (22 Dec 2026)
+Eric: "we cannot figure out how to get Facebook to tell us if it's a conversion." Every five minutes, right after the
+guests' read, `src/conversiones-meta.js` sends to the Dos Búhos pixel (479379770187878):
+- each OpenTable booking made on the web or by phone as a **Schedule**, when it was made;
+- each visit (seated or completed, walk-ins included) as a **Purchase**, valued at the matched check without IVA or
+  MX$610 a person.
+The guest's email, phone and name go only hashed (SHA-256), with the event ids `<confirmation>-reserva` /
+`<confirmation>-visita` so nothing counts twice. Meta takes events up to 7 days old, so only those go. Table
+`meta_conversiones` keeps which event went and when (no guest data); `meta_conversiones_estado` the last run and
+Meta's last error. Off until tested: needs the secret `META_CAPI_TOKEN` plus the var `META_TEST_EVENT_CODE` (Events
+Manager → Test events only) or `META_CAPI_ACTIVO = "1"` (for real).

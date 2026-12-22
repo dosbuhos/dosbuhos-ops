@@ -74,6 +74,10 @@
   //   META_VERIFY_TOKEN (any long random text, typed again in the app's webhook settings), META_PAGE_TOKEN (the Page's
   //   access token from the Messenger and Instagram settings). Optional var META_HUMAN_AGENT=1 once Meta grants the
   //   human-agent permission (replies up to 7 days instead of 24 hours).
+  //   META_CAPI_TOKEN (optional): the Conversions API token of the Dos Búhos pixel 479379770187878 (Events Manager → the
+  //   pixel → Settings → Conversions API → Generate access token). Reservations and visits go to Meta hashed
+  //   (src/conversiones-meta.js) only with one of the plain vars META_TEST_EVENT_CODE (Test events only) or
+  //   META_CAPI_ACTIVO = "1" (for real).
   //   META_PUBLICAR_TOKEN (optional): a token that may post flyers to the Page and Instagram (src/publicar.js):
   //   pages_manage_posts, pages_read_engagement, instagram_content_publish. A system user's token from Meta Business
   //   settings, so it never expires and META_PAGE_TOKEN (messages) stays as it is.
