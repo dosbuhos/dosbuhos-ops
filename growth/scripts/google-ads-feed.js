@@ -16,7 +16,7 @@
 var ENDPOINT = 'https://growth.dos-buhos.workers.dev/api/feed/google-ads'; // direct (not through the Hub's sign-in)
 var APPLY_CHANGES = true; // set to false to keep this script read-only
 var FEED_TOKEN = 'PASTE_TOKEN_HERE';
-var SCRIPT_VERSION = '2026-12-22.1'; // the Growth Terminal shows this, so it is clear which copy is running
+var SCRIPT_VERSION = '2026-12-22.2'; // the Growth Terminal shows this, so it is clear which copy is running
 var DAYS = 90;          // backfill window; overlap re-fetch captures Google's late conversion revisions
 var TERMS_DAYS = 28;
 // The campaign Claude runs on its own (the trial arm of the Google Ads experiment). Changes marked "operador" are
@@ -364,8 +364,17 @@ function applyOperator(o) {
 function addKeyword(o) {
   var t = cleanKeyword(o.text), mt = String(o.match_type || 'PHRASE');
   if (!t || ['EXACT', 'PHRASE', 'BROAD'].indexOf(mt) < 0) return { status: 'failed', detail: 'Palabra clave o concordancia no válida' };
-  return mutated(AdsApp.mutate({ adGroupCriterionOperation: { create: { adGroup: 'customers/' + customerId() + '/adGroups/' + Number(o.ad_group_id), status: 'ENABLED',
-    keyword: { text: t, matchType: mt } } } }), 'Palabra clave agregada: ' + (mt === 'EXACT' ? '[' + t + ']' : mt === 'PHRASE' ? '"' + t + '"' : t));
+  var shown = mt === 'EXACT' ? '[' + t + ']' : mt === 'PHRASE' ? '"' + t + '"' : t;
+  var op = { create: { adGroup: 'customers/' + customerId() + '/adGroups/' + Number(o.ad_group_id), status: 'ENABLED', keyword: { text: t, matchType: mt } } };
+  var res = AdsApp.mutate({ adGroupCriterionOperation: op });
+  // Wine words trip Google's "alcohol information" policy, which a winery may ask to be exempted from (as in the
+  // Google Ads screen's "request an exception"). The keyword then waits for Google's review.
+  if (!res.isSuccessful() && /polic/i.test(res.getErrorMessages().join(' '))) {
+    op.exemptPolicyViolationKeys = [{ policyName: 'ALCOHOL_INFORMATION', violatingText: t }];
+    res = AdsApp.mutate({ adGroupCriterionOperation: op });
+    if (res.isSuccessful()) return { status: 'applied', detail: 'Palabra clave agregada (con excepción de alcohol, en revisión): ' + shown };
+  }
+  return mutated(res, 'Palabra clave agregada: ' + shown);
 }
 function campaignOfAdGroup(adGroupId) {
   var r = AdsApp.search('SELECT campaign.id FROM ad_group WHERE ad_group.id = ' + Number(adGroupId));

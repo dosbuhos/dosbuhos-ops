@@ -17,7 +17,7 @@ interface Fake {
   campaignNegatives?: { text: string; matchType: string; removed?: boolean }[];
 }
 
-function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; noOperatorName?: boolean } = {}) {
+function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; noOperatorName?: boolean; policyBlocks?: boolean } = {}) {
   const posts: { url: string; body: any }[] = [], created: string[] = [], logs: string[] = [], queries: string[] = [];
   const iter = <T,>(list: T[]) => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++]! }; };
   const fmt = (d: Date, _tz: string, f: string) => { const local = new Date(d.getTime() - 6 * 3600_000).toISOString(); return f === 'yyyy-MM-dd' ? local.slice(0, 10) : `${local.slice(0, 10)} ${local.slice(11, 19)}`; };
@@ -36,7 +36,7 @@ function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; n
     keywords: () => ({ withIds: (ids: number[][]) => ({ get: () => { const k = fake.keywords?.[`${ids[0]![0]}~${ids[0]![1]}`]; return iter(k ? [{ getText: () => k.text, isEnabled: () => k.enabled, isPaused: () => !k.enabled, pause: () => { k.enabled = false; k.calls.push('pause'); }, enable: () => { k.enabled = true; k.calls.push('enable'); } }] : []); } }) }),
     budgets: () => ({ withIds: () => ({ get: () => iter([]) }) }),
     ads: () => ({ withCondition: () => ({ get: () => iter([]) }) }),
-    mutate: (op: any) => { opts.mutateLog?.push(op); return { isSuccessful: () => true, getErrorMessages: () => [] }; },
+    mutate: (op: any) => { opts.mutateLog?.push(op); const ok = !(opts.policyBlocks && op.adGroupCriterionOperation?.create && !op.adGroupCriterionOperation.exemptPolicyViolationKeys); return { isSuccessful: () => ok, getErrorMessages: () => (ok ? [] : ['A policy was violated.']) }; },
   };
   const UrlFetchApp = { fetch: (url: string, opts: any) => {
     const body = opts.payload ? JSON.parse(opts.payload) : null;
@@ -174,5 +174,13 @@ describe('the Google Ads Script, run against a stand-in account', () => {
     const { results } = run({ rows: BASE, ops: [{ id: 'a', kind: 'add_keyword', ad_group_id: '20', text: 'viñedos en san miguel de allende', match_type: 'PHRASE' }] }, { mutateLog: log });
     expect(results!.map(r => r.status)).toEqual(['applied']);
     expect(log[0].adGroupCriterionOperation.create.adGroup).toBe('customers/1234567890/adGroups/20');
+  });
+
+  it('asks for the alcohol exception when Google refuses a wine keyword', () => {
+    const log: any[] = [];
+    const { results } = run({ rows: BASE, ops: [{ id: 'a', kind: 'add_keyword', ad_group_id: '20', text: 'viñedos en san miguel de allende', match_type: 'PHRASE' }] }, { mutateLog: log, policyBlocks: true });
+    expect(results!.map(r => r.status)).toEqual(['applied']);
+    expect(log).toHaveLength(2);
+    expect(log[1].adGroupCriterionOperation.exemptPolicyViolationKeys[0]).toEqual({ policyName: 'ALCOHOL_INFORMATION', violatingText: 'viñedos en san miguel de allende' });
   });
 });
