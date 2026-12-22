@@ -70,7 +70,10 @@
     { "binding": "CAVA", "service": "cava" },
     // Requisa (/requisa/): purchase requisitions and the supplier and price database built from the CFDI dump.
     // It only answers requests signed by the Hub.
-    { "binding": "REQUISA", "service": "requisa" }
+    { "binding": "REQUISA", "service": "requisa" },
+    // Timbre (/timbre/): facturas from photographed tickets and online purchases, and reimbursements. It only answers
+    // requests signed by the Hub (its roll-up page opens apart, with a signed link).
+    { "binding": "TIMBRE", "service": "timbre" }
   ],
   // The session secret, shared by name with every app behind the Hub (account Secrets Store). Read in src/hub-secret.js.
   "secrets_store_secrets": [
