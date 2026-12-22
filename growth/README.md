@@ -59,7 +59,7 @@ canvas.
   on a phone) shows the ad as Google shows it, all its headlines and descriptions, keywords and the searches it paid for
   (`GET /api/campaign-detail?ref=`; ad text and end dates come with script 2026-12-18.1).
 - **Reservaciones → De dónde vienen**: every OpenTable booking by how it came in, the ads' share, a map and list of cities
-  (`GET /api/geo?days=28`, GA4 city report synced hourly into `ga4_geo_daily`; OpenStreetMap tiles, shown in grey), the steps from
+  (`GET /api/geo?days=28`, GA4 city report synced hourly into `ga4_geo_daily`; Esri light-grey base map (no key; OpenStreetMap blocks app traffic)), the steps from
   "Reservar" to a booking, how visits ended and a link to Pulso for the day-by-day. Pagos and Capacidad stay as tabs.
 - **Reportes → Informe del mes** (`#reportes/informe/<YYYY-MM>`, `GET /api/month`): one printable page against the same
   days of the month before: spend, bookings, ads' bookings and cost, how bookings came in, searches with and without our

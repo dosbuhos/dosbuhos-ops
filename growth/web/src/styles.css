@@ -397,5 +397,5 @@ a.card.yoy.paid .go { color: var(--accent); font-weight: 600; white-space: nowra
 @media print { .topbar, .bottomnav, .band .arrow, .band .seg, .btn-line { display: none !important; } .band { background: #fff; color: #000; } .band .stat .l, .band .stat .n { color: #444; } body { padding: 0; } }
 @media (max-width: 899px) { .hbar { grid-template-columns: 1fr 1fr 64px; } }
 @media (max-width: 899px) { .todo .btn-line { width: 100%; } }
-.map .leaflet-tile-pane { filter: grayscale(1) sepia(.15) contrast(.9) brightness(1.04); }
+.map .leaflet-tile-pane { filter: sepia(.12); }
 .crow .nm b { overflow-wrap: anywhere; }
