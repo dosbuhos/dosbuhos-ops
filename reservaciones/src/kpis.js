@@ -20,15 +20,20 @@ export const NIVELES = [[96, 'Sobresaliente'], [80, 'Progresando'], [64, 'En des
 export const CLASES = { visita: ['Hotel', 'Planner', 'Agencia', 'Fotógrafo', 'Florista', 'Empresa', 'Venue', 'Feria'], vino: ['Botellas', 'Club'], venta: ['Recorrido privado', 'Pedida de mano', 'Evento pequeño', 'Restaurante'] };
 /** Counted for now, but flagged for Eric to decide (22 Dec 2026: "Allow it and we can revisit"). */
 export const POR_REVISAR = 'Restaurante';
+/** Why an event fell through. */
+export const MOTIVOS = ['El cliente', 'Precio', 'Fecha', 'Clima', 'Falla nuestra'];
 
 const uno = (x) => Math.round((x + Number.EPSILON) * 10) / 10, pct = (a, b) => (b ? Math.min(100, (a / b) * 100) : 100);
 export const nivelDe = (t) => NIVELES.find(([min]) => t >= min)[1];
 export function comisionDe(ventas) { const t = TRAMOS.find((x) => ventas <= x.hasta); return { pct: t.pct, monto: Math.round(ventas * t.pct) / 100 }; }
 
+/** What the score counts: the month's new sales less what was cancelled from approved months, never below zero. The
+ *  commission stays on the new sales: a cancelled event already pays none, and taking it off here would charge it twice. */
+export const netoDe = (h) => Math.max(0, h.ventas - (h.canceladas || 0));
 /** Points of a month. `reporte`: 100 turned in on time, 50 late, 0 not yet. */
 export function calcular(h) {
-  const k = {
-    ventas: h.ventas < METAS.piso ? 0 : Math.min(METAS.tope, Math.round((h.ventas / METAS.ventas) * 100)),
+  const neto = netoDe(h), k = {
+    ventas: neto < METAS.piso ? 0 : Math.min(METAS.tope, Math.round((neto / METAS.ventas) * 100)),
     cotizaciones: Math.round((pct(h.prospectos, METAS.prospectos) + pct(h.cotizaciones, METAS.cotizaciones)) / 2),
     visitas: Math.round(pct(h.visitas, METAS.visitas)),
     respuesta: Math.round(pct(h.aTiempo, h.consultas)),
@@ -43,9 +48,9 @@ export function calcular(h) {
 
 /** What would still add points this month, the biggest first. */
 export function faltantes(h) {
-  const hoy = calcular(h).total, con = (o) => uno(calcular({ ...h, ...o }).total - hoy), out = [];
-  const meta = [METAS.piso, METAS.minimo, 120_000, METAS.ventas, (METAS.ventas * METAS.tope) / 100].find((x) => h.ventas < x);
-  if (meta) out.push({ que: 'ventas', falta: meta - h.ventas, meta, puntos: con({ ventas: meta }) });
+  const hoy = calcular(h).total, neto = netoDe(h), con = (o) => uno(calcular({ ...h, ...o }).total - hoy), out = [];
+  const meta = [METAS.piso, METAS.minimo, 120_000, METAS.ventas, (METAS.ventas * METAS.tope) / 100].find((x) => neto < x);
+  if (meta) out.push({ que: 'ventas', falta: meta - h.ventas + (h.canceladas || 0), meta, puntos: con({ ventas: meta + (h.canceladas || 0) }) });
   if (h.vino < METAS.vino) out.push({ que: 'vino', falta: METAS.vino - h.vino, lleva: h.vino, puntos: con({ vino: METAS.vino }) });
   if (!h.reporte) out.push({ que: 'reporte', puntos: con({ reporte: 100 }) });
   if (h.visitas < METAS.visitas) out.push({ que: 'visita', lleva: h.visitas, puntos: con({ visitas: h.visitas + 1 }) });
@@ -76,24 +81,65 @@ export function parecido(a, b) { const x = plano(a); if (x && x === plano(b)) re
  *  Melanie's is not his either), the CRM's won ones and the small sales he logged. `suyo`: he may pick it from the list. */
 export async function tratosDe(env, persona) {
   const P = PERSONAS[persona], todo = async (db, sql, ...v) => (await db.prepare(sql).bind(...v).all()).results || [];
-  const [viejos, crm, regs, vel] = await Promise.all([
-    todo(env.DB, 'SELECT id, cliente, detalle, fecha FROM kpi_tratos WHERE persona = ?', persona),
+  const [cancelados, viejos, crm, regs, vel] = await Promise.all([
+    todo(env.DB, 'SELECT ref FROM kpi_cancelaciones WHERE persona = ?', persona),
+    todo(env.DB, 'SELECT id, cliente, detalle, fecha, monto FROM kpi_tratos WHERE persona = ?', persona),
     todo(env.DB, `SELECT c.id, c.nombre, c.pregunta, c.asignado, (SELECT max(en) FROM conv_historial WHERE conv = c.id AND estado = 'ganada') AS en FROM conversaciones c WHERE c.estado = 'ganada' AND c.unida_a = '' AND c.area = 'eventos'`),
-    todo(env.DB, "SELECT id, quien, clase, fecha FROM kpi_registros WHERE persona = ? AND tipo = 'venta' AND trato = ''", persona),
+    todo(env.DB, "SELECT id, quien, clase, fecha, monto FROM kpi_registros WHERE persona = ? AND tipo = 'venta' AND trato = ''", persona),
     todo(env.VELADA, "SELECT q.id, q.por, q.cliente, q.evento, (SELECT max(en) FROM quote_hitos WHERE quote_id = q.id AND estado = 'confirmada') AS en FROM quotes q WHERE q.estado = 'confirmada'"),
   ]);
+  const fuera = new Set(cancelados.map((x) => x.ref));   // a client who cancelled may buy again
   return [
-    ...viejos.map((x) => ({ ref: `tr:${x.id}`, cliente: x.cliente, detalle: x.detalle, fecha: x.fecha, suyo: true })),
+    ...viejos.map((x) => ({ ref: `tr:${x.id}`, cliente: x.cliente, detalle: x.detalle, fecha: x.fecha, monto: x.monto, suyo: true })),
     ...vel.map((x) => ({ ref: `ve:${x.id}`, cliente: x.cliente || x.evento || '', detalle: x.evento || '', fecha: x.en ? fechaLocal(Date.parse(`${x.en.replace(' ', 'T')}Z`)) : '', suyo: P.velada.test(x.por || '') })),
     ...crm.map((x) => ({ ref: `cr:${x.id}`, cliente: x.nombre || '', detalle: x.pregunta || '', fecha: x.en ? fechaLocal(x.en) : '', suyo: x.asignado === persona })),
-    ...regs.map((x) => ({ ref: `rg:${x.id}`, cliente: x.quien, detalle: x.clase, fecha: x.fecha, suyo: true })),
-  ].filter((x) => x.cliente).sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+    ...regs.map((x) => ({ ref: `rg:${x.id}`, cliente: x.quien, detalle: x.clase, fecha: x.fecha, monto: x.monto, suyo: true })),
+  ].filter((x) => x.cliente && (/^(ve|cr):/.test(x.ref) || !fuera.has(x.ref))).sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+}
+
+const deUtc = (t) => Date.parse(`${t.replace(' ', 'T')}Z`);
+/** What each approved month counted: ref to { cliente, monto, mes }. */
+async function contadasDe(env, persona) {
+  const out = new Map(), cerrados = new Set();
+  for (const x of (await env.DB.prepare("SELECT mes, foto FROM kpi_meses WHERE persona = ? AND aprobado IS NOT NULL AND foto <> '' ORDER BY mes").bind(persona).all()).results || []) {
+    cerrados.add(x.mes); for (const v of JSON.parse(x.foto).detalle.ventas) if (!v.fuera) out.set(v.ref, { cliente: v.cliente, monto: v.monto, mes: x.mes });
+  }
+  return { contadas: out, cerrados };
+}
+/** The month a cancellation comes off: none if the sale's month was still open, else the month it happened (or this one). */
+const mesQueResta = (ref, fecha, hoy, { contadas, cerrados }) => { const c = contadas.get(ref), m = fecha.slice(0, 7); return !c ? '' : m >= c.mes && m <= hoy.slice(0, 7) && !cerrados.has(m) ? m : hoy.slice(0, 7); };
+
+/** The cancellations, kept in step with Velada and the CRM: a sale that stopped being confirmed or won gets its row (the
+ *  reason is asked later), and one that came back before its month closed loses it. */
+export async function cancelacionesDe(env, persona, ahora) {
+  const P = PERSONAS[persona], hoy = fechaLocal(ahora), todo = async (db, sql, ...v) => (await db.prepare(sql).bind(...v).all()).results || [], leer = () => todo(env.DB, 'SELECT * FROM kpi_cancelaciones WHERE persona = ? ORDER BY fecha, id', persona);
+  const [filas, libro, vel, crm] = await Promise.all([leer(), contadasDe(env, persona),
+    todo(env.VELADA, `SELECT q.id, q.por, q.cliente, q.evento, q.estado, q.total, json_extract(q.data, '$._calc.baseComision') AS neto,
+      (SELECT max(en) FROM quote_hitos WHERE quote_id = q.id AND estado = 'confirmada') AS si, (SELECT max(en) FROM quote_hitos WHERE quote_id = q.id) AS ultimo FROM quotes q WHERE EXISTS (SELECT 1 FROM quote_hitos WHERE quote_id = q.id AND estado = 'confirmada')`),
+    todo(env.DB, `SELECT c.id, c.asignado, c.nombre, c.pregunta, c.estado, c.valor, c.valor_fijo, c.unida_a, max(CASE WHEN h.estado = 'ganada' THEN h.en END) AS si, max(CASE WHEN h.estado <> '' THEN h.en END) AS ultimo
+      FROM conversaciones c JOIN conv_historial h ON h.conv = c.id WHERE c.area = 'eventos' GROUP BY c.id HAVING si IS NOT NULL`)]);
+  const tratos = new Map([
+    ...vel.map((q) => [`ve:${q.id}`, { suyo: P.velada.test(q.por || ''), vive: q.estado === 'confirmada', no: q.estado === 'cancelada', cliente: q.cliente || q.evento || 'Sin nombre', monto: Math.round(q.neto ?? q.total / 1.16), si: deUtc(q.si), ultimo: deUtc(q.ultimo) }]),
+    // one merged into another conversation is not a cancellation
+    ...crm.map((c) => [`cr:${c.id}`, { suyo: c.asignado === persona, vive: c.estado === 'ganada' || !!c.unida_a, no: c.estado === 'perdida', cliente: c.nombre || c.pregunta || 'Sin nombre', monto: c.valor_fijo && c.valor ? Math.round(c.valor / 1.16) : 0, si: c.si, ultimo: c.ultimo }]),
+  ]);
+  const tiene = new Set(filas.map((x) => x.ref)), cambios = [];
+  for (const x of filas) if (tratos.get(x.ref)?.vive && !libro.cerrados.has(x.mes)) cambios.push(env.DB.prepare('DELETE FROM kpi_cancelaciones WHERE id = ?').bind(x.id));
+  const nueva = (ref, cliente, monto, mesVenta, fecha) => cambios.push(env.DB.prepare('INSERT OR IGNORE INTO kpi_cancelaciones (persona, ref, cliente, monto, mes_venta, fecha, mes, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(persona, ref, cliente, monto, mesVenta, fecha, mesQueResta(ref, fecha, hoy, libro), ahora));
+  // counted in an approved month and no longer standing, whatever it turned into (a deleted quote takes today's date)
+  for (const [ref, c] of libro.contadas) { const t = tratos.get(ref); if (/^(ve|cr):/.test(ref) && !tiene.has(ref) && !t?.vive) nueva(ref, c.cliente, c.monto, c.mes, t ? fechaLocal(t.ultimo) : hoy); }
+  const enVelada = (c) => [...tratos].some(([ref, t]) => ref.startsWith('ve:') && mismoCliente(t.cliente, c.cliente));   // the same deal in both apps is one cancellation
+  // in a month still open: only a real cancellation, not a wrong tap put right within the hour
+  for (const [ref, t] of tratos) if (t.suyo && t.no && !tiene.has(ref) && !libro.contadas.has(ref) && t.ultimo - t.si >= HORA && fechaLocal(t.si).slice(0, 7) >= DESDE && !(ref.startsWith('cr:') && enVelada(t))) nueva(ref, t.cliente, t.monto, fechaLocal(t.si).slice(0, 7), fechaLocal(t.ultimo));
+  if (cambios.length) await env.DB.batch(cambios);
+  return { filas: cambios.length ? await leer() : filas, tratos, ...libro };
 }
 
 /** Everything the month is made of, read from the CRM, Velada and what the person logged. */
 async function hechosDe(env, persona, mes, ahora) {
   const P = PERSONAS[persona], a = msDe(`${mes}-01`), b = msDe(sumarDias(finDeMes(`${mes}-01`), 1)), todo = async (sql, ...v) => (await env.DB.prepare(sql).bind(...v).all()).results || [];
-  const [convs, hist, regs, fila, ajustes, viejos] = await Promise.all([
+  const [can, convs, hist, regs, fila, ajustes, viejos] = await Promise.all([
+    cancelacionesDe(env, persona, ahora),
     todo(`SELECT id, canal, fuente, nombre, pregunta, creada, ruta_en, estado, valor, valor_fijo FROM conversaciones
       WHERE asignado = ? AND unida_a = '' AND area = 'eventos' AND tipo NOT IN ('proveedor', 'servicio') AND estado <> 'descartado'`, persona),
     todo(`SELECT h.conv, h.estado, h.quien, h.en FROM conv_historial h JOIN conversaciones c ON c.id = h.conv WHERE c.asignado = ? ORDER BY h.en, h.id`, persona),
@@ -117,7 +163,8 @@ async function hechosDe(env, persona, mes, ahora) {
   for (const c of convs) {
     if (c.estado !== 'ganada') continue;
     const g = (de.get(c.id) || []).filter((h) => h.estado === 'ganada').pop()?.en || 0;
-    if (!en(g) || cot.some((q) => q.estado === 'confirmada' && mismoCliente(q.cliente, c.nombre))) continue;
+    // won before its quote was cancelled, it is that same deal: it falls with it. Won after, the client came back
+    if (!en(g) || [...can.tratos].some(([ref, t]) => ref.startsWith('ve:') && t.suyo && (t.vive || g <= t.ultimo) && mismoCliente(t.cliente, c.nombre))) continue;
     // a value nobody confirmed is Claude's estimate: it waits for the real amount instead of counting
     if (!c.valor_fijo || !c.valor) sinMonto.push({ cliente: nombre(c), fecha: fechaLocal(g) });
     else ventas.push({ ref: `cr:${c.id}`, cliente: nombre(c), detalle: c.pregunta || '', monto: Math.round(c.valor / 1.16), fecha: fechaLocal(g), de: 'CRM' });
@@ -131,7 +178,20 @@ async function hechosDe(env, persona, mes, ahora) {
     const ya = !r.trato && mayores.find((v) => mismoCliente(v.cliente, r.quien));
     ventas.push({ ref: `rg:${r.id}`, id: r.id, cliente: r.quien, detalle: [r.clase, r.nota].filter(Boolean).join(': '), monto: r.monto, fecha: r.fecha, de: 'Registrada', aviso: r.aviso, revisar: r.clase === POR_REVISAR || !!r.aviso, repetida: ya ? ya.de : '' });
   }
+  // cancelled while its month was open: it leaves the month, and shows with the cancellations. Cancelled after the month
+  // was approved: it stays there if that month is ever reopened, because it already comes off in another one
+  const caidas = new Map(can.filas.map((x) => [x.ref, x]));
+  for (let i = ventas.length; i--;) { const c = caidas.get(ventas[i].ref); if (c && !c.mes && c.mes_venta === mes) ventas.splice(i, 1); }
+  for (const c of can.filas) if (c.mes && c.mes_venta === mes && !ventas.some((v) => v.ref === c.ref)) ventas.push({ ref: c.ref, cliente: c.cliente, detalle: 'Se canceló después', monto: c.monto, fecha: '', de: '' });
+  // already counted in another approved month, under this ref or as the same client's deal in the other app
+  for (const v of ventas) {
+    if (!/^(ve|cr):/.test(v.ref) || v.repetida) continue;
+    const y = [...can.contadas].find(([ref, c]) => c.mes !== mes && !caidas.has(ref) && (ref === v.ref || (/^(ve|cr):/.test(ref) && ref.slice(0, 2) !== v.ref.slice(0, 2) && mismoCliente(c.cliente, v.cliente))));
+    if (y) Object.assign(v, { repetida: 'antes', antes: `${y[1].mes}-01` });
+  }
   for (const v of ventas) v.fuera = quitadas.has(v.ref) || !!v.repetida;
+  const cancelaciones = can.filas.filter((x) => x.mes === mes || (!x.mes && [x.mes_venta, x.fecha.slice(0, 7)].includes(mes)))
+    .map((x) => ({ id: x.id, ref: x.ref, cliente: x.cliente, monto: x.monto, mesVenta: x.mes_venta, fecha: x.fecha, motivo: x.motivo, nota: x.nota, perdonada: !!x.perdonada, resta: x.mes === mes && !x.perdonada, contaba: x.mes === mes, mano: !/^(ve|cr):/.test(x.ref) }));
 
   // prospects first contacted this month; proposals sent, once per client
   const prospectos = convs.map((c) => ({ c, t: primera(c, RESPONDE) })).filter((x) => en(x.t)).map((x) => ({ cliente: nombre(x.c), fecha: fechaLocal(x.t) }));
@@ -153,12 +213,12 @@ async function hechosDe(env, persona, mes, ahora) {
 
   const visitas = regs.filter((r) => r.tipo === 'visita'), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
   const hechos = {
-    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.length,
+    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), canceladas: cancelaciones.reduce((s, x) => s + (x.resta ? x.monto : 0), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.length,
     aTiempo: respuestas.filter((r) => r.aTiempo).length, consultas: respuestas.length, movimientos: porSemana.reduce((s, x) => s + x.dias, 0), movimientosMeta: semanas.length * METAS.porSemana,
     reporte: !fila?.entregado ? 0 : fechaLocal(fila.entregado) <= limite ? 100 : 50, vino: vinos.reduce((s, r) => s + r.monto, 0),
     conducta: fila ? !!fila.conducta : true, incidencias: fila?.incidencias || 0,
   };
-  return { hechos, detalle: { ventas, sinMonto, prospectos, cotizaciones, respuestas, porSemana, visitas, vinos }, fila, limite };
+  return { hechos, detalle: { ventas, cancelaciones, sinMonto, prospectos, cotizaciones, respuestas, porSemana, visitas, vinos }, fila, limite };
 }
 
 export const mesValido = (m, hoy) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '') && m >= DESDE && m <= hoy.slice(0, 7);
@@ -173,7 +233,7 @@ export async function mesDe(env, persona, mes, ahora) {
   const fila = cerrado || (await env.DB.prepare('SELECT * FROM kpi_meses WHERE persona = ? AND mes = ?').bind(persona, mes).first());
   const historia = ((await env.DB.prepare("SELECT mes, foto FROM kpi_meses WHERE persona = ? AND aprobado IS NOT NULL AND foto <> '' AND mes <= ? ORDER BY mes DESC LIMIT 6").bind(persona, mes).all()).results || []).map((x) => ({ mes: x.mes, total: JSON.parse(x.foto).total })).reverse();
   const abre = sumarDias(cuerpo.limite, -5);
-  return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, tramos: TRAMOS.map((t) => ({ hasta: Number.isFinite(t.hasta) ? t.hasta : null, pct: t.pct })), ...cuerpo,
+  return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, motivos: MOTIVOS, tramos: TRAMOS.map((t) => ({ hasta: Number.isFinite(t.hasta) ? t.hasta : null, pct: t.pct })), ...cuerpo,
     entregado: fila?.entregado ? fechaLocal(fila.entregado) : null, puedeEntregar: !fila?.entregado && hoy >= abre, abre,
     aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', obstaculos: fila?.obstaculos || '', plan: fila?.plan || '', historia,
     anterior: mes > DESDE ? sumarDias(`${mes}-01`, -1).slice(0, 7) : null, siguiente: mes < hoy.slice(0, 7) ? sumarDias(fin, 1).slice(0, 7) : null };
@@ -197,7 +257,7 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     const f = await env.DB.prepare('SELECT foto FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(url.searchParams.get('id')) || 0, persona).first();
     return f?.foto ? { cuerpo: { foto: f.foto } } : mal('Sin foto', 404);
   }
-  if (metodo === 'GET' && ruta === '/kpis/tratos') return { cuerpo: { tratos: (await tratosDe(env, persona)).filter((x) => x.suyo).map(({ ref, cliente, detalle, fecha }) => ({ ref, cliente, detalle: detalle.slice(0, 80), fecha })) } };
+  if (metodo === 'GET' && ruta === '/kpis/tratos') return { cuerpo: { tratos: (await tratosDe(env, persona)).filter((x) => x.suyo).map(({ ref, cliente, detalle, fecha }) => ({ ref, cliente, detalle: detalle.slice(0, 80), fecha, donde: /^ve:/.test(ref) ? 'Velada' : /^cr:/.test(ref) ? 'CRM' : '' })) } };
   if (metodo === 'GET' && ruta === '/kpis/pendientes') {   // months turned in and waiting for the owner
     if (!dueno) return mal('No existe', 404);
     return { cuerpo: { meses: ((await env.DB.prepare('SELECT persona, mes FROM kpi_meses WHERE entregado IS NOT NULL AND aprobado IS NULL AND mes >= ? ORDER BY mes').bind(OFICIAL).all()).results || []) } };
@@ -226,7 +286,9 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
       const igual = tratos.find((x) => parecido(x.cliente, a) === 2), cerca = tratos.filter((x) => parecido(x.cliente, a) === 1).slice(0, 4), di = (x) => ({ cliente: x.cliente, fecha: x.fecha });
       if (igual) return { status: 409, cuerpo: { error: `${igual.cliente} ya está registrado${igual.fecha ? ` y contó en ${mesDicho(igual.fecha)}` : ''}. Si es un pago, no se registra. Si agregó algo nuevo, elige “Evento que ya tengo”.`, igual: di(igual) } };
       if (cerca.length && b.otro !== true) return { status: 409, cuerpo: { error: `Se parece a ${cerca.map((x) => `${x.cliente}${x.fecha ? ` (${mesDicho(x.fecha)})` : ''}`).join(', ')}. ¿Es otro cliente?`, cerca: cerca.map(di) } };
-      if (cerca.length) aviso = `Se parece a ${cerca[0].cliente}`.slice(0, 160);
+      const volvio = (await cancelacionesDe(env, persona, ahora)).filas.find((x) => parecido(x.cliente, a) === 2);   // so a deposit that was kept does not come in as a sale
+      if (volvio) aviso = `Este cliente canceló un evento de ${mesDicho(volvio.mes_venta)}`;
+      else if (cerca.length) aviso = `Se parece a ${cerca[0].cliente}`.slice(0, 160);
     }
     if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono, trato, aviso) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(persona, tipo, fecha, a, elegido ? 'Servicio adicional' : CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120), elegido ? trato : '', aviso).run();
@@ -236,16 +298,46 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     const r = await env.DB.prepare('SELECT fecha FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(b.id) || 0, persona).first();
     if (!r) return mal('Ya no está.', 404);
     if (await estaCerrado(env, persona, r.fecha.slice(0, 7))) return mal('Ese mes ya está cerrado.');
-    await env.DB.prepare('DELETE FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(b.id), persona).run();
+    await env.DB.batch([env.DB.prepare('DELETE FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(b.id), persona), env.DB.prepare('DELETE FROM kpi_cancelaciones WHERE persona = ? AND ref = ?').bind(persona, `rg:${Number(b.id)}`)]);
     return conYo(r.fecha.slice(0, 7));
   }
 
   const m = String(b.m || ''); if (!mesValido(m, hoy)) return mal('Mes inválido');
+  if (ruta === '/kpis/cancelar') {   // a sale that fell through, or the reason of one Pulso already noticed
+    const ref = txt(b.ref, 200), motivo = txt(b.motivo, 40), nota = txt(b.nota, 600), can = await cancelacionesDe(env, persona, ahora), ya = can.filas.find((x) => x.ref === ref), firma = dueno ? quien.nombre || 'Eric' : PERSONAS[persona].nombre;
+    if (!MOTIVOS.includes(motivo)) return mal('Elige por qué se canceló.');
+    if (ya) {
+      if (can.cerrados.has(ya.mes || ya.mes_venta)) return mal('Ese mes ya está aprobado.');
+      await env.DB.prepare('UPDATE kpi_cancelaciones SET motivo = ?, nota = ?, quien = ? WHERE id = ?').bind(motivo, nota, firma, ya.id).run();
+      return conYo(m);
+    }
+    const t = (await tratosDe(env, persona)).find((x) => x.ref === ref && x.suyo), c = can.contadas.get(ref); if (!t && !c) return mal('Ese evento ya no está en la lista. Vuelve a abrirla.');
+    // the event itself lives there: it has to stop there first, or the team goes on preparing it
+    if (/^ve:/.test(ref)) return mal('Primero cámbialo a Cancelada en Velada, para que nadie lo prepare. Luego aquí eliges el motivo.');
+    if (/^cr:/.test(ref)) return mal('Primero márcalo Perdida en el CRM. Luego aquí eliges el motivo.');
+    const fecha = String(b.fecha || ''), mesVenta = c?.mes || t.fecha.slice(0, 7);
+    if (!esFecha(fecha) || fecha > hoy) return mal('Elige un día que ya pasó o el de hoy.');
+    if (fecha < (t?.fecha || `${mesVenta}-01`)) return mal('La cancelación no puede ser antes de la venta.');
+    await env.DB.prepare('INSERT OR IGNORE INTO kpi_cancelaciones (persona, ref, cliente, monto, mes_venta, fecha, mes, motivo, nota, quien, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(persona, ref, c?.cliente || t.cliente, c?.monto ?? (t.monto || 0), mesVenta, fecha, mesQueResta(ref, fecha, hoy, can), motivo, nota, firma, ahora).run();
+    return conYo(m);
+  }
+  if (ruta === '/kpis/cancelar/quitar' || ruta === '/kpis/cancelar/perdonar') {
+    const x = await env.DB.prepare('SELECT id, ref, mes, mes_venta FROM kpi_cancelaciones WHERE id = ? AND persona = ?').bind(Number(b.id) || 0, persona).first(); if (!x) return mal('Ya no está.', 404);
+    if (ruta.endsWith('perdonar') && !dueno) return mal('Eso lo decide Eric.', 403);
+    if (await estaCerrado(env, persona, x.mes || x.mes_venta)) return mal('Ese mes ya está aprobado.');
+    if (ruta.endsWith('perdonar')) await env.DB.prepare('UPDATE kpi_cancelaciones SET perdonada = ? WHERE id = ?').bind(b.si === true ? 1 : 0, x.id).run();
+    else if (/^(ve|cr):/.test(x.ref)) return mal(`Si el evento sigue en pie, márcalo ${x.ref.startsWith('ve') ? 'Confirmada en Velada' : 'Ganada en el CRM'}.`);
+    else await env.DB.prepare('DELETE FROM kpi_cancelaciones WHERE id = ?').bind(x.id).run();
+    return conYo(m);
+  }
   const cerrado = await estaCerrado(env, persona, m);
   if (ruta === '/kpis/entregar') {
     if (dueno) return mal('El reporte lo entrega quien lo hizo.', 403);
     if (cerrado) return mal('Ese mes ya está aprobado.');
     if (hoy < sumarDias(ultimoHabil(m), -5)) return mal('Todavía no: el reporte se entrega en los últimos días del mes.');
+    const sin = (await hechosDe(env, persona, m, ahora)).detalle.cancelaciones.filter((x) => !x.motivo);
+    if (sin.length) return mal(`Falta decir por qué se canceló ${sin.map((x) => x.cliente).join(', ')}. Está en Ventas.`);
     await env.DB.prepare('INSERT INTO kpi_meses (persona, mes, entregado, obstaculos, plan) VALUES (?, ?, ?, ?, ?) ON CONFLICT(persona, mes) DO UPDATE SET entregado = COALESCE(kpi_meses.entregado, excluded.entregado), obstaculos = excluded.obstaculos, plan = excluded.plan').bind(persona, m, ahora, txt(b.obstaculos, 1000), txt(b.plan, 1000)).run();
     return conYo(m);
   }

@@ -39,13 +39,19 @@ const estadoMes = () => (D.aprobado ? `aprobado el ${corto(D.aprobado)}` : D.ent
 // ---- each KPI: its line and where it comes from ----
 const li = (a, sub, b, clase = '') => `<li class="li ${clase}"><span>${esc(a)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${b || ''}</li>`, fecha = (f) => `<b>${corto(f)}</b>`;
 const nada = (t) => `<li class="li"><span>${t}</span></li>`;
+/** A cancelled event: what it takes off here, why, and what can still be done about it. */
+function cancelada(x) {
+  const va = !D.aprobado, por = x.contaba ? (x.perdonada ? 'Eric decidió que no resta' : `Se vendió en ${mesTxt(x.mesVenta)}`) : `No resta: ${x.mesVenta >= '2027-01' ? 'su mes seguía abierto y la venta ya no suma' : `se vendió en ${mesTxt(x.mesVenta)}, antes de calificar`}`;
+  return li(x.cliente, [`Cancelado el ${corto(x.fecha)}`, x.motivo ? `Motivo: ${x.motivo.toLowerCase()}` : '', x.nota, por].filter(Boolean).join('. '), `<span class="lado">${x.resta ? `<b class="baja">−${pesos(x.monto)}</b>` : x.contaba ? '<b>$0</b>' : ''}${x.motivo ? '' : '<small class="chip">Falta el motivo</small>'}${va ? `<button class="tx" data-motivo="${x.id}">${x.motivo ? 'Cambiar motivo' : 'Decir por qué'}</button>` : ''}${va && D.dueno && x.contaba ? `<button class="tx" data-perdona="${x.id}" data-si="${x.perdonada ? 0 : 1}">${x.perdonada ? 'Sí resta' : 'No restar'}</button>` : ''}${va && x.mano ? `<button class="tx rojo" data-descancela="${x.id}">No se canceló</button>` : ''}</span>`);
+}
 function kpis() {
   const h = D.hechos, d = D.detalle, M = D.metas, editable = !D.aprobado, quitar = (r) => (editable ? `<span class="lado">${fecha(r.fecha)}<button class="tx rojo" data-quitar="${r.id}">Quitar</button></span>` : fecha(r.fecha));
   return [
-    ['ventas', 'Ventas', `${pesos(h.ventas)} cerrados`, `meta ${pesos(M.ventas)}`,
+    ['ventas', 'Ventas', h.canceladas ? `${pesos(h.ventas)} menos ${pesos(h.canceladas)} cancelados` : `${pesos(h.ventas)} cerrados`, `meta ${pesos(M.ventas)}`,
       (d.ventas.map((v) => li(v.cliente, v.repetida === 'antes' ? `No suma: ya contó en ${mesTxt(v.antes.slice(0, 7))}` : v.repetida ? `No suma: ya cuenta en ${v.repetida === 'CRM' ? 'el CRM' : v.repetida}` : [v.detalle, v.de, corto(v.fecha), v.aviso].filter(Boolean).join(' · '), `<span class="lado"><b>${pesos(v.monto)}</b>${v.revisar && !v.fuera ? '<small class="chip">Por revisar</small>' : ''}${v.id && !D.dueno && editable ? `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>` : ''}${D.dueno && editable && !v.repetida ? `<button class="tx" data-venta="${esc(v.ref)}" data-si="${v.fuera ? 1 : 0}">${v.ref.startsWith('aj:') ? 'Quitar' : v.fuera ? 'Sí cuenta' : 'No cuenta'}</button>` : ''}</span>`, v.fuera ? 'fuera' : '')).join('') || nada('Todavía no hay eventos cerrados.'))
-      + d.sinMonto.map((v) => li(v.cliente, 'Ganada, pero falta el monto real. Ponlo en su ficha para que cuente.', `<b class="baja">Falta el monto</b>`)).join(''),
-      'Cuentan los eventos confirmados en Velada, los marcados Ganada en el CRM y las ventas pequeñas que se registran. Cada venta cuenta una sola vez, el mes en que se cierra; los pagos de después no suman. Sin IVA ni propina.', D.dueno && editable ? '<button class="btn" data-hoja="venta">Agregar una venta que falta</button>' : ''],
+      + d.sinMonto.map((v) => li(v.cliente, 'Ganada, pero falta el monto real. Ponlo en su ficha para que cuente.', `<b class="baja">Falta el monto</b>`)).join('')
+      + (d.cancelaciones || []).map(cancelada).join(''),
+      'Cuentan los eventos confirmados en Velada, los marcados Ganada en el CRM y las ventas pequeñas que se registran. Cada venta cuenta una sola vez, el mes en que se cierra; los pagos de después no suman. Sin IVA ni propina.', editable ? `${D.dueno ? '<button class="btn" data-hoja="venta">Agregar una venta que falta</button>' : ''}<button class="btn" data-hoja="cancelar">Se canceló un evento</button>` : ''],
     ['cotizaciones', 'Prospectos y cotizaciones', `${n1(h.prospectos, 'prospecto', 'prospectos')}, ${n1(h.cotizaciones, 'cotización', 'cotizaciones')}`, `meta ${M.prospectos} y ${M.cotizaciones}`,
       d.cotizaciones.map((x) => li(x.cliente, `Cotización, ${x.de}`, fecha(x.fecha))).join('') + d.prospectos.map((x) => li(x.cliente, 'Primer contacto', fecha(x.fecha))).join('') || nada('Todavía nada este mes.'), 'Cuenta cada oportunidad que contactas por primera vez y cada propuesta enviada, en Velada o en el CRM.'],
     ['visitas', 'Visitas de campo', n1(h.visitas, 'visita', 'visitas'), `meta ${M.visitas}`,
@@ -87,7 +93,7 @@ function visto() {
     <fieldset><legend>Conducta y marca</legend><div class="op">${r('conducta', 1, 'Cumplió', S.conducta)}${r('conducta', 0, 'No cumplió', !S.conducta)}</div></fieldset>
     <fieldset><legend>Incidencias en eventos</legend><div class="op">${[0, 1, 2].map((i) => r('incidencias', i, i === 2 ? '2 o más' : i, S.incidencias === i)).join('')}</div><small>Cada una resta 10 puntos, hasta 20.</small></fieldset>
     <div class="campo"><label for="nota">Nota para Luis (opcional)</label><textarea id="nota" rows="3" maxlength="1000">${esc(S.nota)}</textarea><small>La lee junto con su calificación.</small></div>
-    ${D.hechos.porRevisar ? `<p class="nota ambar">Las ventas incluyen <b>${pesos(D.hechos.porRevisar)}</b> por revisar: están marcadas en Ventas.</p>` : ''}<p class="error" role="alert"></p><button class="btn lleno" data-aprobar>Aprobar con ${p1(revision().total)} puntos</button></section>`;
+    ${D.hechos.porRevisar ? `<p class="nota ambar">Las ventas incluyen <b>${pesos(D.hechos.porRevisar)}</b> por revisar: están marcadas en Ventas.</p>` : ''}${(D.detalle.cancelaciones || []).some((x) => !x.motivo) ? '<p class="nota ambar">Hay un evento cancelado sin motivo. Está en Ventas.</p>' : ''}<p class="error" role="alert"></p><button class="btn lleno" data-aprobar>Aprobar con ${p1(revision().total)} puntos</button></section>`;
 }
 /** What he wrote when he turned it in: what he needs from Eric, and what he will do next month. */
 function escrito() {
@@ -97,7 +103,7 @@ function escrito() {
 function bajo() {
   if (D.enCurso) return '';
   const N = Object.fromEntries(kpis().map(([k, t, r]) => [k, [t, r]])), xs = Object.keys(D.pesos).filter((k) => k !== 'conducta').map((k) => [k, D.pesos[k] - D.puntos[k]]).filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]);
-  return xs.length ? `<section><h2>Qué ${D.dueno ? 'le' : 'te'} bajó puntos</h2><ul class="lista">${xs.map(([k, v]) => li(N[k][0], k === 'ventas' ? `${N[k][1]}. ${D.hechos.ventas >= D.metas.minimo ? 'Pasó' : 'No llegó a'} el mínimo de ${pesos(D.metas.minimo)}.` : N[k][1], `<b class="baja">−${p1(v)}</b>`)).join('')}</ul></section>` : '';
+  return xs.length ? `<section><h2>Qué ${D.dueno ? 'le' : 'te'} bajó puntos</h2><ul class="lista">${xs.map(([k, v]) => li(N[k][0], k === 'ventas' ? `${N[k][1]}. ${D.hechos.ventas - (D.hechos.canceladas || 0) >= D.metas.minimo ? 'Pasó' : 'No llegó a'} el mínimo de ${pesos(D.metas.minimo)}.` : N[k][1], `<b class="baja">−${p1(v)}</b>`)).join('')}</ul></section>` : '';
 }
 function historia() {
   const xs = D.historia; if (xs.length < 2) return '';
@@ -111,7 +117,7 @@ function pintar() {
   $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./"><svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulso</a><a class="volver" href="${yo ? './' : './#/mensajes/equipos'}">${yo ? 'Volver a mi lista' : 'Volver a Equipos'}</a></div></header>
   <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
     <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
-    <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd></div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>
+    <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd>${D.hechos.canceladas ? `<small>Para los puntos se restan ${pesos(D.hechos.canceladas)} cancelados.</small>` : ''}</div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>
   <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}<button class="btn" data-reglas>Reglas: qué cuenta y qué no</button>${escrito()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
 }
 
@@ -124,6 +130,8 @@ function reglas() {
     + b('Qué es una venta', ['Solo cuentan las <b>ventas nuevas</b>: el evento que un cliente confirma ese mes.', 'Cada venta cuenta <b>una sola vez</b>, en el mes en que se confirma y por su valor total, sin IVA ni propina.',
       '<b>Los pagos no son ventas.</b> No cuentan anticipos, mensualidades ni liquidaciones de eventos ya vendidos, ni los depósitos en garantía.', 'Cada evento existe una sola vez. Pulso no deja registrar otra vez a un cliente que ya está.', 'Si un cliente agrega algo nuevo a un evento ya vendido, se registra solo lo adicional y Eric lo revisa.', 'Una cotización, una fecha apartada o un cliente interesado todavía no es venta.'])
     + '<p class="nota ambar"><b>Ejemplo.</b> Una boda de $100,000 se confirma en mayo y se paga en cuatro partes. Cuentan $100,000 en mayo. El pago de $25,000 de noviembre no suma nada en noviembre.</p>'
+    + b('Si un evento se cancela', ['Si su mes sigue abierto, la venta deja de contar en ese mes.', 'Si su mes ya se aprobó, ese mes no cambia. El monto se resta de tus ventas del mes en que se canceló, sin bajar de cero.', 'Resta para los puntos. No baja la comisión de tus otras ventas, pero el evento cancelado no paga comisión.',
+      `Siempre se dice por qué: ${D.motivos.map((x) => x.toLowerCase()).join(', ')}. Sin motivo no puedes entregar el reporte.`, 'Si no fue culpa tuya, Eric puede decidir que no reste.', 'En Velada se cambia a Cancelada y en el CRM a Perdida. Pulso lo nota solo y te pide el motivo. Los demás se marcan en “Se canceló un evento”.', '<b>Cambiar la fecha no es cancelar.</b> La venta sigue contando en el mes en que se vendió.', 'Un anticipo que no se devuelve no es venta.'])
     + b('Dónde se registra cada venta', ['<b>Bodas y eventos:</b> en Velada, con tu nombre en “Prepara” y la cotización en Confirmada.', '<b>Si no pasó por Velada:</b> en el CRM, marcada Ganada y con el monto real. Sin monto real no cuenta.',
       '<b>Recorridos privados, pedidas de mano y eventos pequeños:</b> en “Registrar una venta”, con la fecha en que el cliente confirmó.', '<b>Restaurante:</b> cuenta por ahora, pero queda marcado “Por revisar” y Eric puede quitarlo.', '<b>Vino y club:</b> van en “Registrar una venta de vino”. Suman al bono, no a las ventas.'])
     + b(`Ventas, ${P.ventas} puntos`, [`${pesos(M.ventas)} en el mes dan los ${P.ventas} puntos. Vender más suma más, hasta ${(P.ventas * M.tope) / 100} puntos con ${pesos((M.ventas * M.tope) / 100)}.`, `Con menos de ${pesos(M.piso)} no hay puntos de ventas.`, `El mínimo del mes es ${pesos(M.minimo)}. Por debajo se abre una revisión.`])
@@ -149,10 +157,21 @@ const HOJAS = {
   venta: () => ['Agregar una venta que falta', campo('cliente', 'Cliente o evento', '<input id="cliente" name="cliente" maxlength="120" autocomplete="off" required>') + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>'), 'Agregar venta'],
   entregar: () => [`${D.entregado ? 'Reporte de' : 'Entregar'} ${MES[Number(D.mes.slice(5)) - 1]}`, `<p>Llevas <b>${p1(D.total)} puntos</b>. Revisa que tus visitas, tus ventas de vino y el CRM estén completos.</p><p>Lo que registres después todavía cuenta, hasta que Eric apruebe el mes.</p>` + campo('obstaculos', 'Qué te está frenando y qué necesitas de Eric (opcional)', `<textarea id="obstaculos" name="obstaculos" rows="3" maxlength="1000">${esc(D.obstaculos)}</textarea>`) + campo('plan', 'Qué vas a hacer el próximo mes (opcional)', `<textarea id="plan" name="plan" rows="3" maxlength="1000">${esc(D.plan)}</textarea>`), D.entregado ? 'Guardar' : 'Entregar mi reporte'],
 };
-function hoja(cual) {
-  const [t, html, boton] = HOJAS[cual](), h = $('#hoja');
+function hoja(cual, dato) {
+  const [t, html, boton] = HOJAS[cual](dato), h = $('#hoja');
   h.innerHTML = `<form data-cual="${cual}" novalidate><div class="cab"><h2 id="hoja-t">${t}</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div>${html}<div class="pie"><p class="error" role="alert"></p><button class="btn lleno">${boton}</button></div></form>`;
   h.showModal();
+}
+const motivos = (x = {}) => `<fieldset><legend>Por qué se canceló</legend><div class="op">${D.motivos.map((t) => `<label><input type="radio" name="motivo" value="${esc(t)}"${x.motivo === t ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>` + campo('nota-c', 'Qué pasó (opcional)', `<textarea id="nota-c" name="nota" rows="3" maxlength="600">${esc(x.nota)}</textarea>`);
+HOJAS.motivo = (x) => ['Por qué se canceló', `<p><b>${esc(x.cliente)}</b>, ${pesos(x.monto)}. Cancelado el ${corto(x.fecha)}.</p><input type="hidden" name="ref" value="${esc(x.ref)}">${motivos(x)}`, 'Guardar motivo'];
+/** An event that fell through. The ones in Velada or the CRM are cancelled there; Pulso notices and asks why. */
+async function hojaCancelar() {
+  let tratos = []; try { tratos = (await pedir('/tratos')).tratos; } catch (e) { return avisar(e.message); }
+  HOJAS.cancelar = () => ['Se canceló un evento', tratos.length ? campo('ref', 'Cuál', `<select id="ref" name="ref">${tratos.map((t) => `<option value="${esc(t.ref)}">${esc(t.cliente)}${t.fecha ? `, ${mesTxt(t.fecha.slice(0, 7))}` : ''}</option>`).join('')}</select>`) + '<div class="partes"></div>' : '<p class="nota ambar">Todavía no hay eventos registrados.</p>', 'Guardar cancelación'];
+  hoja('cancelar'); const f = $('#hoja form'), s = $('#ref', f), b = $('.pie .btn', f); if (!s) { b.hidden = true; return; }
+  const arma = () => { const t = tratos.find((x) => x.ref === s.value); b.hidden = !!t.donde; $('.error', f).textContent = '';
+    $('.partes', f).innerHTML = t.donde ? `<p class="nota ambar">${t.donde === 'Velada' ? '<b>Este se cancela en Velada.</b> Cámbialo a Cancelada, para que nadie lo prepare.' : '<b>Este se cancela en el CRM.</b> Márcalo Perdida en su ficha.'} Luego vuelve aquí: Pulso te va a pedir el motivo en Ventas.</p>` : campo('fecha', 'Cuándo se canceló', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}">`, 'Si solo cambió de fecha, no lo registres: la venta sigue contando.') + motivos(); };
+  s.addEventListener('change', arma); arma();
 }
 /** One deal, one sale: new or already on file. A payment on one that is on file has nowhere to go. */
 async function hojaVenta() {
@@ -185,6 +204,7 @@ document.addEventListener('submit', async (e) => {
     if (cual === 'chica') { r = await pedir('/registro', { ...v, tipo: 'venta', trato: v.cual === 'tengo' ? v.trato : '', otro: !!v.otro }); dicho = 'Venta guardada.'; }
     else if (cual === 'visita' || cual === 'vino') { const foto = v.foto && v.foto.size ? await achicar(v.foto) : ''; r = await pedir('/registro', { ...v, foto, tipo: cual }); dicho = cual === 'visita' ? `Visita guardada. Son ${r.hechos.visitas} de ${r.metas.visitas}.` : `Venta guardada. Son ${pesos(r.hechos.vino)} de vino en el mes.`; }
     else if (cual === 'venta') { r = await pedir('/venta', { ...v, m: D.mes }); dicho = 'Venta agregada.'; }
+    else if (cual === 'cancelar' || cual === 'motivo') { r = await pedir('/cancelar', { ...v, m: D.mes }); dicho = cual === 'motivo' ? 'Motivo guardado.' : 'Cancelación guardada.'; }
     else { const ya = D.entregado; r = await pedir('/entregar', { ...v, m: D.mes }); dicho = ya ? 'Cambios guardados.' : 'Reporte entregado.'; }
     D = r; $('#hoja').close(); pintar(); avisar(dicho);
   } catch (x) { err.textContent = x.message;
@@ -202,10 +222,14 @@ document.addEventListener('click', async (e) => {
   if (x.kpi) { S.abre = S.abre === x.kpi ? '' : x.kpi; pintar(); return $(`[data-kpi="${x.kpi}"]`)?.focus(); }
   if ('reglas' in x) { $('#hoja').innerHTML = reglas(); $('#hoja').showModal(); $('#hoja').scrollTop = 0; return; }
   if (x.hoja === 'chica') return hojaVenta();
+  if (x.hoja === 'cancelar') return hojaCancelar();
   if (x.hoja) return hoja(x.hoja);
+  if (x.motivo) return hoja('motivo', D.detalle.cancelaciones.find((c) => c.id === Number(x.motivo)));
   const va = async (ruta, cuerpo, dicho) => { b.disabled = true; try { D = await pedir(ruta, cuerpo); pintar(); if (dicho) avisar(dicho); } catch (err) { b.disabled = false; avisar(err.message); } };
   if (x.quitar) { if (b.dataset.seguro) return va('/registro/quitar', { id: Number(x.quitar) }, 'Quitado.'); b.dataset.seguro = '1'; b.textContent = '¿Quitar? Toca otra vez'; return; }
   if (x.venta) return va('/venta/cuenta', { m: D.mes, ref: x.venta, si: x.si === '1' });
+  if (x.perdona) return va('/cancelar/perdonar', { m: D.mes, id: Number(x.perdona), si: x.si === '1' }, x.si === '1' ? 'Ya no resta.' : 'Vuelve a restar.');
+  if (x.descancela) { if (x.seguro) return va('/cancelar/quitar', { m: D.mes, id: Number(x.descancela) }, 'La venta vuelve a contar.'); b.dataset.seguro = '1'; b.textContent = '¿Sigue en pie? Toca otra vez'; return; }
   if (x.foto) { try { const { foto } = await pedir(`/foto?id=${x.foto}`); $('#hoja').innerHTML = `<div class="cab"><h2 id="hoja-t">Foto de la visita</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div><img alt="Foto de la visita" src="data:image/jpeg;base64,${foto}">`; $('#hoja').showModal(); } catch (err) { avisar(err.message); } return; }
   if ('aprobar' in x) return va('/aprobar', { m: D.mes, conducta: S.conducta, incidencias: S.incidencias, nota: S.nota }, 'Mes aprobado.');
   if ('reabrir' in x) return va('/reabrir', { m: D.mes }, 'Mes reabierto.');

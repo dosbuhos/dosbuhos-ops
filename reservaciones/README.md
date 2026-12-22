@@ -861,6 +861,11 @@ hand-written, not generated), scored by `src/kpis.js`:
   name: he confirms it is someone else and it is marked. A payment has no way in; an extra on a sold event counts, marked.
 - "Reglas: qué cuenta y qué no" on the page is the rule book he reads (`reglas()` in mes.js): change it with the scoring.
 - Turning it in asks what he needs from Eric and next month's plan. A visit needs the person he talked to.
+- **Cancellations** (`kpi_cancelaciones`, 22 Dec 2026). The sale's month still open: the sale drops out. Approved: that month stays, and the
+  amount comes off the sales score of the month of the cancellation, never below zero; the commission on that month's new sales is not
+  touched. Velada (Cancelada) and CRM (Perdida) ones are noticed by `cancelacionesDe`, dated from their history; the rest are marked by hand.
+  He can't turn in the report while one has no reason. Eric can waive the deduction ("No restar"). An event that only got smaller after its
+  month was approved is not handled.
 - He logs only visits, small sales and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
   changes in the CRM or Velada do not move it; "Reabrir" brings it back to live data.
 - December 2026 is a trial month; January 2027 is the first that counts (`DESDE`, `OFICIAL`).

@@ -136,3 +136,66 @@ test('an old deal put in Velada now does not count again', async () => {
   const { a, env } = await enero(); a.db.exec("INSERT INTO kpi_tratos (persona, cliente, fecha) VALUES ('luis', 'Octavio Ferrán', '2026-06-01')");
   const D = await mesDe(env, 'luis', '2027-01', T('2027-01-31')); assert.equal(D.hechos.ventas, 100_000); assert.equal(D.detalle.ventas[0].repetida, 'antes');
 });
+
+test('cancellations: an open month drops the sale; an approved one stays and the month of the cancellation pays, once', async () => {
+  const { a, v, env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' };
+  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora });
+  const pasa = (id, estado, f) => { v.db.prepare('UPDATE quotes SET estado = ? WHERE id = ?').run(estado, id); v.db.prepare('UPDATE quote_hitos SET en = ? WHERE id = (SELECT max(id) FROM quote_hitos WHERE quote_id = ?)').run(utc(f), id); };
+  const venta = { tipo: 'venta', quien: 'Pilar Montes', clase: 'Recorrido privado', fecha: '2027-01-20', monto: 10_000 };
+  let r = await post('/registro', venta, luis, T('2027-01-20')); assert.equal(r.cuerpo.hechos.ventas, 170_000); const rg = r.cuerpo.detalle.ventas.find((x) => x.id).ref;
+
+  // open month: a reason is a must, the sale leaves, and undoing it brings it back
+  assert.equal((await post('/cancelar', { m: '2027-01', ref: rg, fecha: '2027-01-22' }, luis, T('2027-01-22'))).status, 400);
+  assert.equal((await post('/cancelar', { m: '2027-01', ref: rg, fecha: '2027-01-10', motivo: 'Precio' }, luis, T('2027-01-22'))).status, 400);
+  r = await post('/cancelar', { m: '2027-01', ref: rg, fecha: '2027-01-22', motivo: 'Precio' }, luis, T('2027-01-22'));
+  assert.equal(r.cuerpo.hechos.ventas, 160_000); assert.equal(r.cuerpo.hechos.canceladas, 0); assert.equal(r.cuerpo.detalle.cancelaciones.length, 1);
+  r = await post('/cancelar/quitar', { m: '2027-01', id: r.cuerpo.detalle.cancelaciones[0].id }, luis, T('2027-01-22')); assert.equal(r.cuerpo.hechos.ventas, 170_000);
+  // one in Velada is cancelled in Velada, and the CRM's in the CRM
+  assert.match((await post('/cancelar', { m: '2027-01', ref: 've:q1', fecha: '2027-01-22', motivo: 'Precio' }, luis, T('2027-01-22'))).cuerpo.error, /Velada/);
+  assert.match((await post('/cancelar', { m: '2027-01', ref: 'cr:Ana Ríos', fecha: '2027-01-22', motivo: 'Precio' }, luis, T('2027-01-22'))).cuerpo.error, /CRM/);
+
+  // January approved, then the quote and the logged sale fall through in February
+  assert.equal((await post('/aprobar', { m: '2027-01' }, eric, T('2027-02-02'))).cuerpo.hechos.ventas, 170_000);
+  pasa('q1', 'cancelada', T('2027-02-10'));
+  let F = await mesDe(env, 'luis', '2027-02', T('2027-02-11')); assert.equal(F.hechos.ventas, 90_000); assert.equal(F.hechos.canceladas, 60_000);
+  assert.equal(F.calif.ventas, 0, '30,000 net is under the floor'); assert.deepEqual(F.comision, { pct: 3, monto: 2700 }); assert.equal(F.faltan.find((x) => x.que === 'ventas').falta, 10_000);
+  assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-02-11'))).hechos.ventas, 170_000);
+  // no reason, no report
+  assert.match((await post('/entregar', { m: '2027-02' }, luis, T('2027-02-25'))).cuerpo.error, /Octavio/);
+  r = await post('/cancelar', { m: '2027-02', ref: 've:q1', motivo: 'Falla nuestra', nota: 'Se cruzaron fechas' }, luis, T('2027-02-25')); assert.equal(r.cuerpo.detalle.cancelaciones[0].motivo, 'Falla nuestra');
+  assert.equal((await post('/entregar', { m: '2027-02' }, luis, T('2027-02-25'))).status, undefined);
+  // only the owner waives it
+  const id = r.cuerpo.detalle.cancelaciones[0].id; assert.equal((await post('/cancelar/perdonar', { m: '2027-02', id, si: true }, luis, T('2027-02-25'))).status, 403);
+  assert.equal((await post('/cancelar/perdonar', { m: '2027-02', id, si: true }, eric, T('2027-02-25'))).cuerpo.hechos.canceladas, 0);
+  assert.equal((await post('/cancelar/perdonar', { m: '2027-02', id, si: false }, eric, T('2027-02-25'))).cuerpo.hechos.canceladas, 60_000);
+  r = await post('/cancelar', { m: '2027-02', ref: rg, fecha: '2027-02-20', motivo: 'Clima' }, luis, T('2027-02-25')); assert.equal(r.cuerpo.hechos.canceladas, 70_000);
+  // reopening January does not take it off twice
+  await post('/reabrir', { m: '2027-01' }, eric, T('2027-02-26')); assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-02-26'))).hechos.ventas, 170_000);
+  await post('/aprobar', { m: '2027-01' }, eric, T('2027-02-26')); assert.equal((await mesDe(env, 'luis', '2027-02', T('2027-02-26'))).hechos.canceladas, 70_000);
+  // February approved: March is untouched, and a client who cancelled may buy again, marked
+  await post('/aprobar', { m: '2027-02' }, eric, T('2027-03-02')); assert.equal((await mesDe(env, 'luis', '2027-03', T('2027-03-03'))).hechos.canceladas, 0);
+  assert.equal((await post('/cancelar', { m: '2027-02', ref: rg, motivo: 'Precio' }, luis, T('2027-03-03'))).status, 400);
+  r = await post('/registro', { ...venta, fecha: '2027-03-03' }, luis, T('2027-03-03')); assert.equal(r.cuerpo.hechos.ventas, 10_000); assert.match(r.cuerpo.detalle.ventas[0].aviso, /canceló/);
+});
+
+test('cancellations: never below zero; a sale that comes back is restored; an old deal and a wrong tap cost nothing', async () => {
+  const { a, v, env } = await enero(), eric = { dueno: true, nombre: 'Eric' }, luis = { persona: 'luis' };
+  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora });
+  const crm = (estado, f) => { a.db.prepare('UPDATE conversaciones SET estado = ? WHERE id = ?').run(estado, 'Ana Ríos'); a.db.prepare("INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES ('Ana Ríos', ?, '', 'Luis Quezada (liga)', ?)").run(estado, f); };
+  crm('perdida', T('2027-01-13', '12:20')); assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-01-14'))).detalle.cancelaciones.length, 0, 'put right within the hour'); crm('ganada', T('2027-01-13', '12:30'));
+  await post('/aprobar', { m: '2027-01' }, eric, T('2027-02-02'));
+  crm('perdida', T('2027-03-05')); v.db.prepare("DELETE FROM quotes WHERE id = 'q1'").run();
+  let M = await mesDe(env, 'luis', '2027-03', T('2027-03-06')); assert.equal(M.hechos.canceladas, 160_000); assert.equal(M.calif.ventas, 0); assert.equal(M.puntos.ventas, 0);
+  crm('ganada', T('2027-03-08')); M = await mesDe(env, 'luis', '2027-03', T('2027-03-09'));
+  assert.equal(M.hechos.canceladas, 60_000); assert.equal(M.hechos.ventas, 0, 'it already counted in January'); assert.equal(M.detalle.ventas[0].repetida, 'antes');
+  a.db.prepare("INSERT INTO kpi_tratos (persona, cliente, detalle, fecha, monto) VALUES ('luis', 'Rosa Vela', 'Boda', '2026-06-10', 90000)").run();
+  const t = (await api(env, { metodo: 'GET', ruta: '/kpis/tratos', url: new URL('https://x/'), quien: luis, ahora: T('2027-03-10') })).cuerpo.tratos.find((x) => x.cliente === 'Rosa Vela'); assert.equal(t.donde, '');
+  const r = await post('/cancelar', { m: '2027-03', ref: t.ref, fecha: '2027-03-09', motivo: 'Fecha' }, luis, T('2027-03-10')); assert.equal(r.cuerpo.hechos.canceladas, 60_000); assert.equal(r.cuerpo.detalle.cancelaciones.find((x) => x.ref === t.ref).resta, false);
+});
+
+test('cancellations: a deal in both apps falls once, in an open month', async () => {
+  const { a, v, env } = await enero(); v.db.prepare("UPDATE quotes SET estado = 'cancelada' WHERE id = 'q1'").run(); v.db.prepare("UPDATE quote_hitos SET en = ? WHERE id = (SELECT max(id) FROM quote_hitos WHERE quote_id = 'q1')").run(utc(T('2027-01-25')));
+  let D = await mesDe(env, 'luis', '2027-01', T('2027-01-26')); assert.equal(D.hechos.ventas, 100_000); assert.deepEqual(D.detalle.cancelaciones.map((x) => x.ref), ['ve:q1']);
+  a.db.prepare("UPDATE conversaciones SET estado = 'perdida' WHERE id = 'Octavio Ferran'").run(); a.db.prepare("INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES ('Octavio Ferran', 'perdida', '', 'Luis Quezada (liga)', ?)").run(T('2027-01-26'));
+  D = await mesDe(env, 'luis', '2027-01', T('2027-01-27')); assert.equal(D.detalle.cancelaciones.length, 1);
+});
