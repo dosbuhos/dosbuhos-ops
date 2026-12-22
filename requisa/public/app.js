@@ -275,15 +275,15 @@ function filaPorMarcar(f) {
   <div class="pm" data-uuid="${esc(f.uuid)}">
     <div class="pm-cab">
       <div class="pm-quien">
-        <b>${esc(f.emisor_nombre || 'Sin nombre')}</b>
+        <b>${esc(legible(f.emisor_nombre) || 'Sin nombre')}</b>
         <span class="note">${fecha(f.fecha)}${f.folio ? ` · ${esc(f.serie || '')}${esc(f.folio)}` : ''}</span>
       </div>
       <div class="pm-monto tnum">${money(f.total)}</div>
     </div>
-    ${f.que ? `<p class="pm-que">${esc(f.que)}</p>` : ''}
+    ${f.que ? `<p class="pm-que">${esc(f.que.split(' · ').map(legible).join(' · '))}</p>` : ''}
     <div class="pm-ops">
-      <button class="btn" data-destino="carta">De la operación</button>
-      <button class="btn" data-destino="evento">De un evento</button>
+      <button class="btn" data-destino="carta">Operación</button>
+      <button class="btn" data-destino="evento">Evento</button>
     </div>
     <button class="link pm-otro" data-destino="otro">Ninguna de las dos</button>
   </div>`;
@@ -315,7 +315,7 @@ function bloqueEventos(ev) {
   <div class="card lista">
     ${ev.map((e) => `
       <div class="fila">
-        <div class="fila-t"><b>${esc(e.nombre)}</b>
+        <div class="fila-t"><b>${esc(legible(e.nombre))}</b>
           <span class="note">${num(e.facturas)} factura${e.facturas === 1 ? '' : 's'} · última ${fecha(e.ultima)}</span>
         </div>
         <div class="fila-n tnum">${money(e.gasto)}</div>
