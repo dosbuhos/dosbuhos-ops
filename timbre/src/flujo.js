@@ -35,8 +35,8 @@ export class FacturaFlujo extends WorkflowEntrypoint {
           finally { await browser?.close().catch(() => {}); }
         }).catch((e) => { console.log('timbre intento', id, String(e).slice(0, 300)); return 'otra'; });
         if (r === 'fin') return; if (r === 'ya') continue;
-        // Urgent: no long waits here. A person gets it now, and the robot looks again every three hours.
-        if (r !== 'archivo' && await step.do(`prisa ${n + 1}`, async () => { const t = await one(env, 'SELECT vence FROM tickets WHERE id=?', id); if (!t?.vence || !(await vigente())) return false; await aManual(env, id, 'error', 'El portal falló.'); return true; })) return;
+        // Two failures (one, if urgent): a person gets it now, and the robot looks again every day (every three hours).
+        if (r !== 'archivo' && await step.do(`prisa ${n + 1}`, async () => { const t = await one(env, 'SELECT vence FROM tickets WHERE id=?', id); if ((!t?.vence && n < 1) || !(await vigente())) return false; await aManual(env, id, 'error', 'El portal falló.'); return true; })) return;
         if (n < ESPERAS.length) await step.sleep(`espera ${n + 1}`, r === 'archivo' ? '15 minutes' : ESPERAS[n]);
       }
       await step.do('a persona', async () => { if (await vigente()) await aManual(env, id, 'error', 'El portal falló en cuatro intentos.'); return 1; });
