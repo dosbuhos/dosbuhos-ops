@@ -77,10 +77,11 @@ export async function gmailThread(env, mailbox, id) {
 // UTF-8 text to base64, in chunks so a long email does not overflow the argument list.
 const b64Text = (s) => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b); };
 // Sends one HTML email from SEND_FROM. Recipients must be dosbuhos.com addresses.
-export async function gmailSend(env, to, subject, html) {
+export async function gmailSend(env, to, subject, html, nombre = 'Spark') {
+  const de = String(nombre).replace(/[^\w .-]/g, '').slice(0, 40) || 'Spark';   // the sender name shown: which app wrote it
   const list = (Array.isArray(to) ? to : String(to).split(',')).map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (!list.length || !list.every(okBox)) throw new Error('Solo se envía a correos @dosbuhos.com');
-  const raw = [`From: Spark <${SEND_FROM}>`, `To: ${list.join(', ')}`, `Subject: =?UTF-8?B?${b64Text(subject)}?=`,
+  const raw = [`From: ${de} <${SEND_FROM}>`, `To: ${list.join(', ')}`, `Subject: =?UTF-8?B?${b64Text(subject)}?=`,
     'MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
     b64Text(html).replace(/.{76}/g, '$&\r\n')].join('\r\n');
   const r = await fetch(API + encodeURIComponent(SEND_FROM) + '/messages/send', { method: 'POST',

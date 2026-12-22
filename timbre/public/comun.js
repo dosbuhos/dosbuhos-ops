@@ -1,0 +1,28 @@
+// Shared by the app and the signed list page.
+export const $ = (s, r = document) => r.querySelector(s);
+export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const pesos = (n, m = 'MXN') => (n == null ? 'Sin monto' : `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${m === 'MXN' ? '' : ' ' + m}`);
+export const dia = (f, largo = false) => (f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: largo ? 'long' : 'short', timeZone: 'UTC' }).replace('.', '') : 'Sin fecha');
+export const faltan = (f, hoy) => Math.round((Date.parse(f + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 86400000);
+export const plazo = (f, hoy) => { if (!f) return ''; const d = faltan(f, hoy); return d < 0 ? `El plazo pasó el ${dia(f)}` : d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`; };
+export function toast(msg, clase = '') { const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, clase === 'mal' ? 6000 : 3200); }
+export async function pide(ruta, opc = {}) {
+  let r; try { r = await fetch(ruta, opc); } catch { throw new Error('Sin conexión. Revisa la señal e intenta otra vez.'); }
+  const d = await r.json().catch(() => ({ error: r.status === 401 ? 'Tu sesión terminó. Vuelve a entrar.' : 'El servidor no contestó bien. Intenta otra vez.' }));
+  if (!r.ok) throw new Error(d.error || `Error ${r.status}`); return d;
+}
+export const manda = (ruta, cuerpo, method = 'POST') => pide(ruta, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo ?? {}) });
+export const NOMBRE = { razon_social: 'Razón social', rfc: 'RFC', cp: 'Código postal', regimen: 'Régimen fiscal', uso_cfdi: 'Uso de CFDI', correo: 'Correo', calle: 'Calle', num_ext: 'Número exterior', num_int: 'Número interior', colonia: 'Colonia', municipio: 'Municipio', estado: 'Estado' };
+/** Fiscal data and ticket codes, one tap to copy each. */
+export const copiables = (pares) => `<div class="copia">${pares.filter(([, v]) => v).map(([k, v]) => `<button type="button" data-copia="${esc(v)}"><small>${esc(k)}</small><strong>${esc(v)}</strong><em>Copiar</em></button>`).join('')}</div>`;
+export const paresFiscales = (f) => Object.keys(NOMBRE).map((k) => [NOMBRE[k], k === 'regimen' && f.regimen_clave ? `${f.regimen_clave} ${f.regimen}` : k === 'uso_cfdi' && f.uso_cfdi_clave ? `${f.uso_cfdi_clave} ${f.uso_cfdi}` : f[k]]);
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copia]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copia); const m = b.querySelector('em'); m.textContent = 'Copiado'; setTimeout(() => { m.textContent = 'Copiar'; }, 1500); } catch { toast('No se pudo copiar. Mantén presionado el texto para copiarlo.', 'mal'); }
+});
+/** A ready email to the vendor, opened in Gmail for the person to review and send. */
+export function correoVendedor(t, f) {
+  const d = Object.entries(t.datos || {}).map(([k, v]) => `${k}: ${v}`);
+  const cuerpo = ['Buen día:', '', 'Les pido por favor la factura (CFDI 4.0) de esta compra:', '', `Fecha: ${dia(t.fecha, true)}${t.fecha ? ' de ' + t.fecha.slice(0, 4) : ''}`, `Total: ${pesos(t.total, t.moneda)}`, ...d, '', 'Datos para facturar:', ...paresFiscales(f).filter(([k, v]) => v && ['Razón social', 'RFC', 'Código postal', 'Régimen fiscal', 'Uso de CFDI', 'Correo'].includes(k)).map(([k, v]) => `${k}: ${v}`), '', 'Necesitamos el XML y el PDF. Muchas gracias.'].join('\n');
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(t.correo_vendedor || t.correo)}&su=${encodeURIComponent(`Solicitud de factura · ${t.comercio}${t.fecha ? ' · ' + t.fecha : ''}`)}&body=${encodeURIComponent(cuerpo)}`;
+}

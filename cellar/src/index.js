@@ -291,7 +291,7 @@ export class GmailRead extends WorkerEntrypoint {
   async thread(mailbox, id) { return gmailThread(this.env, mailbox, id); }
 }
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "GmailSend" }). Sends from cabosari@dosbuhos.com to
-// dosbuhos.com addresses only (Spark's daily summary).
+// dosbuhos.com addresses only (Spark's daily summary, Timbre's roll-up of facturas to ask for; `nombre` is the sender name shown).
 export class GmailSend extends WorkerEntrypoint {
-  async send(to, subject, html) { return gmailSend(this.env, to, subject, html); }
+  async send(to, subject, html, nombre) { return gmailSend(this.env, to, subject, html, nombre); }
 }

@@ -1,0 +1,34 @@
+// One run per ticket, as a Cloudflare Workflow: it keeps going with the phone in a pocket and survives a deploy.
+//   read the photo → find the portal → try → (a passing failure) wait 20 min, 5 h, 20 h → a person
+import { WorkflowEntrypoint } from 'cloudflare:workers';
+import puppeteer from '@cloudflare/puppeteer';
+import { withHubSecret } from './hub-secret.js';
+import { leer, intentar, aManual, dondePedir } from './proceso.js';
+import { one, cambia } from './comun.js';
+
+const ESPERAS = ['20 minutes', '5 hours', '20 hours'], UNA = { retries: { limit: 1, delay: '30 seconds' }, timeout: '4 minutes' };
+
+export class FacturaFlujo extends WorkflowEntrypoint {
+  async run(event, step) {
+    const env = await withHubSecret(this.env), { id, corrida } = event.payload;
+    // A newer run (someone pressed Intentar otra vez), or a person already closed it: this one stops.
+    const vigente = async () => { const t = await one(env, 'SELECT corrida, estado FROM tickets WHERE id=?', id); return !!t && t.corrida === corrida && !['facturado', 'sin_factura', 'duplicado', 'pedida', 'recibo', 'espera'].includes(t.estado); };
+    try {
+      if (!(await step.do('leer', UNA, () => leer(env, id)))) return;
+      if (!(await step.do('portal', UNA, () => dondePedir(env, id)))) return;
+      for (let n = 0; n <= ESPERAS.length; n++) {
+        const r = await step.do(`intento ${n + 1}`, { retries: { limit: 0, delay: '1 second' }, timeout: '7 minutes' }, async () => {
+          if (!(await vigente())) return 'fin';
+          let browser; try { browser = await puppeteer.launch(env.BROWSER, { keep_alive: 60_000 }); return await intentar(env, id, browser, { ultimo: n === ESPERAS.length }); }
+          finally { await browser?.close().catch(() => {}); }
+        }).catch((e) => { console.log('timbre intento', id, String(e).slice(0, 300)); return 'otra'; });
+        if (r === 'fin') return;
+        if (n < ESPERAS.length) await step.sleep(`espera ${n + 1}`, r === 'archivo' ? '15 minutes' : ESPERAS[n]);
+      }
+      await step.do('a persona', async () => { if (await vigente()) await aManual(env, id, 'error', 'El portal falló en cuatro intentos.'); return 1; });
+    } catch (e) {
+      console.log('timbre flujo', id, String((e && e.stack) || e).slice(0, 500));
+      await step.do('fallo', async () => { if (await vigente()) { await aManual(env, id, 'error', 'Algo falló de nuestro lado: ' + String(e.message || e).slice(0, 160)); } return 1; });
+    }
+  }
+}

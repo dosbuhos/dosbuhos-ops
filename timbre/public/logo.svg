@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Timbre">
+  <title>Timbre</title>
+  <rect width="64" height="64" rx="16" fill="#0F5A52"/>
+  <!-- A stamp mid-press: the handle, the plate, and the inked line it leaves. -->
+  <path d="M32 11a8 8 0 0 1 8 8c0 4-3.4 6-3.4 10.5V33H27.4v-3.5C27.4 25 24 23 24 19a8 8 0 0 1 8-8z" fill="#F3EFE6"/>
+  <rect x="14" y="33" width="36" height="10" rx="3" fill="#F3EFE6"/>
+  <rect x="14" y="48.5" width="36" height="4.5" rx="2.25" fill="#F0B65A"/>
+</svg>

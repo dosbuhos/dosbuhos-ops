@@ -1,0 +1,1 @@
+{ "name": "timbre", "private": true, "type": "module", "scripts": { "dev": "wrangler dev", "test": "node --test test/*.test.js", "check": "wrangler deploy --dry-run" }, "dependencies": { "@cloudflare/puppeteer": "^1.4.0" }, "devDependencies": { "wrangler": "^4" } }

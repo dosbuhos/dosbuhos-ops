@@ -1,0 +1,48 @@
+/* What app.css (the shared system) does not carry. Timbre's green replaces the shared maroon. */
+:root { --bg: #F2F4F1; --accent: #0F5A52; --accent-soft: #DDEBE7; --rule: #DFE4DF; --soft: #E8ECE7; --press: #E3E8E2; --muted: #59645F; --faint: #75807B; --text: #17201D; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101413; --card: #191F1D; --text: #EDF1EE; --muted: #A3AFA9; --faint: #83908A; --rule: #2A322F; --soft: #232A28; --press: #28302D; --accent: #6FC3B4; --on-accent: #0B2521; --accent-soft: #1C3530; --ok: #67C68E; --bad: #F2897F; --warn: #E3B15B; --info: #8FB3F5; --bad-soft: #3A2220; --ok-soft: #1B3326; } .fab { color: var(--on-accent); } }
+[hidden] { display: none !important; }
+main { max-width: 720px; margin: 0 auto; }
+.tabs { grid-template-columns: repeat(4, 1fr); }
+.fab { display: flex; align-items: center; gap: 8px; padding: 0 20px 0 16px; width: auto; border-radius: 28px; font-weight: 600; font-size: 1rem; }
+.fab::after { content: none; }
+.tab-i { position: relative; }
+.tabs .badge { position: absolute; top: -4px; right: 6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #C2342B; color: #fff; font-size: .68rem; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--card); font-variant-numeric: tabular-nums; }
+.pila { display: grid; gap: 12px; }
+/* A purchase: the vendor gets the whole row, then the amount, then where the factura stands. */
+.compra { display: grid; gap: 3px; width: 100%; text-align: left; background: none; border: 0; padding: 14px 16px; cursor: pointer; color: inherit; font: inherit; position: relative; }
+.compra + .compra { border-top: 1px solid var(--rule); }
+.compra:active { background: var(--press); }
+.compra b { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; line-height: 1.3; }
+.compra .monto { font-size: 1.12rem; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.compra .est { display: flex; gap: 7px; align-items: flex-start; font-size: .88rem; font-weight: 600; line-height: 1.4; margin-top: 3px; }
+.est svg { width: 17px; height: 17px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.est.rojo { color: var(--bad); } .est.verde { color: var(--ok); } .est.gris { color: var(--muted); } .est.ambar { color: var(--warn); }
+.est.gira svg { animation: gira 1.6s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .est.gira svg { animation: none; } }
+.dia-t { padding: 6px 4px 0; font-size: .84rem; font-weight: 600; color: var(--muted); }
+/* What needs a person, first and in red. */
+.urge { border: 1.5px solid color-mix(in srgb, var(--bad) 45%, var(--rule)); }
+.urge-t { display: flex; align-items: center; gap: 9px; padding: 13px 16px 4px; color: var(--bad); font-weight: 650; }
+.urge-t i { width: 10px; height: 10px; border-radius: 50%; background: #C2342B; flex: none; }
+.mes { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; font-weight: 600; font-size: 1.05rem; } .mes span::first-letter { text-transform: uppercase; } .mes span { display: block; } #dlg-t:focus { outline: 0; }
+.mes button { height: 48px; border: 0; background: none; border-radius: 12px; cursor: pointer; color: var(--text); } .mes button:disabled { opacity: .25; } .mes svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gran { font-size: 2.3rem; font-weight: 680; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.avance { height: 12px; border-radius: 6px; background: color-mix(in srgb, #C2342B 24%, var(--soft)); overflow: hidden; margin: 14px 0 8px; } .avance i { display: block; height: 100%; background: var(--ok); border-radius: 6px 0 0 6px; }
+.cat { display: grid; gap: 6px; width: 100%; padding: 12px 16px; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; } .cat + .cat { border-top: 1px solid var(--rule); } .cat:active { background: var(--press); }
+.cat span { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; } .cat span em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat i { display: block; height: 7px; border-radius: 4px; background: var(--accent); min-width: 4px; } .cat small { color: var(--muted); }
+dialog .cuerpo { gap: 16px; } dialog .cuerpo > .btn { width: 100%; }
+.foto { width: 100%; max-height: 300px; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--rule); display: block; background: var(--soft); }
+.foto.toda { max-height: none; }
+.bloque-rojo { border-radius: 14px; padding: 14px 16px; background: var(--bad-soft); display: grid; gap: 4px; } .bloque-rojo b { color: var(--bad); }
+.copia { display: grid; } .copia button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; padding: 11px 0; border: 0; border-top: 1px solid var(--rule); background: none; color: inherit; font: inherit; cursor: pointer; align-items: center; min-height: 52px; }
+.copia button:first-child { border-top: 0; } .copia small { color: var(--muted); grid-column: 1; } .copia strong { font-weight: 600; overflow-wrap: anywhere; grid-column: 1; } .copia em { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-weight: 600; font-size: .86rem; color: var(--accent); }
+.hist { display: grid; gap: 10px; } .hist li { font-size: .9rem; line-height: 1.45; list-style: none; } .hist small { color: var(--muted); display: block; }
+details > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; border-top: 1px solid var(--rule); } details > summary::-webkit-details-marker { display: none; } details > summary::after { content: '+'; font-size: 1.35rem; color: var(--muted); font-weight: 400; } details[open] > summary::after { content: '–'; } details > div { padding: 4px 0 12px; display: grid; gap: 14px; }
+.h2s { font-size: 1.05rem; font-weight: 650; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sube { display: flex; align-items: center; gap: 12px; padding: 14px 16px; } .sube img { width: 48px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; } .sube div { display: grid; gap: 2px; flex: 1; }
+a.btn { text-decoration: none; }
+.guion { border-left: 0; padding: 0; margin: 0; }
+@media (min-width: 700px) { dialog .cuerpo { padding-top: 20px; } }

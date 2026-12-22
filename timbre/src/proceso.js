@@ -1,0 +1,95 @@
+// The steps of a run, without the Workers-only modules so they can be tested.
+import { parseCFDI } from './cfdi.js';
+import { leeTicket, buscaPortal } from './leer.js';
+import { pide, herramienta } from './claude.js';
+import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
+import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS } from './comun.js';
+
+export async function aManual(env, id, motivo, texto) {
+  await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300) });
+  await anota(env, id, `Necesita a una persona: ${texto || MOTIVOS[motivo] || motivo}`);
+}
+
+/** Same purchase already here? The QR settles it; without one, the vendor, day and amount do. */
+export async function repetido(env, t) {
+  if (await one(env, "SELECT id FROM historial WHERE ticket_id=? AND texto='No es repetido.' LIMIT 1", t.id)) return '';   // a person already said so
+  if (t.qr) { const r = await one(env, "SELECT folio FROM tickets WHERE qr=? AND id<>? AND estado<>'duplicado' ORDER BY id LIMIT 1", t.qr, t.id); if (r) return r.folio; }
+  if (!t.total || !t.fecha || !t.comercio || t.qr) return '';
+  const r = (await all(env, "SELECT folio, datos, qr FROM tickets WHERE id<>? AND fecha=? AND total=? AND lower(comercio)=lower(?) AND estado<>'duplicado' ORDER BY id", t.id, t.fecha, t.total, t.comercio)).find((x) => x.datos === t.datos);
+  return r ? r.folio : '';
+}
+
+export async function leer(env, id) {
+  const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!t) return false;
+  if (t.foto_key && !t.comercio) {
+    await cambia(env, id, { estado: 'leyendo' });
+    const o = await env.ARCHIVO.get(t.foto_key); if (!o) throw new Error('No está la foto.');
+    const d = await leeTicket(env, new Uint8Array(await o.arrayBuffer()), o.httpMetadata?.contentType || 'image/jpeg', hoy());
+    const { es_ticket, dias, ...campos } = d;
+    // What a person already typed wins over what was read.
+    for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && !(k === 'moneda')) delete campos[k];
+    campos.datos = JSON.stringify({ ...d.datos, ...datosDe(t) }); if (!t.limite) campos.limite = limiteDe({ ...t, ...campos }, dias);
+    await cambia(env, id, campos);
+    if (!es_ticket || !d.comercio) { await aManual(env, id, 'datos', es_ticket ? 'No se alcanza a leer el ticket. Toma otra foto o escribe los datos.' : 'La foto no parece un ticket.'); return false; }
+    await anota(env, id, `Leído: ${d.comercio}${d.total ? ` por $${d.total.toFixed(2)} ${d.moneda}` : ''}${d.fecha ? `, ${d.fecha}` : ''}.`);
+  } else if (!t.limite) await cambia(env, id, { limite: limiteDe(t) });
+  // A US receipt is done once it is read: there is no factura to ask for, only money to pay back.
+  if (t.canal === 'eeuu') { const r = await one(env, 'SELECT * FROM tickets WHERE id=?', id), rep = await repetido(env, r); await cambia(env, id, rep ? { estado: 'duplicado', reembolso: '', motivo_texto: `Es el mismo que ${rep}` } : { estado: 'recibo', limite: '' }); if (rep) await anota(env, id, `Repetido: ya está como ${rep}.`); return false; }
+  const n = await one(env, 'SELECT * FROM tickets WHERE id=?', id), rep = await repetido(env, n);
+  if (rep) { await cambia(env, id, { estado: 'duplicado', motivo_texto: `Es el mismo que ${rep}` }); await anota(env, id, `Repetido: ya está como ${rep}.`); return false; }
+  return true;
+}
+
+export async function dondePedir(env, id) {
+  const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), c = conocido(t);
+  let url = urlSegura(t.qr) || t.url || c?.url || '', de = urlSegura(t.qr) ? 'el QR' : 'el ticket';
+  if (!url && t.rfc_emisor) url = (await one(env, "SELECT p.url FROM portales p JOIN tickets k ON k.url LIKE '%' || p.host || '%' WHERE k.rfc_emisor=? AND p.exitos>0 LIMIT 1", t.rfc_emisor))?.url || '';
+  if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'una búsqueda'; }
+  const correo = t.correo_vendedor || c?.correo || '';
+  if (!url) { await cambia(env, id, { correo_vendedor: correo }); await aManual(env, id, 'sin_portal', correo ? `No hay portal; se pide a ${correo}.` : MOTIVOS.sin_portal); return false; }
+  if (c?.captcha) { await cambia(env, id, { url, correo_vendedor: correo }); await aManual(env, id, 'captcha', MOTIVOS.captcha); return false; }
+  await cambia(env, id, { url: atajo(url), correo_vendedor: correo, estado: 'tramite', motivo: '', motivo_texto: '' });
+  await anota(env, id, `Portal: ${new URL(url).hostname} (de ${de}).`); return true;
+}
+
+/** Keep the XML if it is ours. Returns '' or what is wrong with it. */
+export async function guardaXML(env, t, bytes, quien = 'Timbre') {
+  const p = parseCFDI(new TextDecoder().decode(bytes)); if (p.error) return 'Ese archivo no es una factura (CFDI) válida.';
+  const h = p.header, rfc = (await ajustes(env)).f_rfc || '';
+  if (rfc && h.receptor_rfc !== rfc) return `La factura está a nombre de ${h.receptor_rfc}, no de ${rfc}.`;
+  const otro = await one(env, 'SELECT folio FROM tickets WHERE uuid=? AND id<>?', h.uuid, t.id); if (otro) return `Esa factura ya está en ${otro.folio}.`;
+  if (t.total && t.moneda === h.moneda && Math.abs(h.total - t.total) > 1 && Math.abs(h.total - t.total - (t.propina || 0)) > 1) return `La factura es por $${h.total.toFixed(2)} y la compra por $${Number(t.total).toFixed(2)}.`;
+  const key = `facturas/${t.folio}.xml`; await env.ARCHIVO.put(key, bytes, { httpMetadata: { contentType: 'application/xml' } });
+  await cambia(env, t.id, { xml_key: key, uuid: h.uuid, factura_total: h.total, iva: t.iva ?? h.iva_trasladado, rfc_emisor: h.emisor_rfc, comercio: t.comercio || h.emisor_nombre || '', total: t.total ?? h.total, fecha: t.fecha || String(h.fecha || '').slice(0, 10), estado: 'facturado', motivo: '', motivo_texto: '' });
+  await anota(env, t.id, `Factura guardada (${h.uuid.slice(0, 8)}…) por $${h.total.toFixed(2)}.`, quien); return '';
+}
+export async function guardaPDF(env, t, bytes) { const key = `facturas/${t.folio}.pdf`; await env.ARCHIVO.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } }); await cambia(env, t.id, { pdf_key: key }); }
+
+const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 8190) s += btoa(String.fromCharCode(...u.subarray(i, i + 8190))); return s; };
+export const decisor = (env) => async ({ fiscal, ticket, notas, soloDescarga, estado, captura }) => herramienta(await pide(env, { system: SISTEMA, tools: [HERRAMIENTA], content: [
+  ...(captura ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64(new Uint8Array(captura)) } }] : []),
+  { type: 'text', text: `DATOS FISCALES\n${JSON.stringify(fiscal)}\n\nTICKET\n${JSON.stringify(ticket)}\n\n${soloDescarga ? 'Esta factura YA se pidió antes: no la generes otra vez, solo búscala y descarga el XML y el PDF.\n\n' : ''}${notas ? `LO QUE FUNCIONÓ ANTES EN ESTE PORTAL\n${notas}\n\n` : ''}AHORA\n${JSON.stringify(estado).slice(0, 45_000)}` }] }), 'paso');
+
+/** One attempt. 'fin' = settled either way; 'archivo' = asked for, files not here yet; 'otra' = worth trying again later. */
+export async function intentar(env, id, browser, { ultimo = false, decide = decisor(env) } = {}) {
+  const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), aj = await ajustes(env), fiscal = fiscales(aj);
+  if (!fiscal.rfc || !fiscal.razon_social || !fiscal.cp) { await aManual(env, id, 'datos', 'Faltan los datos fiscales de la empresa en Ajustes.'); return 'fin'; }
+  const ticket = { comercio: t.comercio, fecha: t.fecha, total: t.total, propina: t.propina, moneda: t.moneda, tarjeta: t.tarjeta, codigos: datosDe(t), qr: t.qr, url: t.url };
+  const host = new URL(t.url).hostname, p = await one(env, 'SELECT * FROM portales WHERE host=?', host);
+  await cambia(env, id, { intentos: t.intentos + 1 });
+  const r = await tramita(browser, ticket, fiscal, { decide, notas: p?.notas || '', soloDescarga: t.estado === 'enviada', log: (m) => console.log('timbre', t.folio, m) });
+  if (r.pantalla) { const key = `pantallas/${t.folio}.jpg`; await env.ARCHIVO.put(key, r.pantalla, { httpMetadata: { contentType: 'image/jpeg' } }); await cambia(env, id, { pantalla_key: key }); }
+  const bien = !!r.xml, leccion = String(r.leccion || '').slice(0, 700);
+  await run(env, `INSERT INTO portales (host, comercio, url, notas, exitos, fallos, actualizado) VALUES (?,?,?,?,?,?,?)
+    ON CONFLICT(host) DO UPDATE SET exitos=exitos+excluded.exitos, fallos=fallos+excluded.fallos, notas=CASE WHEN excluded.notas<>'' THEN excluded.notas ELSE notas END, actualizado=excluded.actualizado`,
+    host, t.comercio, new URL(t.url).origin + '/', leccion, bien ? 1 : 0, bien ? 0 : 1, Date.now());
+  if (r.pdf) await guardaPDF(env, t, r.pdf);
+  if (r.xml) { const mal = await guardaXML(env, t, r.xml); if (mal) await aManual(env, id, 'distinta', mal); return 'fin'; }
+  if (r.resultado === 'alto') { await aManual(env, id, r.motivo, r.texto); return 'fin'; }
+  if (r.resultado === 'listo') {
+    if (ultimo) { await aManual(env, id, 'sin_archivo', `Se pidió; el XML debe llegar a ${fiscal.correo}. Súbelo aquí.`); return 'fin'; }
+    if (t.estado !== 'enviada') { await cambia(env, id, { estado: 'enviada' }); await anota(env, id, `Pedida en el portal. La mandan a ${fiscal.correo}; se vuelve a buscar el XML.`); }
+    return 'archivo';
+  }
+  await anota(env, id, `Intento ${t.intentos + 1}: ${r.texto || 'el portal no respondió'}${ultimo ? '' : '. Se intenta otra vez más tarde.'}`); return 'otra';
+}
