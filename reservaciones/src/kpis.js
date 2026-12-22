@@ -162,6 +162,8 @@ async function hechosDe(env, persona, mes, ahora) {
   const nombre = (c) => c.nombre || c.pregunta || 'Sin nombre';
 
   // sales: contracts confirmed in Velada, and deals won in the CRM that are not that same client
+  // what he explained in the Buzón and the owner accepted is no longer a doubt (src/buzon-eventos.js)
+  const claras = new Set((await todo("SELECT ref FROM ev_preguntas WHERE persona = ? AND tipo IN ('venta', 'visita') AND decidida = 'si'", persona)).map((x) => x.ref));
   const quitadas = new Set(ajustes.filter((x) => x.accion === 'quitar').map((x) => x.ref)), ventas = [], sinMonto = [];
   for (const q of cot) if (q.estado === 'confirmada' && en(q.confirmada)) ventas.push({ ref: `ve:${q.id}`, cliente: q.cliente || q.evento, detalle: [q.evento, q.pax ? `${q.pax} personas` : ''].filter(Boolean).join(', '), monto: Math.round(q.neto ?? q.total / 1.16), fecha: fechaLocal(q.confirmada), de: 'Velada' });
   for (const c of convs) {
@@ -179,7 +181,7 @@ async function hechosDe(env, persona, mes, ahora) {
   for (const v of ventas) { const t = /^(ve|cr):/.test(v.ref) && viejos.find((x) => parecido(x.cliente, v.cliente) === 2); if (t) Object.assign(v, { repetida: 'antes', antes: t.fecha }); }
   const mayores = ventas.filter((v) => /^(ve|cr):/.test(v.ref));
   for (const r of regs) if (r.tipo === 'venta') {
-    const ya = !r.trato && mayores.find((v) => mismoCliente(v.cliente, r.quien));
+    const ya = !r.trato && mayores.find((v) => mismoCliente(v.cliente, r.quien)); if (claras.has(`rg:${r.id}`)) r.aviso = '';
     ventas.push({ ref: `rg:${r.id}`, id: r.id, cliente: r.quien, detalle: [r.clase, r.nota].filter(Boolean).join(': '), monto: r.monto, fecha: r.fecha, de: 'Registrada', aviso: r.aviso, revisar: r.clase === POR_REVISAR || !!r.aviso, repetida: ya ? ya.de : '' });
   }
   // cancelled while its month was open: it leaves the month, and shows with the cancellations. Cancelled after the month
@@ -188,7 +190,7 @@ async function hechosDe(env, persona, mes, ahora) {
   for (let i = ventas.length; i--;) { const c = caidas.get(ventas[i].ref); if (c && !c.mes && c.mes_venta === mes) ventas.splice(i, 1); }
   for (const c of can.filas) if (c.mes && c.mes_venta === mes && !ventas.some((v) => v.ref === c.ref)) ventas.push({ ref: c.ref, cliente: c.cliente, detalle: 'Se canceló después', monto: c.monto, fecha: '', de: '' });
   // only a shared name with an old deal ("Yanira Robles", "Yanira y Omar"): it counts, and Eric looks at it
-  for (const v of ventas) if (/^(ve|cr):/.test(v.ref) && !v.repetida) { const t = viejos.find((x) => parecido(x.cliente, v.cliente) === 1); if (t) Object.assign(v, { revisar: true, aviso: `Se parece a ${t.cliente}, de ${mesDicho(t.fecha)}` }); }
+  for (const v of ventas) if (/^(ve|cr):/.test(v.ref) && !v.repetida && !claras.has(v.ref)) { const t = viejos.find((x) => parecido(x.cliente, v.cliente) === 1); if (t) Object.assign(v, { revisar: true, aviso: `Se parece a ${t.cliente}, de ${mesDicho(t.fecha)}` }); }
   // already counted in another approved month, under this ref or as the same client's deal in the other app
   for (const v of ventas) {
     if (!/^(ve|cr):/.test(v.ref) || v.repetida) continue;
@@ -217,7 +219,7 @@ async function hechosDe(env, persona, mes, ahora) {
   const semanas = semanasDe(mes), dias = new Set([...hist.filter((h) => String(h.quien).startsWith(P.firma)).map((h) => fechaLocal(h.en)), ...regs.map((r) => r.fecha)]);
   const porSemana = semanas.map((l) => ({ lunes: l, dias: Math.min(METAS.porSemana, [...dias].filter((d) => lunesDe(d) === l).length) }));
 
-  const visitas = regs.filter((r) => r.tipo === 'visita').map((r) => ({ ...r, ref: `rg:${r.id}`, fuera: quitadas.has(`rg:${r.id}`), revisar: !!r.aviso })), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
+  const visitas = regs.filter((r) => r.tipo === 'visita').map((r) => ({ ...r, aviso: claras.has(`rg:${r.id}`) ? '' : r.aviso, ref: `rg:${r.id}`, fuera: quitadas.has(`rg:${r.id}`), revisar: !!r.aviso && !claras.has(`rg:${r.id}`) })), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
   const hechos = {
     ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), canceladas: cancelaciones.reduce((s, x) => s + (x.resta ? x.monto : 0), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.filter((v) => !v.fuera).length, visitasRevisar: visitas.filter((v) => v.revisar && !v.fuera).length,
     aTiempo: respuestas.filter((r) => r.aTiempo).length, consultas: respuestas.length, movimientos: porSemana.reduce((s, x) => s + x.dias, 0), movimientosMeta: semanas.length * METAS.porSemana,

@@ -70,6 +70,7 @@ import { enviarConversiones } from './conversiones-meta.js';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { listaPublica, listaApp, leerLista, dondeEntra, appDeEventos, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
+import { cronBuzon } from './buzon-eventos.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
@@ -430,7 +431,9 @@ export default {
       // are read (what the webhook missed) and each person's card is built, Tito's tied chats joined into it
       .then(() => vincularMeta(env, Date.now())).catch(mal('meta'))
       .then(() => traerMeta(env, Date.now())).then(log('meta-traer')).catch(mal('meta-traer'))
-      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar')));
+      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar'))
+      // the events Buzón: the questions this hour's leads and sales leave open (src/buzon-eventos.js)
+      .then(() => (leer ? cronBuzon(env, Date.now()) : null)).catch(mal('buzon')));
     if (leer) ctx.waitUntil(purgarMeta(env, ahora).catch(mal('meta-purga')));
     // The team's sent mail, every quarter hour (Eric, 17 Dec 2026: a reply from eventos@ or Melanie should show as
     // En contacto without anyone marking it). Metadata only: who it went to and when.

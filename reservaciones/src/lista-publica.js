@@ -11,6 +11,7 @@ import { enviarMeta } from './meta.js';
 import { fechaLocal } from './fechas.js';
 import { nombrePropio } from './texto.js';
 import { api as apiKpis, PERSONAS as CON_KPIS } from './kpis.js';
+import { api as apiEv } from './buzon-eventos.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
 const enc = new TextEncoder();
@@ -55,14 +56,21 @@ export function dondeEntra(env, filtro) {
   if (filtro.persona) return filtro.persona === 'luis' ? appEventos(env) : '';
   const a = areasDe(filtro); return !a ? `${env.HUB_ORIGIN || 'https://apps.dosbuhos.com'}/reservaciones/#/mensajes` : a.includes('eventos') ? `${appEventos(env)}equipo/` : '';
 }
-/** What apps.dosbuhos.com/eventos/ serves (the Hub sends X-DB-App: eventos): Luis's list, and under equipo/ the team's.
+/** What apps.dosbuhos.com/eventos/ serves (the Hub sends X-DB-App: eventos): Inicio, Buzón, Tareas and Recursos
+ *  (public/eventos.html, src/buzon-eventos.js), the month (mes), Luis's list under prospectos/ and the team's under equipo/.
  *  `quien` is the signed Hub user: their name goes on every change. */
 export async function appDeEventos(request, env, ruta, quien, ahora) {
-  const luis = (env.EVENTOS_LUIS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).includes(quien.email), eric = (env.KPI_APROBAR || '').split(',').map((x) => x.trim().toLowerCase()).includes(quien.email);
-  if (ruta === '/equipo') return new Response(null, { status: 302, headers: { location: '/equipo/' } });
-  const equipo = ruta.startsWith('/equipo/'), resto = (equipo ? ruta.slice(8) : ruta.slice(1)).replace(/\/$/, '');
-  return listaApp(request, env, '', resto, ahora, { filtro: { area: 'todo', canal: '', prio: '', persona: equipo ? '' : 'luis', equipo: equipo ? 'eventos' : '' }, nombre: luis ? EQUIPO.luis : eric ? EQUIPO.eric : quien.nombre,
-    otra: equipo ? { href: '../', texto: 'Ver solo lo de Luis' } : { href: 'equipo/', texto: 'Ver todo Eventos' },
+  const lista = (v) => (v || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), luis = lista(env.EVENTOS_LUIS).includes(quien.email), eric = lista(env.KPI_APROBAR).includes(quien.email), nombre = luis ? EQUIPO.luis : eric ? EQUIPO.eric : quien.nombre;
+  const [, donde, dentro] = /^\/(equipo|prospectos)(\/.*)?$/.exec(ruta) || [];
+  if (donde && !dentro) return new Response(null, { status: 302, headers: { location: `/${donde}/` } });
+  const equipo = donde === 'equipo', resto = (donde ? dentro : ruta).slice(1).replace(/\/$/, '');
+  if (!donde && (resto === 'api/ev' || resto.startsWith('api/ev/'))) {
+    const r = await apiEv(env, { metodo: request.method, ruta: `/${resto.slice(4)}`, url: new URL(request.url), cuerpo: request.method === 'POST' ? await request.json().catch(() => ({})) : {}, yo: { nombre, luis, dueno: eric }, ahora });
+    return jsonR(r.cuerpo, r.status || 200);
+  }
+  if (!donde && !resto) return env.ASSETS.fetch(new Request(new URL('/eventos', request.url), { headers: request.headers }));
+  return listaApp(request, env, '', resto, ahora, { filtro: { area: 'todo', canal: '', prio: '', persona: equipo ? '' : 'luis', equipo: equipo ? 'eventos' : '' }, nombre,
+    otra: equipo ? { href: '../prospectos/', texto: 'Ver solo los de Luis' } : { href: '../equipo/', texto: 'Ver los de todo el equipo' },
     // his month: he works it, Eric approves it, anyone else with access only reads it
     kpis: eric ? { dueno: true, nombre: EQUIPO.eric } : { persona: 'luis', mira: !luis } });
 }
@@ -375,7 +383,7 @@ export async function listaApp(request, env, token, resto, ahora, sesion = null)
     const base = await env.ASSETS.fetch(new Request(new URL('/index.html', url))), html = await base.text();
     const datos = JSON.stringify({ ...datosDeLista(filtro, token, ahora), ...(sesion ? { yo: sesion.nombre, otra: sesion.otra } : {}) }).replace(/</g, '\\u003c');
     // the list's page: no service worker (it would take the page over at this address), and the list's own data
-    const pagina = html.replace(/<script>if \('serviceWorker'[^<]*<\/script>/, '').replace('<script type="module" src="n/app.js"></script>', `<script>window.PULSO_LISTA = ${datos};</script>\n<script type="module" src="n/app.js"></script>`);
+    const pagina = html.replace(/<script>if \('serviceWorker'[^<]*<\/script>/, '').replace('<script type="module" src="n/app.js"></script>', `<script>window.PULSO_LISTA = ${datos};</script>\n<script type="module" src="n/app.js"></script>${sesion ? '\n<script type="module" src="ev-nav.js"></script>' : ''}`);
     return new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
   }
   if (!filtro) return jsonR({ error: 'Esta liga ya no sirve. Pídele una nueva a quien te la mandó.' }, 410);

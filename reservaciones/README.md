@@ -842,6 +842,19 @@ includes Ventas → Año with a year-sized total. The Parrot-gap warning shows o
 Eric: "an online KPI tracker for Luis so that he doesn't submit it manually". One page, `public/mes.html` (`mes.js`, `mes.css`,
 hand-written, not generated), scored by `src/kpis.js`:
 
+- **The events app (22 Dec 2026, Eric: "build that Spark functionality in here").** `/eventos/` is now five places with one
+  bar (`public/ev-nav.js`): **Inicio**, **Buzón**, **Prospectos** (`/eventos/prospectos/`, the list; `/eventos/equipo/` the
+  team's), **Mi mes** and **Recursos**, plus Tareas (`#/tareas`) and, for the bosses, the Monday review (`#/lunes`).
+  Screens: `public/eventos.html|css|js`. Data and rules: `src/buzon-eventos.js`, tables `ev_preguntas` and `ev_tareas`
+  (migration 0043), routes `GET /api/ev`, `/api/ev/cuenta`, `/api/ev/lunes?s=` and `POST /api/ev/{visto, pregunta,
+  pregunta/quitar, responder, decidir, tarea, tarea/hecha|pide|fecha|responder|reabrir|quitar}`.
+  - Pulso writes the questions: a lead with no first reply in 24 h or no movement in 5 days (the biggest first, five open at
+    a time), one with no contact, a won one with no amount, a sale that looks like an old one, an odd visit, a cancellation
+    without its reason, and a visit's next step a week later. Lines still in doubt from before Pulso only once Eric shows
+    him the history. A question closes by itself when its fact goes away. The :04 run writes them too.
+  - An answer about a lead is a movement on its card, signed by him. One that moves sales, points or the history waits for
+    Eric (`decide`; `KPI_APROBAR`). Melanie asks, answers and gives tasks; she does not decide on sales.
+  - Two business days to answer, counted from 4 January 2027 at the earliest (`ARRANQUE`). No email goes to Luis yet.
 - **Signed in only (22 Dec 2026).** Luis's list and month open at `apps.dosbuhos.com/eventos/` (the whole events team's list
   at `/eventos/equipo/`), an app of its own in the Hub (`hub/migrations/0028_eventos.sql`) served by this Worker when the
   Hub sends `X-DB-App: eventos` (`appDeEventos`). It shows events leads and nothing else of Pulso. Luis signs in as

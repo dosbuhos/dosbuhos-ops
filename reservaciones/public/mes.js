@@ -119,7 +119,7 @@ function historia() {
 function pintar() {
   const { total, nivel } = revision(), c = D.comision, yo = !D.dueno && !D.mira;
   document.title = `${yo ? 'Mi mes' : `Mes de ${D.nombre.split(' ')[0]}`} · Pulso`;
-  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a><a class="volver" href="${EN_PULSO ? './#/mensajes/equipos' : './'}">${EN_PULSO ? 'Volver a Equipos' : yo ? 'Volver a mi lista' : 'Volver a la lista'}</a></div></header>
+  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a>${EN_PULSO ? '<a class="volver" href="./#/mensajes/equipos">Volver a Equipos</a>' : ''}</div></header>
   <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
     <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
     <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd>${D.hechos.canceladas ? `<small>Para los puntos se restan ${pesos(D.hechos.canceladas)} cancelados.</small>` : ''}</div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>

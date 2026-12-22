@@ -24,14 +24,16 @@ test('signed out or forged: nothing; signed in: only the events leads', async ()
   assert.equal((await pide('/')).status, 401); assert.equal((await pide('/api/conversaciones')).status, 401);
   assert.equal((await worker.fetch(new Request('https://x/api/conversaciones', { headers: { 'x-db-app': 'eventos', ...(await firmado('otro', { email: 'eventos@dosbuhos.com', name: 'x' })) } }), env, { waitUntil() {} })).status, 401);
   const ids = async (r) => (await r.json()).seguimiento.map((x) => x.id).sort();
-  assert.deepEqual(await ids(await pide('/api/conversaciones?dias=30', 'eventos@dosbuhos.com', 'Eventos')), ['cb:luis']);
+  assert.deepEqual(await ids(await pide('/prospectos/api/conversaciones?dias=30', 'eventos@dosbuhos.com', 'Eventos')), ['cb:luis']);
   assert.deepEqual(await ids(await pide('/equipo/api/conversaciones?dias=30', 'melanie@x.com', 'Melanie Harris')), ['cb:luis', 'cb:mel']);
-  assert.equal((await pide('/api/conversacion?id=cb:tour', 'eventos@dosbuhos.com', 'Eventos')).status, 404);
-  assert.match(await (await pide('/', 'eventos@dosbuhos.com', 'Eventos')).text(), /"yo":"Luis Quezada"/);
+  assert.equal((await pide('/prospectos/api/conversacion?id=cb:tour', 'eventos@dosbuhos.com', 'Eventos')).status, 404);
+  assert.equal(await (await pide('/', 'eventos@dosbuhos.com', 'Eventos')).text(), 'asset /eventos'); assert.equal((await pide('/prospectos', 'eventos@dosbuhos.com', 'Eventos')).headers.get('location'), '/prospectos/');
+  assert.equal((await pide('/api/ev')).status, 401); assert.equal((await pide('/equipo/api/ev', 'eventos@dosbuhos.com', 'Eventos')).status, 404);
+  assert.match(await (await pide('/prospectos/', 'eventos@dosbuhos.com', 'Eventos')).text(), /"yo":"Luis Quezada"/);
 });
 
 test('changes carry the signed-in name, never one sent by the page', async () => {
-  const { d1, pide } = await armar(), post = (email, name) => pide('/api/conversacion/estado', email, name, { method: 'POST', body: JSON.stringify({ id: 'cb:luis', estado: 'contactado', nota: 'Le escribí con fechas.', quien: 'Otra Persona' }) });
+  const { d1, pide } = await armar(), post = (email, name) => pide('/prospectos/api/conversacion/estado', email, name, { method: 'POST', body: JSON.stringify({ id: 'cb:luis', estado: 'contactado', nota: 'Le escribí con fechas.', quien: 'Otra Persona' }) });
   const firma = async () => (await d1.prepare("SELECT atiende FROM conversaciones WHERE id='cb:luis'").first()).atiende;
   assert.equal((await post('eventos@dosbuhos.com', 'Eventos')).status, 200); assert.equal(await firma(), 'Luis Quezada');
   assert.equal((await post('melanie@x.com', 'Melanie Harris')).status, 200); assert.equal(await firma(), 'Melanie Harris');
