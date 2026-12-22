@@ -25,7 +25,8 @@ Abre en timbre.dosbuhos.com o apps.dosbuhos.com/timbre/. El botón amarillo abre
 
 - **Vigencia en el SAT** (`src/sat.js`): cada factura se consulta en el servicio público del SAT, diario hasta que aparece, semanal por tres meses y luego mensual. Si el comercio la cancela, el gasto vuelve a Por resolver.
 - **Ticket largo**: hasta 7 fotos por gasto (`tickets.fotos`), leídas juntas. **Constancia fiscal**: PDF en R2 (`empresa/constancia.pdf`), se sube en Ajustes.
-- **Sin señal** (`public/sw.js`): abre con lo último que se cargó. La red va siempre primero; al cerrar sesión se borra lo guardado.
+- **Sin señal**: `public/sw.js` guarda la app, la lista, el detalle de los últimos 500 gastos (`/api/respaldo`) y sus fotos. Los cambios esperan en el teléfono (`public/cambios.js`) y se mandan en orden al volver la señal; las fotos nuevas, en `public/fotos.js`. Las reglas que comparten servidor y teléfono están en `public/reglas.js`. Al cerrar sesión se borra lo guardado. `timbre.dosbuhos.com` también abre sin señal (Hub, `cortaSinSenal`).
+- **Pagado con dinero personal**: la factura se pide igual, a nombre de la empresa, y el gasto queda en Reembolsos. La tarjeta (últimos 4) se recuerda para los siguientes tickets.
 
 - **Amazon y Mercado Libre**: una revisión semanal del Gmail de Eric los agrega (fuera de esta app). Se piden en la cuenta donde se compró, así que no van en el correo de Brenda. Lo que ya tiene contabilidad (base de Requisa, solo lectura) cierra el gasto solo, una vez al día (`src/contabilidad.js`).
 

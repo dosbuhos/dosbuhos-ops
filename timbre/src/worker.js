@@ -5,6 +5,7 @@ import { withHubSecret } from './hub-secret.js';
 import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
+import { numero, reparto, MARCAS } from '../public/reglas.js';
 import { revisaContabilidad } from './contabilidad.js';
 import { revisaSAT } from './sat.js';
 import { cruza, pideCargos } from './tarjetas.js';
@@ -13,7 +14,7 @@ import { mandaResumen, paginaResumen, constancia, recibeArchivo, paga } from './
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (m, s = 400) => json({ error: m }, s);
 const txt = (v, n = 200) => String(v ?? '').trim().slice(0, n);
-const num = (v) => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n >= 0 && n < 1e8 ? Math.round(n * 100) / 100 : null; };
+const num = numero;
 
 // Fails closed: the workers.dev address is public, so without the Hub's signature nothing is served.
 async function quien(request, env) {
@@ -31,15 +32,11 @@ const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, 
 
 const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 async function borra(env, t) { for (const k of fotosDe(t).slice(1)) await env.ARCHIVO.delete(k); for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
+/** Everything the sheet shows of one expense, but its history. */
+const detalle = (yo, t) => ({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, fotos: fotosDe(t).length, sat: t.sat_estado, sat_visto: t.sat_visto, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key });
 /** Business, personal or a part of each, and who paid: from those two answers comes who owes whom. Returns an error or ''. */
 async function reparte(env, t, b, yo) {
-  if (t.reembolso === 'pagado') return 'Ese ya se liquidó. Regresa el pago a pendiente antes de cambiarlo.';
-  const c = { personal: 'personal' in b ? (b.personal ? 1 : 0) : t.personal, parte: 'parte' in b ? num(b.parte) || 0 : 'personal' in b ? 0 : t.parte, pago: 'pago' in b ? (['empresa', 'persona'].includes(b.pago) ? b.pago : '') : t.pago };
-  if (c.personal) c.parte = 0; if (c.parte && t.total != null && c.parte >= t.total) return 'La parte personal tiene que ser menor que el total.';
-  c.reembolso = reembolsoDe({ ...t, ...c, reembolso: '' }); if (c.reembolso && !t.a_quien) c.a_quien = t.nombre || yo.nombre;
-  // A personal purchase needs no factura in the company's name: the search stops. Back to business, it starts again.
-  let sigue = false; if (c.personal && !['facturado', 'leyendo', 'nuevo', 'duplicado', 'recibo'].includes(t.estado)) Object.assign(c, { estado: 'sin_factura', motivo: 'personal', motivo_texto: '', corrida: t.corrida + 1 });
-  else if (!c.personal && t.estado === 'sin_factura' && t.motivo === 'personal') { sigue = t.canal !== 'eeuu'; Object.assign(c, { estado: sigue ? 'tramite' : 'recibo', motivo: '' }); }
+  const { error, c, sigue } = reparto(t, b, yo.nombre); if (error) return error; if (c.motivo === 'personal') c.corrida = t.corrida + 1;
   await cambia(env, t.id, c);
   if (!!c.personal !== !!t.personal) await anota(env, t.id, c.personal ? 'Lo marcó como personal.' : 'Lo marcó como gasto de la empresa.', yo.nombre); else if (c.parte !== t.parte) await anota(env, t.id, c.parte ? `Puso $${c.parte.toFixed(2)} como personal.` : 'Quitó la parte personal.', yo.nombre);
   if (c.pago !== t.pago) await anota(env, t.id, c.pago === 'persona' ? `Lo pagó ${c.a_quien || t.a_quien}, de su dinero.` : 'Se pagó con dinero de la empresa.', yo.nombre);
@@ -60,6 +57,11 @@ async function api(request, env, yo, url) {
     return json({ yo, hoy: hoy(), categorias: CATEGORIAS, tickets: ts.filter((t) => loVe(yo, t)).map((t) => { const { mio, ...c } = corto(t); return { ...c, mio: mio === yo.email }; }), brenda: aj.brenda_nombre || 'Brenda', constancia: aj.constancia || '', listo: !!(aj.f_rfc && aj.f_cp && aj.f_razon_social),
       ajustes: yo.admin ? { ...Object.fromEntries(FISCALES.map((k) => ['f_' + k, aj['f_' + k] || ''])), brenda_nombre: aj.brenda_nombre, brenda_correo: aj.brenda_correo, resumen_dias: aj.resumen_dias, resumen_ultimo: Number(aj.resumen_ultimo || 0) } : null });
   }
+  // Everything about the latest expenses, for the phone to keep: the sheet opens without signal too.
+  if (p === '/respaldo' && m === 'GET') {
+    const ts = (await all(env, 'SELECT * FROM tickets ORDER BY id DESC LIMIT 500')).filter((t) => loVe(yo, t)), h = {}; for (const x of ts.length ? await all(env, 'SELECT ticket_id, en, quien, texto FROM historial WHERE ticket_id>=? ORDER BY id DESC LIMIT 4000', ts.at(-1).id) : []) (h[x.ticket_id] ||= []).push({ en: x.en, quien: x.quien, texto: x.texto });
+    return json({ fiscal: fiscales(await ajustes(env)), tickets: ts.map((t) => ({ ...detalle(yo, t), historial: (h[t.id] || []).slice(0, 12) })) });
+  }
   // A new ticket: the photo is the body; the QR the phone read comes in a header field of the query.
   if (p === '/tickets' && m === 'POST') {
     const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(tipo)) return mal('Manda una foto o un PDF.', 415);
@@ -75,10 +77,11 @@ async function api(request, env, yo, url) {
   // An online purchase typed by hand (the flights arrive on their own).
   if (p === '/linea' && m === 'POST') {
     const b = await request.json().catch(() => ({})), comercio = txt(b.comercio, 120), fecha = /^\d{4}-\d\d-\d\d$/.test(b.fecha) ? b.fecha : ''; if (!comercio || !fecha) return mal('Faltan el comercio y la fecha de compra.');
+    const ref = /^[\w-]{8,60}$/.test(b.id || '') ? 'cel:' + b.id : null, ya = ref && await one(env, 'SELECT * FROM tickets WHERE origen_ref=?', ref); if (ya) return json(corto(ya));   // sent twice over a bad signal, stored once
     const vuelo = b.tipo === 'vuelo', datos = {}; if (txt(b.codigo, 60)) datos[vuelo ? 'Clave de reservación' : 'Número de pedido'] = txt(b.codigo, 60).toUpperCase(); if (vuelo) { datos['Nombre del pasajero'] = txt(b.pas_nombre, 80); datos['Apellidos del pasajero'] = txt(b.pas_apellidos, 80); }
     if (vuelo && (!datos['Clave de reservación'] || !datos['Apellidos del pasajero'])) return mal('Para un vuelo hacen falta la clave y los apellidos del pasajero.');
     const ahora = Date.now(), t = { comercio, url: urlSegura(b.url), qr: '', fecha };
-    const x = await one(env, `INSERT INTO tickets (folio, canal, tipo, creado, actualizado, creado_por, nombre, comercio, fecha, total, moneda, categoria, url, datos, limite) VALUES (${FOLIO}, 'linea', ?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, vuelo ? 'vuelo' : '', ahora, ahora, yo.email, yo.nombre, comercio, fecha, num(b.total), ['MXN', 'USD', 'EUR'].includes(b.moneda) ? b.moneda : 'MXN', vuelo ? 'vuelos' : esCategoria(b.categoria) ? b.categoria : 'otros', t.url, JSON.stringify(datos), limiteDe(t));
+    const x = await one(env, `INSERT INTO tickets (folio, canal, tipo, creado, actualizado, creado_por, nombre, comercio, fecha, total, moneda, categoria, url, datos, limite, origen_ref) VALUES (${FOLIO}, 'linea', ?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, vuelo ? 'vuelo' : '', ahora, ahora, yo.email, yo.nombre, comercio, fecha, num(b.total), ['MXN', 'USD', 'EUR'].includes(b.moneda) ? b.moneda : 'MXN', vuelo ? 'vuelos' : esCategoria(b.categoria) ? b.categoria : 'otros', t.url, JSON.stringify(datos), limiteDe(t), ref);
     await anota(env, x.id, 'Compra en línea agregada a mano.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
   }
   // The same change on several at once.
@@ -91,7 +94,7 @@ async function api(request, env, yo, url) {
   }
   if ((r = p.match(/^\/tickets\/(\d+)(?:\/(\w+))?$/))) {
     const t = await one(env, 'SELECT * FROM tickets WHERE id=?', Number(r[1])), a = r[2] || ''; if (!t || !loVe(yo, t)) return mal('Ese ticket ya no está.', 404);
-    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, fotos: fotosDe(t).length, sat: t.sat_estado, sat_visto: t.sat_visto, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    if (!a && m === 'GET') return json({ ...detalle(yo, t), fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
     // Another photo of the same ticket. With ?n it is one part of a batch (sent again, it lands in the same place); `fin` starts the reading.
     if (a === 'foto' && m === 'POST') {
       const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp'].includes(tipo)) return mal('Manda una foto.', 415); if (!t.foto_key) return mal('Ese gasto no tiene ticket.');
@@ -132,7 +135,7 @@ async function api(request, env, yo, url) {
         const antes = await deAntes(env, t), k = { a_mano: 1, whatsapp: t.whatsapp || antes.whatsapp || '', correo_vendedor: t.correo_vendedor || antes.correo || '' }, leyendo = ['nuevo', 'leyendo'].includes(t.estado);
         await cambia(env, t.id, leyendo ? { a_mano: 1 } : { ...k, estado: 'manual', motivo: 'directo', motivo_texto: comoPedir({ ...t, ...k }), corrida: t.corrida + 1 }); await anota(env, t.id, 'Se pide a mano, directo al comercio.', yo.nombre); return json({ ok: true, estado: leyendo ? t.estado : 'manual' });
       }
-      const e = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] }[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
+      const e = MARCAS[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
       if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: reembolsoDe({ ...t, pago: t.pago || 'persona' }), pago: t.pago || 'persona', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
       await cambia(env, t.id, { estado: e[0], ...(que === 'pedida' ? { pedida_en: Date.now(), ...(!t.url && !t.a_mano ? { a_mano: 1 } : {}) } : {}), ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
     }

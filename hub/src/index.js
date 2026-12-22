@@ -37,6 +37,9 @@ export default {
       return Response.redirect((env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com') + '/club' + (p === '/' ? '/' : p) + url.search, 302);
     }
     const short = SHORT_HOSTS[url.hostname];
+    // Timbre works without signal, but a redirect needs one: its short address leaves a tiny worker in the browser that
+    // redirects by itself from the second visit on.
+    if (short === 'timbre' && request.method === 'GET' && (p === '/' || p === '/sin-senal.js')) return cortaSinSenal(p, url.search, `${env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com'}/${short}`);
     if (short) return Response.redirect((short.startsWith('https://') ? short : `${env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com'}/${short}`) + p + url.search, 302);
     env = await withHubSecret(env);   // SESSION_SECRET from the Secrets Store
     if (p.startsWith('/auth/')) { const a = await handleAuth(request, env, url); if (a) return a; }
@@ -123,6 +126,13 @@ async function assets(request, env, cache = 'no-store', path = null) {
   const res = await env.ASSETS.fetch(req);
   const h = new Headers(res.headers); h.set('cache-control', cache); h.set('x-robots-tag', 'noindex');
   return new Response(res.body, { status: res.status, headers: h });
+}
+function cortaSinSenal(p, search, destino) {
+  const h = { 'cache-control': 'no-cache', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
+  if (p === '/sin-senal.js') return new Response(`self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => { const u = new URL(e.request.url); if (e.request.mode === 'navigate') e.respondWith(Response.redirect('${destino}' + u.pathname + u.search, 302)); });`, { headers: { ...h, 'content-type': 'text/javascript; charset=utf-8' } });
+  const a = JSON.stringify(destino + '/' + search).replace(/</g, '\\u003c');
+  return new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timbre</title><style>body{background:#f6f4ee}</style><noscript><meta http-equiv="refresh" content="0;url=${destino}/"></noscript></head><body><script>const va=()=>location.replace(${a});setTimeout(va,1200);try{navigator.serviceWorker.register('/sin-senal.js').then(va,va)}catch{va()}</script></body></html>`, { headers: { ...h, 'content-type': 'text/html; charset=utf-8' } });
 }
 function login(url) {
   const next = url.pathname + url.search;

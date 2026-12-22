@@ -67,9 +67,7 @@ export async function cambia(env, id, campos) {
   await run(env, `UPDATE tickets SET ${ks.map((k) => k + '=?').join(', ')}, actualizado=? WHERE id=?`, ...ks.map((k) => campos[k] ?? null), Date.now(), id);
 }
 /** What money has to change hands. Business paid by a person: the company owes them. Personal paid by the company: they owe it. */
-export const montoReembolso = (t) => (t.total == null ? 0 : Math.round((t.personal ? t.total : t.pago === 'persona' ? t.total - (t.parte || 0) : t.parte || 0) * 100) / 100);
-export const debe = (t) => t.pago !== 'persona';                       // true: the person owes the company
-export function reembolsoDe(t) { if (t.reembolso === 'pagado') return 'pagado'; const p = !!t.personal || t.parte > 0; return (t.pago === 'persona' && !t.personal) || (t.pago === 'empresa' && p) ? 'pendiente' : ''; }
+export { montoReembolso, debe, reembolsoDe } from '../public/reglas.js';
 /** A personal purchase is only seen by whoever uploaded it and by administrators. */
 export const loVe = (yo, t) => !t.personal || yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 export const COMO = ['transferencia', 'cheque', 'efectivo'];

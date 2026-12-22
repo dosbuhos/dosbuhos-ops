@@ -35,6 +35,8 @@ export async function leer(env, id) {
     // (a photo added later is there because the first one was missing something, usually the total).
     for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && k !== 'moneda' && !(t.releer && k === 'total' && campos.total)) delete campos[k]; campos.releer = 0;
     campos.datos = JSON.stringify({ ...d.datos, ...datosDe(t) }); if (!t.limite) campos.limite = limiteDe({ ...t, ...campos }, dias);
+    // Somebody's own card: once one ticket says so, the next ones with that card already know who has to be paid back.
+    if (campos.tarjeta && !t.pago && !t.personal && t.canal === 'fisico') { const a = await one(env, "SELECT pago, a_quien FROM tickets WHERE tarjeta=? AND pago<>'' AND personal=0 AND id<>? ORDER BY actualizado DESC LIMIT 1", campos.tarjeta, id); if (a?.pago === 'persona') { await cambia(env, id, { pago: 'persona', reembolso: 'pendiente', a_quien: a.a_quien || t.nombre }); await anota(env, id, `Tarjeta ${campos.tarjeta}: es de ${a.a_quien || t.nombre}. Se le reembolsa.`); } }
     await cambia(env, id, campos);
     if (!es_ticket || !d.comercio) { await aManual(env, id, 'datos', es_ticket ? 'No se alcanza a leer el ticket. Toma otra foto o escribe los datos.' : 'La foto no parece un ticket.'); return false; }
     await anota(env, id, `Leído: ${d.comercio}${d.total ? ` por $${d.total.toFixed(2)} ${d.moneda}` : ''}${d.fecha ? `, ${d.fecha}` : ''}.`);

@@ -2,6 +2,7 @@
 // loses a ticket: whatever did not arrive goes out again when there is a connection.
 import { leeQR } from './qr.js';
 import { pide } from './comun.js';
+import { envia } from './cambios.js';
 
 export const cola = [];
 let avisa = () => {}, alLlegar = async () => {}, corre = false;
@@ -10,7 +11,7 @@ async function guarda(que, x) { const d = await base(); if (!d) return null; ret
 
 export async function inicia(pinta, llego) {
   avisa = pinta; alLlegar = llego; addEventListener('online', () => vacia());
-  for (const x of (await guarda('getAll')) || []) cola.push({ ...x, url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal' }); if (cola.length) vacia();
+  for (const x of (await guarda('getAll')) || []) cola.push({ ...x, url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal', espera: true }); if (cola.length) vacia();
 }
 /** `mano`: whoever took it already knows this vendor has no portal. `junta`: all the photos are one long ticket. */
 export async function agrega(files, { mano = false, junta = false } = {}) {
@@ -20,7 +21,7 @@ export async function agrega(files, { mano = false, junta = false } = {}) {
 }
 const abreFoto = (b) => createImageBitmap(b, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
 /** One more photo for a ticket that is already up. */
-export async function otraFoto(id, f) { return pide(`api/tickets/${id}/foto`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await lienzo(await abreFoto(f), 2400, 0.84) }); }
+export async function otraFoto(id, f) { return envia(`api/tickets/${id}/foto`, await lienzo(await abreFoto(f), 2400, 0.84), 'POST', { tipo: 'image/jpeg', titulo: 'Otra foto del ticket' }); }
 export async function quita(id) { const i = cola.findIndex((x) => x.id === id); if (i >= 0) cola.splice(i, 1); await guarda('delete', id); avisa(); }
 export async function vacia() {
   if (corre) return; corre = true;
@@ -32,6 +33,7 @@ const lienzo = (img, max, q) => { const e = Math.min(1, max / Math.max(img.width
 async function sube(x) {
   const paso = (p) => { x.paso = p; avisa(); };
   try {
+    x.espera = false;
     let b = x.blob, mini = null, qr = '', tipo = 'application/pdf';
     if (x.tipo === 'foto') {
       paso('Buscando el QR'); const img = await abreFoto(x.blob);
@@ -41,5 +43,5 @@ async function sube(x) {
     for (const [i, f] of (x.mas || []).entries()) { paso(`Subiendo la foto ${i + 2} de ${x.mas.length + 1}`); await pide(`api/tickets/${t.id}/foto?n=${i + 1}${i === x.mas.length - 1 ? '&fin=1' : ''}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await lienzo(await abreFoto(f), 2400, 0.84) }); }
     if (mini) await pide(`api/tickets/${t.id}/mini`, { method: 'PUT', body: mini }).catch(() => {});
     if (x.url) URL.revokeObjectURL(x.url); await quita(x.id); await alLlegar(t); return true;
-  } catch (e) { if (e.sinRed || !navigator.onLine) { paso('Guardado en el teléfono. Se sube solo cuando haya señal.'); setTimeout(vacia, 30_000); return false; } x.error = e.message; avisa(); return true; }
+  } catch (e) { if (e.sinRed || e.sesion || !navigator.onLine) { x.espera = true; paso('Guardado en el teléfono. Se sube solo cuando haya señal.'); setTimeout(vacia, 30_000); return false; } x.error = e.message; avisa(); return true; }
 }

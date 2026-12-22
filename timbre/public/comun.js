@@ -11,10 +11,13 @@ export function toast(msg, clase = '', accion = null) {
   t.hidden = false; try { t.hidePopover(); t.showPopover(); } catch { /* old phone: shows under the sheet */ } clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, clase === 'mal' || accion ? 6000 : 2600);
 }
 export async function pide(ruta, opc = {}) {
-  let r; try { r = await fetch(ruta, opc); } catch { throw Object.assign(new Error('Sin conexión. Revisa la señal e intenta otra vez.'), { sinRed: true }); }
+  const { tope, ...o } = opc, c = tope && new AbortController(), reloj = c && setTimeout(() => c.abort(), tope);   // `tope`: ms before a signal that never answers counts as none
+  let r; try { r = await fetch(ruta, c ? { ...o, signal: c.signal } : o); } catch { throw Object.assign(new Error('Sin conexión. Revisa la señal e intenta otra vez.'), { sinRed: true }); } finally { clearTimeout(reloj); }
   pide.guardado = Number(r.headers.get('x-guardado')) || 0;   // the phone's own copy, when there is no signal (sw.js)
-  const d = await r.json().catch(() => ({ error: r.status === 401 ? 'Tu sesión terminó. Vuelve a entrar.' : 'El servidor no contestó bien. Intenta otra vez.' }));
-  if (!r.ok) throw new Error(d.error || `Error ${r.status}`); return d;
+  // Signed out, the Hub answers with its sign-in page.
+  if (r.status === 401 || /html/.test(r.headers.get('content-type') || '')) throw Object.assign(new Error('Tu sesión terminó. Vuelve a entrar.'), { sesion: true });
+  let d; try { d = await r.json(); } catch { throw Object.assign(new Error('El servidor no contestó bien. Intenta otra vez.'), { sinRed: r.status >= 500 }); }
+  if (!r.ok) throw Object.assign(new Error(d.error || `Error ${r.status}`), { estado: r.status, sinRed: r.status >= 502 }); return d;
 }
 export const manda = (ruta, cuerpo, method = 'POST') => pide(ruta, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo ?? {}) });
 export const NOMBRE = { razon_social: 'Razón social', rfc: 'RFC', cp: 'Código postal', regimen: 'Régimen fiscal', uso_cfdi: 'Uso de CFDI', correo: 'Correo', calle: 'Calle', num_ext: 'Número exterior', num_int: 'Número interior', colonia: 'Colonia', municipio: 'Municipio', estado: 'Estado' };

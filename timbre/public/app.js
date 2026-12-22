@@ -2,6 +2,7 @@
 // (Resumen). Lists show, the sheet edits; one tap changes what changes most. No framework, no build step.
 import { $, esc, pesos, dia, plazo, toast, pide, manda, copiables, paresFiscales, pedirDirecto, pideContacto, NOMBRE } from './comun.js';
 import { VACIO, ORDEN, FACTURA, factura, filtra, agrupa, suma, cuantosFiltros, fechaDe, mesMas, enPeriodo } from './datos.js';
+import { cambios, conRed, sinSenal, porEnviar, envia, vacia, descarta, aplica, aplicaA, inicia as iniciaCambios } from './cambios.js';
 import { cola, inicia, agrega, reintenta, quita, otraFoto } from './fotos.js';
 
 const guardado = (() => { try { return JSON.parse(sessionStorage.getItem('timbre') || '{}'); } catch { return {}; } })();
@@ -25,7 +26,7 @@ const EST = {
   pedida: ['ambar', 'reloj', 'Pedida a mano'], sin_factura: ['gris', 'x', 'Sin factura'], duplicado: ['gris', 'x', 'Repetido'], recibo: ['gris', 'ok', 'Recibo de EE. UU.'], espera: ['gris', 'reloj', 'En espera'],
 };
 const est = (t, largo = false) => { const [c, i, x] = EST[t.estado] || EST.nuevo; return `<span class="est ${c}">${ico(i)}<span>${esc(largo && t.motivo_texto ? t.motivo_texto : x)}</span></span>`; };
-const etiquetas = (t) => `${t.personal ? '<span class="tag pers">Personal</span>' : ''}${t.parte ? `<span class="tag pers">${pesos(t.parte, t.moneda)} personal</span>` : ''}${t.reembolso === 'pendiente' ? `<span class="tag deb">${t.debe ? `${esc(t.a_quien)} lo debe` : `Se le debe a ${esc(t.a_quien)}`}</span>` : ''}`;
+const etiquetas = (t) => `${t.espera ? '<span class="tag esp">Por enviar</span>' : ''}${t.personal ? '<span class="tag pers">Personal</span>' : ''}${t.parte ? `<span class="tag pers">${pesos(t.parte, t.moneda)} personal</span>` : ''}${t.reembolso === 'pendiente' ? `<span class="tag deb">${t.debe ? `${esc(t.a_quien)} lo debe` : `Se le debe a ${esc(t.a_quien)}`}</span>` : ''}`;
 const mini = (t) => `<span class="mini">${ico(t.foto === 'pdf' ? 'pdf' : t.categoria || 'otros')}${t.foto === 'img' ? `<img src="api/tickets/${t.id}/mini" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 /** One expense, the same everywhere. The name takes the whole row; the amounts line up on the right. */
 function fila(t, o = {}) {
@@ -114,7 +115,15 @@ const RC = ['fecha', 'comercio', 'cat', 'monto'];
 const SAT = { vigente: 'Vigente en el SAT', en_proceso: 'El comercio pidió cancelarla en el SAT', no_encontrado: 'El SAT todavía no la encuentra' };
 const extras = () => { const mes = /^\d{4}(-\d\d)?$/.test(S.periodo) ? S.periodo : ''; return `<div class="grupo-t"><h2>Para contabilidad</h2></div><div class="acciones">${mes ? `<a class="btn ancho" href="api/paquete.zip?mes=${mes}" download>${ico('baja')}Todas las facturas y fotos (ZIP)</a><a class="btn ancho" href="api/gastos.csv?mes=${mes}" download>${ico('baja')}Lista para Excel</a>` : '<p class="note">Elige un mes o un año para descargar.</p>'}${S.d.yo.admin ? `<button class="btn ancho" data-tarjetas>${ico('tarjeta')}Revisar una tarjeta</button>` : ''}</div>`; };
 const diaLargo = (f) => { const d = Math.round((Date.parse(S.d.hoy) - Date.parse(f)) / 864e5); if (d === 0) return 'Hoy'; if (d === 1) return 'Ayer'; const x = new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC', ...(f.slice(0, 4) !== S.d.hoy.slice(0, 4) ? { year: 'numeric' } : {}) }); return x.charAt(0).toUpperCase() + x.slice(1); };
-const subiendo = () => (cola.length ? `<div class="lista-g">${cola.map((x) => `<div class="gasto sube"><span class="mini">${x.url ? `<img src="${x.url}" alt="">` : ico('pdf')}</span><span class="g-c"><b>${x.error ? 'No se subió' : 'Subiendo'}</b><span class="g-3 ${x.error ? 'rojo' : 'gris'}">${esc(x.error || x.paso)}</span>${x.error ? `<span class="dos"><button class="btn sm" data-otra="${x.id}">Reintentar</button><button class="btn sm" data-tira="${x.id}">Quitar</button></span>` : ''}</span></div>`).join('')}</div>` : '');
+/** No signal, what is waiting to go out, and what the server refused. */
+function aviso() {
+  const n = porEnviar().length, mal = cambios.filter((x) => x.error), l = porEnviar().filter((x) => x.ruta === 'api/linea');
+  const que = (x) => x.titulo || S.base?.find((t) => x.ruta.startsWith(`api/tickets/${t.id}`))?.comercio || 'Un cambio';
+  return (S.viejo ? `<div class="aviso-red"><b>Sin señal</b><span>Puedes seguir trabajando. Ves lo del ${new Date(S.viejo).toLocaleString('es-MX', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })}${n ? `, y ${n === 1 ? '1 cambio espera' : `${n} cambios esperan`} para enviarse` : ''}.</span></div>` : n ? `<div class="aviso-red"><b>${n === 1 ? 'Enviando 1 cambio' : `Enviando ${n} cambios`}</b></div>` : '')
+    + (l.length ? `<div class="lista-g">${l.map((x) => `<div class="gasto sube"><span class="mini">${ico('gastos')}</span><span class="g-c"><b>${esc(que(x))}</b><span class="g-3 gris">Se agrega al volver la señal</span></span></div>`).join('')}</div>` : '')
+    + mal.map((x) => `<div class="bloque-rojo"><b>No se guardó: ${esc(que(x))}</b><span>${esc(x.error)}</span><button class="btn sep" data-descarta="${x.n}">Entendido</button></div>`).join('');
+}
+const subiendo = () => (cola.length ? `<div class="lista-g">${cola.map((x) => `<div class="gasto sube"><span class="mini">${x.url ? `<img src="${x.url}" alt="">` : ico('pdf')}</span><span class="g-c"><b>${x.error ? 'No se subió' : x.espera ? 'Ticket guardado' : 'Subiendo'}</b><span class="g-3 ${x.error ? 'rojo' : 'gris'}">${esc(x.error || x.paso)}</span>${x.error ? `<span class="dos"><button class="btn sm" data-otra="${x.id}">Reintentar</button><button class="btn sm" data-tira="${x.id}">Quitar</button></span>` : ''}</span></div>`).join('')}</div>` : '');
 
 function tabs() {
   const n = { resolver: pendientes().length, reembolsos: ts().filter((t) => t.reembolso === 'pendiente').length }, a = (k, t, rojo) => `<a href="#${k}" ${S.vista === k ? 'aria-current="page"' : ''}><span class="tab-i">${ico(k)}${n[k] ? `<em class="${rojo ? 'rojo' : ''}">${n[k]}</em>` : ''}</span>${t}</a>`;
@@ -124,7 +133,7 @@ function tabs() {
 function pinta() {
   if (!S.d) return; const foco = document.activeElement?.id === 'q' ? $('#q').selectionStart : -1; tabs(); $('#cuenta .avatar').textContent = (S.d.yo.nombre || '?')[0];
   document.body.dataset.vista = S.vista; const [c, m] = P[S.vista](); $('#cinta').innerHTML = `<div>${c}</div>`;
-  $('#main').innerHTML = (S.viejo ? `<div class="aviso-red"><b>Sin señal</b><span>Ves lo que había el ${new Date(S.viejo).toLocaleString('es-MX', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })}. Las fotos que tomes se suben solas al volver la señal.</span></div>` : '') + (S.d.listo ? '' : `<div class="bloque-rojo"><b>Faltan los datos fiscales</b><span>Sin ellos no se puede pedir ninguna factura.</span>${S.d.yo.admin ? '<button class="btn sep" data-ajustes>Ponerlos</button>' : ''}</div>`) + (S.vista !== 'gastos' ? subiendo() : '') + m;
+  $('#main').innerHTML = aviso() + (S.d.listo ? '' : `<div class="bloque-rojo"><b>Faltan los datos fiscales</b><span>Sin ellos no se puede pedir ninguna factura.</span>${S.d.yo.admin ? '<button class="btn sep" data-ajustes>Ponerlos</button>' : ''}</div>`) + (S.vista !== 'gastos' ? subiendo() : '') + m;
   if (foco >= 0) { $('#q')?.focus(); $('#q')?.setSelectionRange(foco, foco); } lote(); panel(); recuerda();
 }
 /** The expense beside the list: the first one until another is picked, and none if it was closed. */
@@ -136,8 +145,23 @@ function lote() {
   const l = $('#lote'), n = S.sel?.size || 0; l.hidden = !S.sel; document.body.classList.toggle('eligiendo', !!S.sel); if (!S.sel) return;
   const x = [...S.sel].map(de).filter(Boolean); l.innerHTML = `<div><div class="lote-t"><b>${n ? (n === 1 ? '1 elegido' : `${n} elegidos`) : 'Toca los gastos'}</b><span>${dinero(suma(x, (t) => t.total)).join(' + ')}</span><button class="lnk" data-sel-todos>${n === S.ids.length ? 'Ninguno' : 'Todos'}</button></div><div class="lote-b"><button class="btn" data-lote="categoria" ${n ? '' : 'disabled'}>Categoría</button><button class="btn" data-lote="tipo" ${n ? '' : 'disabled'}>Tipo de gasto</button><button class="btn" data-lote="bajar" ${n ? '' : 'disabled'}>Descargar</button><button class="btn peligro" data-lote="borrar" ${n ? '' : 'disabled'}>Borrar</button></div></div>`;
 }
+/** What was changed on this phone goes on top of the list at once, sent or not. */
+const rehaz = () => { if (S.base) S.d.tickets = aplica(S.base); };
+/** With signal, the phone keeps what it will need without it: every expense in full, their small photos and the latest big ones. */
+let vistoEn = 0; const traidas = new Set();
+async function respalda() {
+  if (!navigator.serviceWorker?.controller || document.hidden || Date.now() - vistoEn < 120_000) return; vistoEn = Date.now();
+  try { S.res = await pide('api/respaldo'); } catch { return; }
+  const f = ts().filter((t) => t.foto === 'img').sort((a, b) => b.id - a.id), l = [...f.slice(0, 200).map((t) => `api/tickets/${t.id}/mini`), ...(navigator.connection?.saveData ? [] : [...f.filter((t) => t.estado === 'manual').slice(0, 25), ...f.slice(0, 20)].map((t) => `api/tickets/${t.id}/foto`))];
+  for (const u of l) { if (S.viejo || document.hidden) { vistoEn = 0; return; } if (traidas.has(u)) continue; traidas.add(u); await fetch(u, { priority: 'low' }).catch(() => traidas.delete(u)); }
+}
+/** One expense from the phone's own copy. */
+async function delTelefono(id) {
+  S.res ||= await pide('api/respaldo').catch(() => null); const c = S.base?.find((t) => t.id === id), r = S.res?.tickets.find((t) => t.id === id); if (!c && !r) return null;
+  return { datos: {}, historial: [], whatsapp: '', telefono: '', correo_vendedor: '', url: '', qr: '', a_mano: 0, fotos: 1, sat: '', puede: S.d.yo.admin || !!c?.mio, ...r, ...c, fiscal: S.res?.fiscal || {} };
+}
 async function carga() {
-  try { S.d = await pide('api/estado'); S.viejo = pide.guardado; try { if (localStorage.getItem('timbre-yo') !== S.d.yo.email) { if (localStorage.getItem('timbre-yo')) caches.delete('timbre-datos'); localStorage.setItem('timbre-yo', S.d.yo.email); } } catch { /* private window */ } if (!S.periodo) { const h = S.d.hoy.slice(0, 7), u = ts().map((t) => fechaDe(t).slice(0, 7)).sort().pop(); S.periodo = ts().some((t) => fechaDe(t).startsWith(h)) || !u ? h : u; } pinta(); al(); return true; }
+  try { S.d = await pide('api/estado'); S.viejo = pide.guardado; S.base = S.d.tickets; conRed(S.viejo, S.d.yo.email); S.d.tickets = aplica(S.base); if (!S.viejo) { if (porEnviar().length) vacia(); respalda(); } try { if (localStorage.getItem('timbre-yo') !== S.d.yo.email) { if (localStorage.getItem('timbre-yo')) caches.delete('timbre-datos'); localStorage.setItem('timbre-yo', S.d.yo.email); } } catch { /* private window */ } if (!S.periodo) { const h = S.d.hoy.slice(0, 7), u = ts().map((t) => fechaDe(t).slice(0, 7)).sort().pop(); S.periodo = ts().some((t) => fechaDe(t).startsWith(h)) || !u ? h : u; } pinta(); al(); return true; }
   catch (e) { if (S.d) toast(e.message, 'mal'); else $('#main').innerHTML = vacio('alerta', 'No cargó', esc(e.message), '<button class="btn" data-recarga>Intentar otra vez</button>'); return false; }
 }
 /** What changed on the server shows in the open expense too, unless somebody is typing in it. */
@@ -152,7 +176,7 @@ const opciones = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}" ${k === 
 const seg = (nom, l, v) => `<div class="seg" role="radiogroup" aria-label="${nom}">${l.map(([k, t]) => `<button type="button" role="radio" data-${nom}="${k}" aria-checked="${k === v}">${t}</button>`).join('')}</div>`;
 const gente = () => [...new Set([S.d.yo.nombre, ...ts().flatMap((t) => [t.nombre, t.a_quien])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 
-async function abre(id, quieta = false) { if (ancho() && $('#dlg').open) $('#dlg').close(); let t; try { t = await pide(`api/tickets/${id}`); } catch (e) { return toast(e.message, 'mal'); } S.abierto = t; ficha(quieta); }
+async function abre(id, quieta = false) { if (ancho() && $('#dlg').open) $('#dlg').close(); let t; try { t = sinSenal() ? await delTelefono(id) : null; t ||= await pide(`api/tickets/${id}`, { tope: 9000 }); } catch (e) { if (e.sinRed) t = await delTelefono(id); if (!t) return toast(e.sinRed ? 'Ese gasto no está guardado en el teléfono.' : e.message, 'mal'); } t = aplicaA(t); if (!t) return; S.abierto = t; ficha(quieta); }
 function ficha(quieta) {
   const t = S.abierto, id = t.id, m = t.estado === 'manual' && !t.personal, us = t.canal === 'eeuu', i = S.ids.indexOf(id), ped = ['manual', 'pedida', 'espera'].includes(t.estado) && !us && !t.personal, cerrado = t.reembolso === 'pagado', portal = t.url && t.a_mano !== 1, tipo = S.parte === id ? 'parte' : t.personal ? 'personal' : t.parte ? 'parte' : 'negocio';
   const archivo = `<label class="foto-campo">${ico('pdf')}<span>Subir el XML o el PDF<i>El que mandó el comercio</i></span><input type="file" data-archivo accept=".xml,.pdf,application/pdf,text/xml,application/xml" multiple></label>`;
@@ -167,7 +191,7 @@ function ficha(quieta) {
     <div class="campos"><label>Categoría<select data-cat>${opciones(S.d.categorias, t.categoria || 'otros')}</select></label>
     ${cerrado ? `<div class="liquidado">${est({ estado: 'facturado' }).replace('Con factura', t.debe ? 'Devuelto' : 'Reembolsado')}<p>${pesos(t.monto_r, t.moneda)}, ${esc(t.a_quien)}, ${dia(t.pagado_en)}, ${esc([t.pagado_como, t.pagado_ref].filter(Boolean).join(' '))}</p><button class="btn ancho" data-despagar>Regresar a pendiente</button></div>`
     : `<div class="campo-g"><span>Tipo de gasto</span>${t.puede ? seg('tipo', [['negocio', 'Negocio'], ['personal', 'Personal'], ['parte', 'Una parte']], tipo) : `<p>${t.personal ? 'Personal' : 'Negocio'}</p>`}${tipo === 'parte' ? `<form id="f-parte" class="pila"><label>Cuánto fue personal<input name="parte" inputmode="decimal" value="${t.parte || ''}" required></label><button class="btn ancho">Guardar esa parte</button></form>` : ''}</div>
-      <div class="campo-g"><span>Se pagó con dinero de</span>${seg('pago', [['empresa', 'La empresa'], ['persona', 'Una persona']], t.pago || (t.personal || t.parte ? '' : 'empresa'))}${t.reembolso ? quien + `<p class="note">${t.debe ? `${esc(t.a_quien)} le debe ${pesos(t.monto_r, t.moneda)} a la empresa.` : `La empresa le debe ${pesos(t.monto_r, t.moneda)} a ${esc(t.a_quien)}.`}</p>` : (t.personal || t.parte) && !t.pago ? '<p class="note">Si fue con dinero de la empresa, queda en Por devolver.</p>' : ''}</div>`}
+      <div class="campo-g"><span>Con qué se pagó${t.tarjeta ? `, tarjeta ${esc(t.tarjeta)}` : ''}</span>${seg('pago', [['empresa', 'De la empresa'], ['persona', 'Dinero personal']], t.pago || (t.personal || t.parte ? '' : 'empresa'))}${t.reembolso ? quien + `<p class="note">${t.debe ? `${esc(t.a_quien)} le debe ${pesos(t.monto_r, t.moneda)} a la empresa.` : `La empresa le debe ${pesos(t.monto_r, t.moneda)} a ${esc(t.a_quien)}.${us ? '' : ' La factura se pide igual, a nombre de la empresa.'}${t.tarjeta ? ` Los próximos tickets con la tarjeta ${esc(t.tarjeta)} se marcan solos.` : ''}`}</p>` : (t.personal || t.parte) && !t.pago ? '<p class="note">Si fue con dinero de la empresa, queda en Por devolver.</p>' : ''}</div>`}
     <label>Nota<textarea data-nota maxlength="500" rows="2" placeholder="Para qué fue">${esc(t.nota)}</textarea></label></div>
     ${t.foto === 'img' ? Array.from({ length: t.fotos || 1 }, (_, i) => `<button class="foto-b" data-visor="foto${i ? `?n=${i}` : ''}"><img src="api/tickets/${id}/foto${i ? `?n=${i}` : ''}" alt="Foto ${i + 1} del ticket, toca para ampliar" loading="lazy"></button>`).join('') + (t.fotos < 7 && t.estado !== 'facturado' ? `<label class="foto-campo">${ico('camara')}<span>Agregar otra foto de este ticket<i>Si es largo o falta una parte</i></span><input type="file" data-otra-foto accept="image/*"></label>` : '') : t.foto === 'pdf' ? `<a class="btn ancho" href="api/tickets/${id}/foto" target="_blank" rel="noopener">${ico('pdf')}Ver el recibo</a>` : ''}
     <details ${m && t.motivo === 'datos' ? 'open' : ''}><summary>Corregir los datos</summary><div><form id="f-ticket" class="pila"><label>Comercio<input name="comercio" value="${esc(t.comercio)}" maxlength="120"></label><label>Fecha de compra<input name="fecha" type="date" value="${esc(t.fecha)}"></label><label>Total<input name="total" inputmode="decimal" value="${t.total ?? ''}"></label>
@@ -177,7 +201,8 @@ function ficha(quieta) {
   { quieta, vista: 'ficha', nav: i >= 0 && S.ids.length > 1 ? `<button class="ico" data-va="-1" aria-label="Anterior" ${i ? '' : 'disabled'}>${ico('izq')}</button><button class="ico" data-va="1" aria-label="Siguiente" ${i < S.ids.length - 1 ? '' : 'disabled'}>${ico('der')}</button>` : '' });
 }
 /** Saves one thing at once and shows it; the list behind follows. */
-async function pon(c, msg = 'Guardado', deshace = null) { const id = S.abierto.id; await manda(`api/tickets/${id}`, c, 'PUT'); await abre(id, true); toast(msg, 'ok', deshace && ['Deshacer', () => seguro(null, async () => { await manda(`api/tickets/${id}`, deshace, 'PUT'); await carga(); if (S.abierto?.id === id) await abre(id, true); })]); carga(); }
+async function pon(c, msg = 'Guardado', deshace = null) { const id = S.abierto.id, r = await envia(`api/tickets/${id}`, c, 'PUT'); if (r.despues) { rehaz(); pinta(); } await abre(id, true); toast(luego(r, msg), 'ok', deshace && ['Deshacer', () => seguro(null, async () => { await envia(`api/tickets/${id}`, deshace, 'PUT'); rehaz(); await carga(); if (S.abierto?.id === id) await abre(id, true); })]); if (!r.despues) carga(); }
+const luego = (r, msg) => (r.despues ? `${msg}. Se envía al volver la señal.`.replace(/\.\. /, '. ') : msg);
 
 function filtros() {
   const f = S.f, ch = (k, l) => `<div class="ops">${l.map(([v, t]) => `<button type="button" data-op="${k}" data-v="${esc(v)}" aria-pressed="${Array.isArray(f[k]) ? f[k].includes(v) : f[k] === v}">${esc(t)}</button>`).join('')}</div>`, usados = new Set(ts().map((t) => t.categoria || 'otros')), n = filtra(ts(), f, S.periodo, N()).length;
@@ -230,11 +255,12 @@ let porBorrar = null;
 /** Gone from the screen at once, from the server six seconds later: time to say Deshacer. */
 function borra(ids) {
   porBorrar?.ya(); const antes = S.d.tickets; S.d.tickets = antes.filter((t) => !ids.includes(t.id)); cierra(); S.abierto = null; S.sel = null; pinta();
-  const ya = () => { clearTimeout(reloj); porBorrar = null; fetch('api/tickets/lote', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids, borrar: true }) }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) toast(d.error || 'No se pudo borrar.', 'mal'); else if (d.no) toast(`${d.no === 1 ? 'Uno no se borró' : `${d.no} no se borraron`}: son de otra persona.`, 'mal'); carga(); }).catch(() => { toast('Sin conexión: no se borró.', 'mal'); carga(); }); }, reloj = setTimeout(ya, 6000);
+  const ya = () => { clearTimeout(reloj); porBorrar = null; const guarda = () => envia('api/tickets/lote', { ids, borrar: true }).then(() => { rehaz(); pinta(); }).catch((e) => { toast(e.message, 'mal'); carga(); }); if (sinSenal() || porEnviar().length) return guarda(); fetch('api/tickets/lote', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids, borrar: true }) }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) toast(d.error || 'No se pudo borrar.', 'mal'); else if (d.no) toast(`${d.no === 1 ? 'Uno no se borró' : `${d.no} no se borraron`}: son de otra persona.`, 'mal'); carga(); }).catch(guarda); }, reloj = setTimeout(ya, 6000);
   porBorrar = { ya }; toast(ids.length === 1 ? 'Borrado' : `${ids.length} borrados`, '', ['Deshacer', () => { clearTimeout(reloj); porBorrar = null; S.d.tickets = antes; pinta(); }]);
 }
 addEventListener('pagehide', () => porBorrar?.ya());
-const enLote = async (c, msg) => { const r = await manda('api/tickets/lote', { ids: [...S.sel], ...c }); S.sel = null; cierra(); await carga(); toast(r.no ? `${msg}. ${r.no === 1 ? 'Uno es' : `${r.no} son`} de otra persona y no cambió.` : msg, 'ok'); };
+const enLote = async (c, msg) => { const r = await envia('api/tickets/lote', { ids: [...S.sel], ...c }, 'POST', { titulo: 'Varios gastos' }); S.sel = null; cierra(); rehaz(); r.despues ? pinta() : await carga(); toast(r.no ? `${msg}. ${r.no === 1 ? 'Uno es' : `${r.no} son`} de otra persona y no cambió.` : luego(r, msg), 'ok'); };
+const hecho = async (r) => { rehaz(); if (r.despues) pinta(); else await carga(); };
 const filtro = (c) => { Object.assign(S.f, c); S.tope = 80; pinta(); if ($('#dlg').open && $('#dlg').dataset.vista === 'filtros') filtros(); };
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s), id = S.abierto?.id; let b;
@@ -246,7 +272,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-camara]')) { S.mano = S.junta = false; return $('#camara').click(); } if (q('[data-mano]')) { S.mano = true; S.junta = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); }
   if (q('#mas')) return otras(); if (q('[data-largo]')) { S.mano = false; S.junta = true; cierra(); return $('#galeria').click(); } if (q('[data-galeria]')) { S.mano = S.junta = false; cierra(); return $('#galeria').click(); } if (q('[data-linea]')) return nuevaCompra();
   if (q('#cuenta') || q('[data-ajustes]')) return S.d && ajustes();
-  if (q('[data-recarga]')) return carga();
+  if (q('[data-recarga]')) return carga(); if ((b = q('[data-descarta]'))) return descarta(b.dataset.descarta);
   if ((b = q('[data-otra]'))) return reintenta(b.dataset.otra); if ((b = q('[data-tira]'))) return quita(b.dataset.tira);
   // the list
   if (S.sel && (b = q('main [data-abre]'))) { const i = +b.dataset.abre; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return pinta(); }
@@ -272,9 +298,9 @@ document.addEventListener('click', (e) => {
   if ((b = q('[data-pago]'))) { const t = S.abierto; return seguro(b, () => pon({ pago: b.dataset.pago }, 'Guardado', { pago: t.pago })); }
   if ((b = q('[data-visor]'))) { const v = $('#visor'); v.innerHTML = `<img src="api/tickets/${id}/${b.dataset.visor}" alt="Foto del ticket"><button class="ico" aria-label="Cerrar">${ico('x')}</button>`; return v.showModal(); }
   if (q('[data-correo]')) return void setTimeout(() => toast('Cuando lo mandes, marca “Ya la pedí”.'), 400);
-  if ((b = q('[data-marca]'))) return seguro(b, async () => { await manda(`api/tickets/${id}/marca`, { que: b.dataset.marca }); if (b.dataset.marca === 'directo') { await carga(); await abre(id); return toast('Queda para pedirse a mano. Timbre lo recuerda para este comercio.', 'ok'); } cierra(); toast('Guardado', 'ok'); await carga(); });
-  if ((b = q('[data-reintentar]'))) return seguro(b, async () => { await manda(`api/tickets/${id}/reintentar`); cierra(); toast('Timbre lo intenta otra vez', 'ok'); await carga(); });
-  if ((b = q('[data-despagar]'))) return seguro(b, async () => { await manda('api/reembolsos', { ids: [id], deshacer: true }); toast('Volvió a pendiente', 'ok'); await abre(id, true); await carga(); });
+  if ((b = q('[data-marca]'))) return seguro(b, async () => { const r = await envia(`api/tickets/${id}/marca`, { que: b.dataset.marca }); if (b.dataset.marca === 'directo') { await hecho(r); await abre(id); return toast('Queda para pedirse a mano. Timbre lo recuerda para este comercio.', 'ok'); } cierra(); toast(luego(r, 'Guardado'), 'ok'); await hecho(r); });
+  if ((b = q('[data-reintentar]'))) return seguro(b, async () => { const r = await envia(`api/tickets/${id}/reintentar`); cierra(); toast(luego(r, 'Timbre lo intenta otra vez'), 'ok'); await hecho(r); });
+  if ((b = q('[data-despagar]'))) return seguro(b, async () => { const r = await envia('api/reembolsos', { ids: [id], deshacer: true }); toast(luego(r, 'Volvió a pendiente'), 'ok'); await hecho(r); await abre(id, true); });
   if (q('[data-borrar]')) return borra([id]);
   if ((b = q('[data-resumen]'))) return seguro(b, async () => { const r = await manda('api/resumen'); toast(`Enviado a ${r.para}`, 'ok'); });
   // cards
@@ -289,23 +315,24 @@ document.addEventListener('change', (e) => {
   if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length) { S.f = { ...VACIO, quien: [], cat: [], fac: [] }; if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(S.junta ? f.filter((x) => x.type !== 'application/pdf') : f, { mano: S.mano, junta: S.junta }); if (t.id === 'camara') toast('Ticket guardado', 'ok', ['Tomar otro', () => $('#camara').click()]); } return; }
   if (t.dataset.cat !== undefined) { const a = S.abierto.categoria; return seguro(t, () => pon({ categoria: t.value }, 'Categoría cambiada. Se usará también la próxima vez.', { categoria: a })); }
   if (t.dataset.aquien !== undefined) { const v = t.value === '+' ? prompt('¿Cómo se llama?') : t.value; if (!v) return ficha(true); return seguro(t, () => pon({ a_quien: v })); }
-  if (t.dataset.nota !== undefined) { const id = S.abierto.id; return seguro(null, async () => { await manda(`api/tickets/${id}`, { nota: t.value }, 'PUT'); toast('Nota guardada', 'ok'); carga(); }); }
-  if (t.dataset.otraFoto !== undefined && t.files[0]) { const id = S.abierto.id; return seguro(t, async () => { toast('Subiendo la foto'); await otraFoto(id, t.files[0]); toast('Foto agregada', 'ok'); await carga(); await abre(id, true); }); }
+  if (t.dataset.nota !== undefined) { const id = S.abierto.id; return seguro(null, async () => { const r = await envia(`api/tickets/${id}`, { nota: t.value }, 'PUT'); if (S.abierto?.id === id) S.abierto.nota = t.value; toast(luego(r, 'Nota guardada'), 'ok'); hecho(r); }); }
+  if (t.dataset.otraFoto !== undefined && t.files[0]) { const id = S.abierto.id; return seguro(t, async () => { toast('Guardando la foto'); const r = await otraFoto(id, t.files[0]); toast(luego(r, 'Foto agregada'), 'ok'); await hecho(r); await abre(id, true); }); }
   if (t.dataset.constancia !== undefined && t.files[0]) return seguro(t, async () => { await pide('api/constancia', { method: 'POST', body: t.files[0] }); await carga(); ajustes(); toast('Constancia guardada', 'ok'); });
   if (t.dataset.estado !== undefined && t.files[0]) return seguro(t, async () => { await pide('api/tarjetas', { method: 'POST', body: t.files[0] }); toast('Recibido. Se está leyendo.', 'ok'); await tarjetas(); });
-  if (t.dataset.archivo !== undefined) { const f = [...t.files], id = S.abierto.id; return seguro(t, async () => { let r; for (const x of f.sort((a) => (/\.pdf$/i.test(a.name) ? -1 : 1))) r = await pide(`api/tickets/${id}/archivo`, { method: 'POST', body: x }); toast(r.falta || 'Factura guardada', r.falta ? '' : 'ok'); await carga(); await abre(id); }); }
+  if (t.dataset.archivo !== undefined) { const f = [...t.files], id = S.abierto.id; return seguro(t, async () => { let r; for (const x of f.sort((a) => (/\.pdf$/i.test(a.name) ? -1 : 1))) r = await envia(`api/tickets/${id}/archivo`, x, 'POST', { titulo: `Archivo de ${S.abierto?.comercio || 'la factura'}` }); toast(r.falta || luego(r, r.despues ? 'Archivo guardado' : 'Factura guardada'), r.falta ? '' : 'ok'); await hecho(r); await abre(id); }); }
   if (t.name === 'tipo' && t.form?.getAttribute('id') === 'f-linea') { const v = t.value === 'vuelo'; $('#pas').hidden = !v; $('#otra').hidden = v; $('#l-cod').textContent = v ? 'Clave de reservación' : 'Número de pedido'; }
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target, quien = f.getAttribute('id'), b = f.querySelector('.btn:not([type=button])'), v = Object.fromEntries(new FormData(f)), sel = new FormData(f).getAll('sel').map(Number);
   seguro(b, async () => {
-    if (quien === 'f-ticket') { const ds = [...f.querySelectorAll('[data-dato]')]; if (ds.length) v.datos = Object.fromEntries(ds.map((i) => [i.dataset.dato, i.value])); await pon(v); }
+    if (quien === 'f-ticket') { // Only what was changed: the rest may have moved meanwhile.
+      const ds = [...f.querySelectorAll('[data-dato]')], c = Object.fromEntries([...f.elements].filter((i) => i.name && i.value !== i.defaultValue).map((i) => [i.name, i.value])); if (ds.some((i) => i.value !== i.defaultValue)) c.datos = Object.fromEntries(ds.map((i) => [i.dataset.dato, i.value])); if (!Object.keys(c).length) throw new Error('No hay nada que guardar.'); await pon(c); }
     if (f.dataset.contacto) await pon(v, 'Contacto guardado');
     if (quien === 'f-parte') { const t = S.abierto; S.parte = 0; await pon({ parte: v.parte.replace(/[$,\s]/g, ''), personal: false }, 'Guardado', { parte: t.parte, personal: t.personal }); }
     if (quien === 'f-per') { if (!v.a && !v.b) throw new Error('Pon al menos una fecha.'); if (v.a && v.b && v.a > v.b) throw new Error('La primera fecha tiene que ser antes que la segunda.'); S.periodo = `${v.a}_${v.b}`; cierra(); pinta(); }
-    if (quien === 'f-linea') { await manda('api/linea', v); cierra(); toast('Compra agregada', 'ok'); await carga(); }
+    if (quien === 'f-linea') { if (v.tipo === 'vuelo' && (!v.codigo.trim() || !v.pas_apellidos.trim())) throw new Error('Para un vuelo hacen falta la clave y los apellidos del pasajero.'); const r = await envia('api/linea', { ...v, id: crypto.randomUUID ? crypto.randomUUID() : `l${Date.now()}` }, 'POST', { titulo: v.comercio }); cierra(); toast(luego(r, 'Compra agregada'), 'ok'); await hecho(r); }
     if (quien === 'f-aj') { await manda('api/ajustes', v, 'PUT'); cierra(); toast('Guardado', 'ok'); await carga(); }
-    if (quien === 'f-paga') { const r = await manda('api/reembolsos', { ids: sel, como: v.como, en: v.en, ref: v.ref }); cierra(); toast(r.cuantos === 1 ? 'Pago registrado' : `${r.cuantos} pagos registrados`, 'ok'); await carga(); }
+    if (quien === 'f-paga') { const r = await envia('api/reembolsos', { ids: sel, como: v.como, en: v.en, ref: v.ref }, 'POST', { titulo: 'Un pago' }), n = r.cuantos ?? sel.length; cierra(); toast(luego(r, n === 1 ? 'Pago registrado' : `${n} pagos registrados`), 'ok'); await hecho(r); }
     if (quien === 'f-cargos') { if (!sel.length) throw new Error('Marca al menos una.'); const r = await manda(`api/tarjetas/${S.tarjeta}/pedir`, { ids: sel }); toast(r.cuantos === 1 ? '1 compra pasó a Por resolver' : `${r.cuantos} compras pasaron a Por resolver`, 'ok'); await carga(); await tarjeta(S.tarjeta); }
   });
 });
@@ -315,7 +342,9 @@ mq.addEventListener('change', () => { if ($('#dlg').open) $('#dlg').close(); S.a
 for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(f); } else toast('Suelta una foto o un PDF.', 'mal'); } });
 document.addEventListener('keydown', (e) => { const lado = ancho() && !$('#dlg').open && !$('#panel').hidden; if (S.abierto && ($('#dlg').open || lado) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && (lado || /L|R/.test(e.key[5]))) { e.preventDefault(); $(`[data-va="${/Left|Up/.test(e.key) ? -1 : 1}"]:not([disabled])`)?.click(); setTimeout(() => $('#main .tr[aria-current]')?.scrollIntoView({ block: 'nearest' }), 250); } if (e.key === 'Escape' && S.dd) { S.dd = ''; pinta(); } if (e.key === '/' && !$('#dlg').open && document.activeElement === document.body && $('#q')) { e.preventDefault(); $('#q').focus(); } });
 const ruta = () => { const h = location.hash.slice(1); S.vista = P[h] ? h : 'gastos'; S.sel = null; S.tope = 80; S.dd = ''; pinta(); scrollTo(0, 0); $('#main').scrollTop = 0; };
-addEventListener('hashchange', ruta); ruta(); carga().then(() => inicia(() => S.d && pinta(), async () => { await carga(); }));
+addEventListener('hashchange', ruta); ruta(); carga().then(() => { iniciaCambios({ pinta: () => { if (S.d) { rehaz(); if (!$('#dlg').open) pinta(); } }, ticket: (id) => (S.abierto?.id === id ? S.abierto : S.d?.tickets.find((t) => t.id === id)), enviado: async (n) => { await carga(); toast(n === 1 ? 'Se envió 1 cambio' : `Se enviaron ${n} cambios`, 'ok'); } }); return inicia(() => S.d && pinta(), async () => { await carga(); }); });
+// Without signal, look for it every so often.
+setInterval(() => { if (S.viejo && !document.hidden && !$('#dlg').open && !S.sel) carga(); }, 20_000);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* opens with signal only */ });
 addEventListener('online', () => { if (S.d && !$('#dlg').open && !S.sel) carga(); });
