@@ -15,6 +15,15 @@ export function reparto(t, b, nombre) {
   else if (!c.personal && t.estado === 'sin_factura' && t.motivo === 'personal') { sigue = t.canal !== 'eeuu'; Object.assign(c, { estado: sigue ? 'tramite' : 'recibo', motivo: '' }); }
   return { c, sigue };
 }
+/** How long the vendor gives: 'hoy', a number of hours, 'no' (the usual days), or '' if it makes no sense. */
+export const plazoDe = (v) => { const s = String(v ?? ''); return ['hoy', 'no'].includes(s) ? s : /^\d{1,3}$/.test(s) && +s > 0 && +s <= 168 ? String(+s) : ''; };
+/** When that time runs out (ms; 0 if there is no hurry). Counts from the hour on the ticket, or from when it was uploaded. */
+export function venceDe(t, plazo) {
+  if (!plazo || plazo === 'no') return 0; const subio = t.creado || Date.now(), dia = new Date(subio - 216e5).toISOString().slice(0, 10), f = t.fecha || dia;   // San Miguel is UTC-6 all year
+  if (plazo === 'hoy') return Date.parse(`${f}T23:59:00-06:00`);
+  const h = /^\d\d:\d\d$/.test(t.hora || '') ? Date.parse(`${f}T${t.hora}:00-06:00`) : NaN;
+  return (Number.isFinite(h) ? Math.min(h, subio) : f < dia ? Date.parse(`${f}T12:00:00-06:00`) : subio) + plazo * 36e5;
+}
 // ---------- how a waiting change looks ----------
 const RUTA = /^api\/tickets\/(\d+)(?:\/(\w+))?$/;
 export const idsDe = (x) => { const r = x.ruta.match(RUTA); return r ? [+r[1]] : Array.isArray(x.cuerpo?.ids) ? x.cuerpo.ids.map(Number) : []; };
@@ -28,6 +37,7 @@ export function uno(t, x) {
   if (a === 'reembolsos') return b.deshacer ? { ...n, reembolso: 'pendiente', pagado_en: '', pagado_como: '', pagado_ref: '' } : t.reembolso === 'pendiente' ? { ...n, reembolso: 'pagado', pagado_en: b.en, pagado_como: b.como, pagado_ref: b.ref || '' } : n;
   if (a && a !== 'lote') return n;                                                             // a file on its way: only marked
   for (const k of ['comercio', 'nota', 'fecha', 'categoria', 'a_quien', 'correo_vendedor', 'telefono', 'url', 'datos']) if (k in b) n[k] = b[k];
+  if ('plazo' in b) { n.plazo = plazoDe(b.plazo); n.vence = venceDe(n, n.plazo); if (n.vence) n.limite = new Date(n.vence - 216e5).toISOString().slice(0, 10); }
   if ('total' in b) { n.total = numero(b.total); if (b.total && n.total === null) throw new Error('El total no es un número.'); }
   if (['foto', 'todavia'].includes(t.motivo) && t.estado === 'manual' && ['comercio', 'fecha', 'total', 'datos'].some((k) => k in b)) { const d = b.datos || {}; n.dudas = (t.dudas || []).filter((x) => !(x in b) && !(d[x] && d[x] !== t.datos?.[x])); if (!n.dudas.length && n.comercio) Object.assign(n, { estado: 'tramite', motivo: '', motivo_texto: '' }); }
   if ('whatsapp' in b) { const d = digitos(b.whatsapp); if (d && d.length < 10) throw new Error('Ese WhatsApp no está completo. Son 10 dígitos.'); n.whatsapp = d.length === 10 ? '52' + d : d; }

@@ -4,6 +4,7 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import puppeteer from '@cloudflare/puppeteer';
 import { withHubSecret } from './hub-secret.js';
 import { leer, intentar, aManual, dondePedir } from './proceso.js';
+import { avisaUrgentes } from './resumen.js';
 import { leeEstado } from './tarjetas.js';
 import { one, run, cambia } from './comun.js';
 
@@ -11,6 +12,11 @@ const ESPERAS = ['20 minutes', '5 hours', '20 hours'], UNA = { retries: { limit:
 
 export class FacturaFlujo extends WorkflowEntrypoint {
   async run(event, step) {
+    try { return await this.corre(event, step); }
+    // With only hours to ask, whoever does it by hand hears about it the moment the robot cannot.
+    finally { await step.do('urgente', { retries: { limit: 1, delay: '20 seconds' }, timeout: '1 minute' }, async () => { await avisaUrgentes(await withHubSecret(this.env)); return 1; }).catch((e) => console.log('timbre urgente', String(e).slice(0, 200))); }
+  }
+  async corre(event, step) {
     const env = await withHubSecret(this.env), { id, corrida } = event.payload;
     // A card statement (src/tarjetas.js).
     if (event.payload.estado_cuenta) { const e = event.payload.estado_cuenta; try { await step.do('estado de cuenta', { retries: { limit: 1, delay: '20 seconds' }, timeout: '6 minutes' }, async () => { await leeEstado(env, e); return 1; }); }
@@ -27,6 +33,8 @@ export class FacturaFlujo extends WorkflowEntrypoint {
           finally { await browser?.close().catch(() => {}); }
         }).catch((e) => { console.log('timbre intento', id, String(e).slice(0, 300)); return 'otra'; });
         if (r === 'fin') return;
+        // Urgent: no long waits here. A person gets it now, and the robot looks again every three hours.
+        if (r !== 'archivo' && await step.do(`prisa ${n + 1}`, async () => { const t = await one(env, 'SELECT vence FROM tickets WHERE id=?', id); if (!t?.vence || !(await vigente())) return false; await aManual(env, id, 'error', 'El portal falló.'); return true; })) return;
         if (n < ESPERAS.length) await step.sleep(`espera ${n + 1}`, r === 'archivo' ? '15 minutes' : ESPERAS[n]);
       }
       await step.do('a persona', async () => { if (await vigente()) await aManual(env, id, 'error', 'El portal falló en cuatro intentos.'); return 1; });

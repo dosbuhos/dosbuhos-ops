@@ -10,6 +10,7 @@ const TOOL = { name: 'ticket', description: 'Guarda lo que dice el ticket.', inp
   fecha: { type: 'string', description: 'AAAA-MM-DD' }, total: { type: 'number', description: 'Total de la compra sin propina; en recibos de Estados Unidos, lo pagado al final con propina' }, iva: { type: 'number' }, propina: { type: 'number' },
   moneda: { type: 'string', enum: ['MXN', 'USD', 'EUR'] }, tarjeta: { type: 'string', description: 'Últimos 4 dígitos de la tarjeta, o vacío' },
   url_facturacion: { type: 'string', description: 'Página para facturar impresa en el ticket, o vacío' },
+  hora: { type: 'string', description: 'Hora de la compra, HH:MM en 24 horas, o vacío' }, horas_para_facturar: { type: 'integer', description: 'Solo si el ticket da un plazo en horas (12, 24, 48), o dice que solo se factura el mismo día (pon 1000); si no, 0' },
   dias_para_facturar: { type: 'integer', description: 'Solo si el ticket dice cuántos días hay; si no, 0' },
   codigos: { type: 'array', description: 'Cada código o dato que un portal de facturación podría pedir: folio, ticket, transacción, caja, sucursal, código de facturación, referencia, hora. Copia cada carácter tal cual.', items: { type: 'object', required: ['nombre', 'valor'], properties: { nombre: { type: 'string' }, valor: { type: 'string' } } } },
   ilegible: { type: 'array', description: 'Datos que hacen falta para facturar y que sí están en el ticket, pero borrosos, cortados, tapados o despintados, de modo que no estás seguro de cada carácter. Usa comercio, fecha, total, o el nombre del código como aparece (Folio, Ticket). Vacío si todo se lee bien o si el dato simplemente no viene. No pongas aquí productos, direcciones ni teléfonos.', items: { type: 'string' } },
@@ -25,7 +26,7 @@ export function limpiaLectura(o) {
     correo_vendedor: /^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/.test(correo) ? correo : '', telefono: lim(o.telefono, 30), whatsapp: whatsapp(o.whatsapp), a_mano: o.factura_directa === true && !urlSegura(o.url_facturacion) ? 1 : 0,
     fecha: /^\d{4}-\d\d-\d\d$/.test(o.fecha || '') ? o.fecha : '', total: num(o.total), iva: num(o.iva), propina: num(o.propina),
     moneda: ['MXN', 'USD', 'EUR'].includes(o.moneda) ? o.moneda : 'MXN', tarjeta: (lim(o.tarjeta, 30).match(/\d{4}$/) || [''])[0],
-    pais: ['US', 'otro'].includes(o.pais) ? o.pais : 'MX', url: urlSegura(o.url_facturacion), dudas: [...new Set((Array.isArray(o.ilegible) ? o.ilegible : []).map((x) => { const v = lim(x, 60); return /^(comercio|fecha|total)$/i.test(v) ? v.toLowerCase() : v; }).filter(Boolean))].slice(0, 6), dias: Number(o.dias_para_facturar) || 0, datos, categoria: esCategoria(o.categoria) ? o.categoria : 'otros' };
+    pais: ['US', 'otro'].includes(o.pais) ? o.pais : 'MX', url: urlSegura(o.url_facturacion), dudas: [...new Set((Array.isArray(o.ilegible) ? o.ilegible : []).map((x) => { const v = lim(x, 60); return /^(comercio|fecha|total)$/i.test(v) ? v.toLowerCase() : v; }).filter(Boolean))].slice(0, 6), hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(o.hora || '') ? o.hora : '', horas: Number(o.horas_para_facturar) || 0, dias: Number(o.dias_para_facturar) || 0, datos, categoria: esCategoria(o.categoria) ? o.categoria : 'otros' };
 }
 
 /** `hojas`: [{ bytes, tipo }], one per photo; several are parts of the same long ticket. */

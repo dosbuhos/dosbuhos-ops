@@ -194,7 +194,7 @@ test('una foto borrosa pide otra de cerca; la de cerca corrige lo leído, no lo 
   const api = (r, m, b, h = {}) => worker.fetch(new Request(`${U}/api/${r}`, { method: m, headers: h, body: b }), env), sube = (q = '') => api('tickets/1/foto' + q, 'POST', new Uint8Array(900), { 'content-type': 'image/jpeg' });
   assert.equal(await conLectura({ comercio: 'La Fonda', fecha: '2026-12-20', total: 80, codigos: [{ nombre: 'Folio', valor: 'A1?2' }], ilegible: ['Total', 'Folio'] }, () => leer(env, 1)), false);
   let t = await fila(env, 1); assert.deepEqual([t.estado, t.motivo, t.dudas], ['manual', 'foto', '["total","Folio"]']); assert.match(t.motivo_texto, /el total y Folio/);
-  assert.equal((await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.length, 0);   // whoever has the paper first
+  assert.equal((await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.length, 1);
   await api('tickets/1', 'PUT', JSON.stringify({ fecha: '2026-12-19' })); assert.equal((await fila(env, 1)).estado, 'manual');
   await sube('?sigue=1'); assert.equal(env.corridas.length, 0); await sube(); assert.equal(env.corridas.length, 1); t = await fila(env, 1); assert.deepEqual([t.releer, t.estado, JSON.parse(t.fotos).length], [1, 'leyendo', 2]);
   assert.equal(await conLectura({ comercio: 'La Fonda', fecha: '2026-12-20', total: 860, codigos: [{ nombre: 'Folio', valor: 'A182' }], ilegible: [] }, () => leer(env, 1)), true);
@@ -210,9 +210,28 @@ test('si el portal todavía no tiene el ticket se intenta cada día; un captcha 
   const { aManual, cuandoOtra } = await import('../src/proceso.js'), env = entorno(), u = 'https://ejemplo.com/', lejos = '2099-01-01', f = { canal: 'fisico', estado: 'tramite', url: u, fecha: '2026-12-20', total: 9 };
   await siembra(env, [{ ...f, comercio: 'A', limite: lejos }, { ...f, comercio: 'B', limite: lejos }, { ...f, comercio: 'C', limite: lejos }]);
   await aManual(env, 1, 'todavia', 'No está registrado.'); await aManual(env, 2, 'captcha'); await aManual(env, 3, 'todavia', 'No está.'); let t = await fila(env, 1); assert.deepEqual([t.motivo, t.revisiones, t.revisar > Date.now()], ['todavia', 1, true]); assert.equal((await fila(env, 2)).revisar, 0);
-  const lista = async () => (await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.map((x) => x.comercio); assert.deepEqual(await lista(), ['B']);
+  const lista = async () => (await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.map((x) => x.comercio); assert.deepEqual((await lista()).sort(), ['A', 'B', 'C']);
   await worker.fetch(new Request(U + '/api/tickets/3/marca', { method: 'POST', body: JSON.stringify({ que: 'pedida' }) }), env); await env.DB.prepare('UPDATE tickets SET revisar=1').run(); env.corridas.length = 0;
   await worker.scheduled({ cron: '*/30 * * * *' }, env); assert.deepEqual(env.corridas.map((c) => c.params.id), [1]); assert.equal((await fila(env, 1)).estado, 'tramite');
   await env.DB.prepare("UPDATE tickets SET limite='2020-01-01', revisiones=3 WHERE id=1").run(); await aManual(env, 1, 'todavia', 'x'); t = await fila(env, 1); assert.deepEqual([t.motivo, t.revisar], ['datos', 0]); assert.match(t.motivo_texto, /4 intentos/); assert.ok((await lista()).includes('A'));
   assert.equal(cuandoOtra({ url: u, limite: '', revisiones: 10 }, 'todavia'), 0); assert.ok(cuandoOtra({ url: u, limite: '', revisiones: 9 }, 'todavia')); assert.equal(cuandoOtra({ url: u, limite: lejos, revisiones: 5 }, 'error'), 0);
+});
+test('un plazo de 48 horas: avisa en el momento, reintenta seguido y se recuerda para el comercio', async () => {
+  const { aManual, cuandoOtra } = await import('../src/proceso.js'), { avisaUrgentes } = await import('../src/resumen.js'), { venceDe, plazoDe, uno } = await import('../public/reglas.js');
+  assert.deepEqual(['hoy', '48', 'no', '0', '999', 'x', null].map(plazoDe), ['hoy', '48', 'no', '', '', '', '']); const c = Date.parse('2026-12-20T20:00:00-06:00');
+  assert.equal(venceDe({ creado: c, fecha: '2026-12-20', hora: '14:30' }, '48'), Date.parse('2026-12-22T14:30:00-06:00')); assert.equal(venceDe({ creado: c, fecha: '2026-12-20' }, '24'), c + 864e5); assert.equal(venceDe({ creado: c, fecha: '2026-12-20' }, 'hoy'), Date.parse('2026-12-20T23:59:00-06:00')); assert.equal(venceDe({ creado: c }, 'no'), 0);
+  const env = entorno({ ANTHROPIC_API_KEY: 'k' }), f = { canal: 'fisico', url: 'https://ejemplo.com/', total: 9, creado: Date.now(), creado_por: 'eric@dosbuhos.com' }; await siembra(env, [{ ...f, estado: 'tramite', comercio: 'La Fonda' }, { canal: 'fisico', estado: 'leyendo', foto_key: 'f.jpg', nombre: 'Eric' }, { ...f, estado: 'tramite', comercio: 'Otro' }]);
+  await env.DB.prepare("INSERT INTO ajustes VALUES ('brenda_correo','facturacion@dosbuhos.com') ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").run();
+  const pon = (id, b) => worker.fetch(new Request(`${U}/api/tickets/${id}`, { method: 'PUT', body: JSON.stringify(b) }), env);
+  await pon(1, { plazo: '48' }); let t = await fila(env, 1); assert.equal(t.vence, venceDe(t, '48')); assert.equal(env.correos.length, 0);   // the robot is still at it
+  assert.equal((await pon(1, { plazo: '500' })).status, 400); assert.equal(uno({ ...t, espera: false }, { ruta: 'api/tickets/1', method: 'PUT', cuerpo: { plazo: '48' } }).limite, t.limite);
+  await aManual(env, 1, 'todavia', 'No está.'); await aManual(env, 3, 'captcha'); t = await fila(env, 1); assert.ok(t.revisar - Date.now() < 4 * 36e5);
+  assert.equal(await avisaUrgentes(env), 1); assert.equal(await avisaUrgentes(env), 0); assert.equal(env.correos[0][0], 'facturacion@dosbuhos.com'); assert.match(env.correos[0][1], /^URGENTE: factura de La Fonda, pedir antes de las /);
+  assert.equal(await avisaUrgentes(env, t.vence - 11 * 36e5), 1); assert.equal(env.correos[1][0], 'facturacion@dosbuhos.com,eric@dosbuhos.com'); assert.equal(await avisaUrgentes(env, t.vence - 36e5), 0); assert.equal(cuandoOtra(t, 'todavia', t.vence - 36e5), 0);
+  await env.ARCHIVO.put('f.jpg', new Uint8Array(900), { httpMetadata: { contentType: 'image/jpeg' } }); await conLectura({ comercio: 'La Fonda', fecha: new Date(Date.now() - 216e5).toISOString().slice(0, 10), total: 5 }, () => leer(env, 2)); t = await fila(env, 2); assert.equal(t.plazo, '48'); assert.ok(t.vence > Date.now());
+  await pon(2, { plazo: 'no' }); t = await fila(env, 2); assert.deepEqual([t.vence, t.plazo], [0, 'no']);
+});
+test('lo nuevo le llega a Brenda a la mañana siguiente; los recordatorios, cada dos días', async () => {
+  const { mandaResumen } = await import('../src/resumen.js'), env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'captcha', comercio: 'A', total: 5 }]); await env.DB.prepare("INSERT INTO ajustes VALUES ('brenda_correo','facturacion@dosbuhos.com'), ('resumen_dias','2') ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").run();
+  const a = Date.now(); assert.ok((await mandaResumen(env, { ahora: a })).ok); assert.ok((await mandaResumen(env, { ahora: a + 864e5 })).omitido); await env.DB.prepare("INSERT INTO tickets (folio, canal, estado, motivo, comercio, creado, actualizado) VALUES ('T-0009','fisico','manual','captcha','B',1,1)").run(); assert.ok((await mandaResumen(env, { ahora: a + 864e5 })).ok);
 });

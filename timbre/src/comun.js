@@ -1,4 +1,5 @@
 // Shared pieces: database helpers, categories, dates, and the public view of a ticket.
+import { venceDe } from '../public/reglas.js';
 export const all = (env, sql, ...b) => env.DB.prepare(sql).bind(...b).all().then((r) => r.results);
 export const one = (env, sql, ...b) => env.DB.prepare(sql).bind(...b).first();
 export const run = (env, sql, ...b) => env.DB.prepare(sql).bind(...b).run();
@@ -61,13 +62,13 @@ export const fiscales = (aj) => Object.fromEntries(FISCALES.map((k) => [k, aj['f
 export async function anota(env, id, texto, quien = 'Timbre') {
   await run(env, 'INSERT INTO historial (ticket_id, en, quien, texto) VALUES (?,?,?,?)', id, Date.now(), quien, String(texto).slice(0, 600));
 }
-const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'sat_estado', 'fotos', 'releer', 'dudas', 'escrito', 'revisar', 'revisiones', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
+const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'sat_estado', 'fotos', 'releer', 'dudas', 'escrito', 'revisar', 'revisiones', 'plazo', 'vence', 'hora', 'avisos_u', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
 export async function cambia(env, id, campos) {
   const ks = Object.keys(campos).filter((k) => COLUMNAS.has(k)); if (!ks.length) return;
   await run(env, `UPDATE tickets SET ${ks.map((k) => k + '=?').join(', ')}, actualizado=? WHERE id=?`, ...ks.map((k) => campos[k] ?? null), Date.now(), id);
 }
 /** What money has to change hands. Business paid by a person: the company owes them. Personal paid by the company: they owe it. */
-export { montoReembolso, debe, reembolsoDe } from '../public/reglas.js';
+export { montoReembolso, debe, reembolsoDe, plazoDe, venceDe } from '../public/reglas.js';
 /** A personal purchase is only seen by whoever uploaded it and by administrators. */
 export const loVe = (yo, t) => !t.personal || yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 export const COMO = ['transferencia', 'cheque', 'efectivo'];
@@ -78,6 +79,8 @@ export const lista = (s) => { try { const l = JSON.parse(s || '[]'); return Arra
 const NOMBRES = { comercio: 'el nombre del comercio', fecha: 'la fecha', total: 'el total' };
 /** "No se lee bien el total y Folio. Toma una foto de cerca de esa parte." */
 export const pideCerca = (l) => { const n = l.map((x) => NOMBRES[x] || x); return `No se lee bien ${n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n.at(-1)}` : n[0]}. Toma una foto de cerca de esa parte.`; };
+/** A deadline of hours on a ticket, or back to the usual days. */
+export const conPlazo = (t, plazo) => { const vence = venceDe(t, plazo); return { plazo, vence, limite: vence ? hoy(vence) : plazo === 'no' ? limiteDe(t) : t.limite, avisos_u: 0 }; };
 export const datosDe = (t) => { try { return JSON.parse(t.datos || '{}') || {}; } catch { return {}; } };
 export const secreto = async (b) => (b && typeof b.get === 'function' ? b.get() : b) || '';
 

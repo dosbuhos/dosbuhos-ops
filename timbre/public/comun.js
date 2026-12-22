@@ -4,7 +4,9 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 export const pesos = (n, m = 'MXN') => (n == null ? 'Sin monto' : `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${m === 'MXN' ? '' : ' ' + m}`);
 export const dia = (f, largo = false) => (f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: largo ? 'long' : 'short', timeZone: 'UTC' }).replace('.', '') : 'Sin fecha');
 export const faltan = (f, hoy) => Math.round((Date.parse(f + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 86400000);
-export const plazo = (f, hoy) => { if (!f) return ''; const d = faltan(f, hoy); return d < 0 ? `El plazo pasó el ${dia(f)}` : d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`; };
+export const PLAZOS = [['no', 'Normal, varios días'], ['hoy', 'Solo el mismo día'], ['24', '24 horas'], ['48', '48 horas'], ['72', '72 horas']];
+/** `vence`: the exact moment, for vendors that give only hours. */
+export const plazo = (f, hoy, vence = 0) => { if (!f) return ''; if (vence) { const d = faltan(f, hoy), h = new Date(vence).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }), q = d === 0 ? 'hoy' : d === 1 ? 'mañana' : `el ${dia(f)}`; return vence < Date.now() ? `El plazo pasó ${q} a las ${h}` : `Vence ${q} a las ${h}`; } const d = faltan(f, hoy); return d < 0 ? `El plazo pasó el ${dia(f)}` : d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`; };
 /** A short message; each `accion` = [texto, fn] is a button on it (Deshacer, Otro ticket). */
 export function toast(msg, clase = '', ...acciones) { const accion = acciones.find(Boolean);
   const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; for (const a of acciones) if (a) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a[0]; b.onclick = () => { t.hidden = true; a[1](); }; t.append(b); }

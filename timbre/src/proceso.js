@@ -4,12 +4,14 @@ import { leeTicket, buscaPortal } from './leer.js';
 import { buscaEnContabilidad } from './contabilidad.js';
 import { pide, herramienta } from './claude.js';
 import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
-import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe, lista, pideCerca } from './comun.js';
+import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe, lista, pideCerca, plazoDe, conPlazo } from './comun.js';
 
 // Sellers often upload their sales days later, and portals go down: those are worth another look every day, until the deadline
 // (or a few tries without one). A human check, a sign-in or a missing piece would only stop the robot again.
 const OTRA_VEZ = { todavia: 30, error: 5 }, DIA = 86_400_000;
 export function cuandoOtra(t, motivo, ahora = Date.now()) {
+  // Urgent: every three hours while there is time.
+  if (t.vence && OTRA_VEZ[motivo] && t.url && t.a_mano !== 1) return ahora + 3 * 36e5 < t.vence ? ahora + 3 * 36e5 : 0;
   const n = t.revisiones || 0; if (!OTRA_VEZ[motivo] || !t.url || t.a_mano === 1 || n >= (t.limite ? OTRA_VEZ[motivo] : Math.min(10, OTRA_VEZ[motivo]))) return 0;
   const en = ahora + DIA; return t.limite && new Date(en).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }) > t.limite ? 0 : en;
 }
@@ -17,9 +19,9 @@ export async function aManual(env, id, motivo, texto) {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), en = cuandoOtra(t, motivo);
   if (en) {
     await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo]).slice(0, 300), revisar: en, revisiones: (t.revisiones || 0) + 1 });
-    await anota(env, id, `${texto || MOTIVOS[motivo]} Se intenta otra vez mañana.`); return;
+    await anota(env, id, `${texto || MOTIVOS[motivo]} Se intenta otra vez ${t.vence ? 'en 3 horas' : 'mañana'}.`); return;
   }
-  if (motivo === 'todavia') { motivo = 'datos'; texto = t.revisiones ? `Después de ${t.revisiones + 1} intentos en varios días el portal sigue sin tener el ticket. Revisa que los códigos estén bien.` : texto; }
+  if (motivo === 'todavia') { motivo = 'datos'; texto = t.revisiones ? `Después de ${t.revisiones + 1} intentos el portal sigue sin tener el ticket. Revisa que los códigos estén bien.` : texto; }
   await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300), revisar: 0 });
   await anota(env, id, `Necesita a una persona: ${texto || MOTIVOS[motivo] || motivo}`);
 }
@@ -41,7 +43,7 @@ export async function leer(env, id) {
     const d = await leeTicket(env, hojas, hoy()), escrito = new Set(lista(t.escrito));
     // Another photo came in while this one was being read: the run that came with it reads them all.
     if ((await one(env, 'SELECT fotos FROM tickets WHERE id=?', id))?.fotos !== t.fotos) return false;
-    const { es_ticket, dias, pais, dudas: vistas, ...campos } = d, dudas = vistas.filter((x) => !escrito.has(x) && !escrito.has('datos.' + x));
+    const { es_ticket, dias, horas, pais, dudas: vistas, ...campos } = d, dudas = vistas.filter((x) => !escrito.has(x) && !escrito.has('datos.' + x));
     // Abroad there is no factura to ask for, only money to pay back to whoever paid.
     if (pais !== 'MX' && t.canal === 'fisico' && es_ticket) { campos.canal = 'eeuu'; if (!t.pago && !t.personal) Object.assign(campos, { pago: 'persona', reembolso: 'pendiente', a_quien: t.a_quien || t.nombre }); t.canal = 'eeuu'; }
     // The category a person last gave this vendor wins over the guess.
@@ -50,6 +52,9 @@ export async function leer(env, id) {
     for (const k of Object.keys(campos)) if (k !== 'datos' && k !== 'canal' && (escrito.has(k) || (t[k] && k !== 'moneda' && (!t.releer || !campos[k] || k === 'a_mano' || (k === 'categoria' && t.cat_manual))))) delete campos[k];
     const antes = datosDe(t), suyos = Object.fromEntries(Object.entries(antes).filter(([k]) => escrito.has('datos.' + k)));
     Object.assign(campos, { releer: 0, dudas: JSON.stringify(dudas), datos: JSON.stringify(t.releer && Object.keys(d.datos).length ? { ...d.datos, ...suyos } : { ...d.datos, ...antes }) }); if (!t.limite || (t.releer && campos.fecha && campos.fecha !== t.fecha)) campos.limite = limiteDe({ ...t, ...campos }, dias);
+    // Only hours to ask: a person said so here, the ticket says it, or a person said it about this vendor before.
+    const plazo = t.plazo || (horas ? plazoDe(horas >= 1000 ? 'hoy' : horas) : dias ? '' : (await one(env, "SELECT plazo FROM tickets WHERE plazo<>'' AND id<>? AND ((rfc_emisor<>'' AND rfc_emisor=?) OR lower(comercio)=lower(?)) ORDER BY id DESC LIMIT 1", id, d.rfc_emisor, d.comercio))?.plazo || '');
+    if (plazo && plazo !== 'no') { const { plazo: p, vence, limite } = conPlazo({ ...t, ...campos }, plazo); Object.assign(campos, { plazo: p, vence, limite }); }
     // Somebody's own card: once one ticket says so, the next ones with that card already know who has to be paid back.
     if (campos.tarjeta && !t.pago && !t.personal && t.canal === 'fisico') { const a = await one(env, "SELECT pago, a_quien FROM tickets WHERE tarjeta=? AND pago<>'' AND personal=0 AND id<>? ORDER BY actualizado DESC LIMIT 1", campos.tarjeta, id); if (a?.pago === 'persona') { await cambia(env, id, { pago: 'persona', reembolso: 'pendiente', a_quien: a.a_quien || t.nombre }); await anota(env, id, `Tarjeta ${campos.tarjeta}: es de ${a.a_quien || t.nombre}. Se le reembolsa.`); } }
     await cambia(env, id, campos);

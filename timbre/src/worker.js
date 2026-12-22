@@ -2,14 +2,14 @@
 // answers /api/* (signed by the Hub) and /b/* (the signed roll-up link). The job for each ticket is src/flujo.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe, lista } from './comun.js';
+import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe, lista, plazoDe, conPlazo } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
 import { numero, reparto, MARCAS } from '../public/reglas.js';
 import { revisaContabilidad } from './contabilidad.js';
 import { revisaSAT } from './sat.js';
 import { cruza, pideCargos } from './tarjetas.js';
-import { mandaResumen, paginaResumen, constancia, recibeArchivo, paga } from './resumen.js';
+import { mandaResumen, avisaUrgentes, paginaResumen, constancia, recibeArchivo, paga } from './resumen.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (m, s = 400) => json({ error: m }, s);
@@ -28,7 +28,7 @@ export async function arranca(env, id) {
   const t = await one(env, 'SELECT corrida FROM tickets WHERE id=?', id);
   await env.FLUJO.create({ id: `t${id}-${t.corrida}-${Date.now().toString(36)}`, params: { id, corrida: t.corrida } });
 }
-const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref, dudas: lista(t.dudas), revisar: t.estado === 'manual' && !t.personal && ['todavia', 'error'].includes(t.motivo) ? t.revisar : 0 });
+const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref, dudas: lista(t.dudas), plazo: t.plazo, vence: t.vence, revisar: t.estado === 'manual' && !t.personal && ['todavia', 'error'].includes(t.motivo) ? t.revisar : 0 });
 
 const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 async function borra(env, t) { for (const k of fotosDe(t).slice(1)) await env.ARCHIVO.delete(k); for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
@@ -70,8 +70,9 @@ async function api(request, env, yo, url) {
     const b = await request.arrayBuffer(); if (b.byteLength < 800 || b.byteLength > 8e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
     const qr = txt(url.searchParams.get('qr'), 1500), ahora = Date.now(), key = `fotos/${ahora}-${crypto.randomUUID().slice(0, 8)}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[tipo]}`;
     await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } });
-    const us = url.searchParams.get('canal') === 'eeuu', mano = !us && url.searchParams.get('mano') === '1';
+    const us = url.searchParams.get('canal') === 'eeuu', mano = !us && url.searchParams.get('mano') === '1', plazo = us ? '' : plazoDe(url.searchParams.get('plazo'));
     const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien, pago, origen_ref, a_mano) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '', us ? 'persona' : '', nombre, mano ? 1 : 0);
+    if (plazo) await cambia(env, x.id, conPlazo(x, plazo));
     await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : mano ? 'Ticket recibido. Se pide a mano.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); if (url.searchParams.get('parte') !== '1') await arranca(env, x.id); return json(corto(x), 201);   // parte=1: more photos of this ticket are on their way
   }
   // An online purchase typed by hand (the flights arrive on their own).
@@ -123,12 +124,14 @@ async function api(request, env, yo, url) {
       if ('a_quien' in b) c.a_quien = txt(b.a_quien, 80);
       if (('personal' in b || 'parte' in b) && !suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede hacerlo personal.', 403);
       if ('url' in b) { c.url = b.url ? urlSegura(b.url) : ''; if (b.url && !c.url) return mal('Esa página no se puede abrir.'); if (c.url !== t.url) c.qr = ''; }
+      if ('plazo' in b) { const p = plazoDe(b.plazo); if (!p) return mal('El plazo va de 1 a 168 horas.'); Object.assign(c, conPlazo({ ...t, ...c }, p)); if (c.vence > Date.now() && t.revisar) c.revisar = Math.min(t.revisar, Date.now() + 3 * 36e5); await anota(env, t.id, p === 'no' ? 'Plazo normal para facturar.' : `Plazo corto: ${p === 'hoy' ? 'el mismo día' : `${p} horas`}.`, yo.nombre); }
+      else if ('fecha' in c && t.vence) Object.assign(c, conPlazo({ ...t, ...c }, t.plazo), { avisos_u: t.avisos_u });
       if (b.datos && typeof b.datos === 'object') c.datos = JSON.stringify(Object.fromEntries(Object.entries(b.datos).slice(0, 25).filter(([k, v]) => txt(k, 60) && txt(v)).map(([k, v]) => [txt(k, 60), txt(v)])));
       // Typed by a person: no later reading changes it. If that was what could not be read, Timbre goes on by itself.
       const viejos = datosDe(t), nuevos = c.datos ? datosDe(c) : {}, tecleado = [...['comercio', 'fecha', 'total', 'telefono', 'whatsapp', 'correo_vendedor', 'url'].filter((x) => x in c && c[x] !== t[x]), ...Object.keys(nuevos).filter((x) => nuevos[x] !== viejos[x]).map((x) => 'datos.' + x)];
       if (tecleado.length) { c.escrito = JSON.stringify([...new Set([...lista(t.escrito), ...tecleado])]); c.dudas = JSON.stringify(lista(t.dudas).filter((x) => !tecleado.includes(x) && !tecleado.includes('datos.' + x))); }
       const listo = ['foto', 'todavia'].includes(t.motivo) && t.estado === 'manual' && tecleado.length && !lista(c.dudas).length && (c.comercio ?? t.comercio); if (listo) Object.assign(c, { estado: 'tramite', motivo: '', motivo_texto: '' });
-      await cambia(env, t.id, c); if (listo) { await anota(env, t.id, 'Escribió lo que no se leía.', yo.nombre); await arranca(env, t.id); } if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } return json({ ok: true });
+      await cambia(env, t.id, c); if (listo) { await anota(env, t.id, 'Escribió lo que no se leía.', yo.nombre); await arranca(env, t.id); } if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } if (c.vence) await avisaUrgentes(env).catch((e) => console.log('timbre urgente', String(e).slice(0, 200))); return json({ ok: true });
     }
     if (!a && m === 'DELETE') { if (!suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede borrarlo.', 403); await borra(env, t); return json({ ok: true }); }
     if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '', dudas: '[]', ...(t.a_mano === 1 ? { a_mano: -1 } : {}) }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
@@ -225,6 +228,9 @@ export default {
     await revisaSAT(env).then((r) => r.vistas && console.log('timbre sat', JSON.stringify(r))).catch((e) => console.log('timbre sat', String(e).slice(0, 300)));
     // The portal did not have it yet, or was down: once a day, while nobody has taken it over.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='manual' AND revisar>0 AND revisar<? AND motivo IN ('todavia','error') AND personal=0 ORDER BY revisar LIMIT 3", Date.now())) { await cambia(env, t.id, { estado: 'tramite', revisar: 0 }); await arranca(env, t.id); }
+    // Marked urgent while the robot was in one of its long waits: start again now.
+    for (const t of await all(env, "SELECT id FROM tickets WHERE estado='tramite' AND vence>? AND actualizado<? LIMIT 3", Date.now(), Date.now() - 720_000)) await arranca(env, t.id);
+    await avisaUrgentes(env).then((n) => n && console.log('timbre urgentes', n)).catch((e) => console.log('timbre urgente', String(e).slice(0, 200)));
     // A run that died without a word (no movement in two days) goes to a person instead of waiting forever.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado IN ('leyendo','tramite','enviada') AND actualizado<?", Date.now() - 2 * 86_400_000)) { await cambia(env, t.id, { estado: 'manual', motivo: 'error', motivo_texto: 'Se quedó sin respuesta del portal.' }); await anota(env, t.id, 'Se quedó sin respuesta; pasa a una persona.'); }
   },
