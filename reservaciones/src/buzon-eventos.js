@@ -52,11 +52,11 @@ async function abiertas(env, persona, ahora) {
   for (const c of leads) {
     const que = [c.pregunta ? `${c.pregunta.replace(/[.\s]+$/, '')}.` : '', c.valor ? `Vale unos ${pesos(c.valor)}.` : ''].filter(Boolean).join(' ');
     if (sinContestar(c)) { if (ahora - Math.max(c.creada, c.ruta_en || 0) >= SIN_RESPUESTA_MS) out.push({ prospecto: 1, clave: `sin:${c.id}`, tipo: 'sin', ref: c.id, titulo: `¿Ya le contestaste a ${c.nombre || 'este prospecto'}?`, texto: `${que} Llegó el ${diaTxt(fechaLocal(c.creada))} y sigue sin primera respuesta.`.trim() }); }
-    else if (frio(c, ahora) && !((luego.get(`frio:${c.id}`) || '') > hoy)) out.push({ prospecto: 1, clave: `frio:${c.id}:${c.mov}`, tipo: 'frio', ref: c.id, titulo: `¿Cómo va ${nombreDe(c)}?`, texto: `${que} Nada se ha movido desde el ${diaTxt(fechaLocal(c.mov))}.`.trim() });
-    else if (c.canal === 'manual' && !c.contacto) out.push({ prospecto: 1, clave: `contacto:${c.id}`, tipo: 'contacto', ref: c.id, titulo: `¿Tienes un teléfono o correo de ${nombreDe(c)}?`, texto: 'Su ficha no lo tiene, y sin eso nadie puede darle seguimiento.' });
+    else if (frio(c, ahora) && !((luego.get(`frio:${c.id}`) || '') > hoy)) out.push({ prospecto: 1, clave: `frio:${c.id}:${c.mov}`, tipo: 'frio', ref: c.id, titulo: `¿Cómo va ${c.nombre || 'este prospecto'}?`, texto: `${que} Nada se ha movido desde el ${diaTxt(fechaLocal(c.mov))}.`.trim() });
+    else if (c.canal === 'manual' && !c.contacto) out.push({ prospecto: 1, clave: `contacto:${c.id}`, tipo: 'contacto', ref: c.id, titulo: `¿Tienes un teléfono o correo de ${c.nombre || 'este prospecto'}?`, texto: 'Su ficha no lo tiene, y sin eso nadie puede darle seguimiento.' });
   }
   for (const c of await todos(env, "SELECT id, nombre, pregunta FROM conversaciones WHERE asignado = ? AND area = 'eventos' AND unida_a = '' AND estado = 'ganada' AND (valor IS NULL OR valor = 0 OR valor_fijo = 0) AND estado_en >= ?", persona, Date.parse(`${DESDE}-01T00:00:00-06:00`)))
-    out.push({ clave: `monto:${c.id}`, tipo: 'monto', ref: c.id, titulo: `¿En cuánto se cerró ${nombreDe(c)}?`, texto: 'Está marcada Ganada, pero sin el monto real no cuenta en las ventas del mes.' });
+    out.push({ clave: `monto:${c.id}`, tipo: 'monto', ref: c.id, titulo: `¿En cuánto se cerró ${c.nombre || 'este prospecto'}?`, texto: 'Está marcada Ganada, pero sin el monto real no cuenta en las ventas del mes.' });
   // the score's own doubts, in the months that can still change
   const ant = sumarDias(`${hoy.slice(0, 7)}-01`, -1).slice(0, 7);
   for (const m of [ant, hoy.slice(0, 7)]) {
