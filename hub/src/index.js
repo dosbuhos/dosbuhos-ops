@@ -16,7 +16,7 @@ import { bibliotecaRoute } from './biblioteca.js';
 const OPEN = /^\/(kit\/|fonts\/[\w-]+\.woff2$|logo-[\w-]+\.(?:png|svg)$|icon-[\w-]+\.png$|manifest\.webmanifest$|favicon\.ico$|robots\.txt$)/;
 // <name>.dosbuhos.com → the app's slug under the Hub.
 // A full URL is an app outside the Hub (Horizonte has its own Google sign-in, tied to its workers.dev address).
-const SHORT_HOSTS = { 'spark.dosbuhos.com': 'spark', 'growth.dosbuhos.com': 'growth', 'crianza.dosbuhos.com': 'https://cellar.dos-buhos.workers.dev', 'manifest.dosbuhos.com': 'reservaciones', 'pulso.dosbuhos.com': 'reservaciones', 'rumbo.dosbuhos.com': 'rumbo', 'cava.dosbuhos.com': 'cava', 'requisa.dosbuhos.com': 'requisa' };
+const SHORT_HOSTS = { 'spark.dosbuhos.com': 'spark', 'growth.dosbuhos.com': 'growth', 'crianza.dosbuhos.com': 'https://cellar.dos-buhos.workers.dev', 'manifest.dosbuhos.com': 'reservaciones', 'pulso.dosbuhos.com': 'reservaciones', 'rumbo.dosbuhos.com': 'rumbo', 'cava.dosbuhos.com': 'cava', 'requisa.dosbuhos.com': 'requisa', 'timbre.dosbuhos.com': 'timbre' };
 const RESERVED = new Set(['api', 'auth', 'admin', 'kit', 'theme', 'ads', 'club', 'c', 'biblioteca']);
 
 export default {

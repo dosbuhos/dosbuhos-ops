@@ -26,6 +26,8 @@
     { "pattern": "cava.dosbuhos.com", "custom_domain": true },
     // Requisa (compras): sends people to apps.dosbuhos.com/requisa/, behind the Hub's Google sign-in.
     { "pattern": "requisa.dosbuhos.com", "custom_domain": true },
+    // Timbre (facturas): sends people to apps.dosbuhos.com/timbre/, behind the Hub's Google sign-in.
+    { "pattern": "timbre.dosbuhos.com", "custom_domain": true },
     // Ulula (Club de beneficios): /c/… member pages and the staff club at apps.dosbuhos.com (src/index.js).
     { "pattern": "ulula.dosbuhos.com", "custom_domain": true }
   ],
