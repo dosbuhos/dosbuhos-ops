@@ -2,7 +2,7 @@
 // The page is the Claude artifact, plus app/web-shim.js which points its window.claude API at the routes below.
 import { handleAuth, loginPage, sessionEmail, isViewer, isAdmin, isCrew, initialsFor } from './google.js';
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { sheetsTool, readValues, saEmail, appendRows } from './sheets.js';
+import { sheetsTool, readValues, saEmail, appendRows, updateRow } from './sheets.js';
 import { gmailList, gmailThread, gmailAdjuntos, gmailPide, gmailSend } from './gmail.js';
 import { chat, chatHistory, houseNotes } from './chat.js';
 import { xlRoute, sync } from './xl.js';
@@ -281,9 +281,11 @@ export class SheetsRead extends WorkerEntrypoint {
   async values(sheetId, ranges, render) { return readValues(this.env, sheetId, ranges, render); }
 }
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "SheetsAppend" }). Appends rows to a rep's activity tab of
-// the sheets in SHEETS_WRITE_IDS (Spark's contacts logged in the app). Nothing else is writable this way.
+// the sheets in SHEETS_WRITE_IDS (Spark's contacts logged in the app), and rewrites one such row when a rep corrects a contact.
+// Nothing else is writable this way.
 export class SheetsAppend extends WorkerEntrypoint {
   async append(sheetId, tab, rows) { return appendRows(this.env, sheetId, tab, rows); }
+  async update(sheetId, tab, fila, values, antes) { return updateRow(this.env, sheetId, tab, fila, values, antes); }
 }
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "GmailRead" }). Read-only, dosbuhos.com mailboxes only.
 export class GmailRead extends WorkerEntrypoint {

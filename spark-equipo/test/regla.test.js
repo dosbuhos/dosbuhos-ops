@@ -43,7 +43,7 @@ function fakeDB() {
   const run = (s) => {
     if (s.sql.startsWith('INSERT OR IGNORE INTO vistos')) { if (!vistos.has(s.args[0])) vistos.set(s.args[0], s.args[1]); }
     else if (s.sql.startsWith('DELETE FROM activity_nuevo')) nuevo = [];
-    else if (s.sql.startsWith('INSERT INTO activity_nuevo')) nuevo.push({ persona: s.args[0], fecha: s.args[1], cuenta: s.args[3], registrado: s.args.at(-1) });
+    else if (s.sql.startsWith('INSERT INTO activity_nuevo')) nuevo.push({ persona: s.args[0], fecha: s.args[1], cuenta: s.args[3], registrado: s.args.at(-2), fila: s.args.at(-1) });
     else if (s.sql.startsWith('DELETE FROM activity')) activity = [];
     else if (s.sql.startsWith('INSERT INTO activity') && s.sql.includes('FROM activity_nuevo')) activity = [...activity, ...nuevo];
   };
@@ -59,6 +59,7 @@ test('the first sync leaves the rows already in the sheet without a logged-on da
   const env = { DB, TZ: 'America/Mexico_City', CRM_SHEET_ID: 'x', SHEETS: { values: async (_id, ranges) => (ranges.length === 3 ? [jl, hoja(), hoja()] : [[]]) } };
   assert.equal((await syncSheet(env)).rows, 2);
   assert.deepEqual(DB.activity.map((r) => r.registrado), ['', ''], 'the backlog carries no date');
+  assert.deepEqual(DB.activity.map((r) => r.fila), [2, 3], 'each contact knows its row of the sheet (header is row 1)');
   jl = hoja(['2026-10-27', 'SMA', 'Florios'], ['2026-10-28', 'SMA', 'Malanquín'], ['2026-11-23', 'SMA', 'Numu']);
   assert.equal((await syncSheet(env)).rows, 3);
   const r = Object.fromEntries(DB.activity.map((x) => [x.cuenta, x.registrado]));

@@ -70,8 +70,15 @@ const chip = (p, t) => p.locator('.marco button').filter({ hasText: new RegExp(`
   debe(await hash(p) === `${S}/+registrar` && await hay(p, hoja, 'Te tocan hoy') && await p.locator(`${hoja} [data-ir*="contacto"]`).count() === 3, 'phone: the plus offers the accounts due today');
   await p.locator(`${hoja} [data-ir*="Vinoteca"]`).click(); await w(p); debe(await hash(p) === `${S}/Vinoteca Salto/+contacto` && (await txt(p, `${hoja} h1`)) === 'Vinoteca Salto', 'phone: from the plus, the contact form of the account picked');
   await p.locator('[data-campo="quedo"] button:text-is("No contestó")').click(); await w(p); await p.locator('[data-campo="proximo"] button:text-is("Mañana")').click(); await w(p); await p.locator(`${hoja} button:has-text("Guardar")`).click(); await w(p);
-  debe(await hash(p) === `${S}/Vinoteca Salto` && await hay(p, hoja, 'Contacto guardado') && await hay(p, hoja, 'No contestó'), 'phone: saved from the plus, the account\'s card shows it');
-  await p.goBack(); await w(p); debe(await hash(p) === S, 'phone: back from that card is the list, not the menu');
+  // Carlos, 22 Dec: saved from the plus, the person is back where the plus was opened, to go on with the next one, and a note
+  // at the bottom says what was saved and offers to correct it
+  debe(await hash(p) === S && await hay(p, '#aviso', 'Contacto guardado · Vinoteca Salto') && await p.locator('#aviso button:text-is("Corregir")').count() === 1, 'phone: saved from the plus, back on the list with a note that offers to correct it');
+  await p.locator('#aviso button:text-is("Corregir")').click(); await w(p);
+  debe(await hash(p) === `${S}/+corregir` && (await p.locator('[role="dialog"] textarea').inputValue()).startsWith('No contestó'), 'phone: Corregir opens the contact just saved, with what was written');
+  await p.locator('[role="dialog"] textarea').fill('No contestó; dejé mensaje con el gerente'); await p.locator('[role="dialog"] button:has-text("Guardar corrección")').click(); await w(p); await w(p);
+  debe(await hash(p) === S && await hay(p, '#aviso', 'Corrección guardada.'), 'phone: the correction is saved and the list is back');
+  await p.evaluate((h) => { location.hash = h; }, `${S}/Vinoteca Salto`); await w(p); await w(p);
+  debe(await hay(p, hoja, 'dejé mensaje con el gerente'), 'phone: the account\'s card carries the corrected note');
   await p.close(); }
 
 { const p = await abre(dir, '#/inicio', 390), hoja = '[role="dialog"]';

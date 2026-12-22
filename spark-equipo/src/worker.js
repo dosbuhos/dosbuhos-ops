@@ -1,5 +1,6 @@
 // Spark Equipo — the sales team's numbers on their phone: weekly pace, follow-ups, sales, zones and effectiveness.
 // Served behind the Hub at /spark/. Reads a daily copy of the CRM sheet and of Zoho; all figures come from src/calc.js.
+import { soloCRM } from './directorio.js';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { puerta } from './previa.js';
@@ -7,7 +8,7 @@ import { leadsAbiertos, anotarEnPulso, duenoDe, nuevoLead } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
 import { syncZoho, syncLineas, syncContactos } from './zoho.js';
-import { syncSheet, sheetEmail, subeApp } from './sheets.js';
+import { syncSheet, sheetEmail, subeApp, TAB_DE, COLUMNAS } from './sheets.js';
 import zonasCfg from './data/zonas.json';
 import prospectos from './data/prospectos.json';
 import aliasSeed from './data/alias.json';
@@ -161,6 +162,33 @@ export default {
       if (b.pausa === 'si' || b.pausa === 'no') await ponPausa(env, txt(b.cuenta, 120), b.pausa === 'si', HOY, yo.nombre || yo.email);
       ctx.waitUntil(subeApp(env).catch(() => {}));   // also into the rep's tab of the CRM sheet (retried at each sync if it fails)
       return json({ ok: true });
+    }
+    // A contact corrected after it was logged (Carlos, 22 Dec: once saved there was no way back to fix it). The row is found by
+    // who, day, account and the start of its note (ids change at each sheet sync); it is rewritten here and, when it is already in
+    // the rep's CRM tab, on its row there too, so the next sync does not bring the old text back. Only the person's own contacts
+    // of the last 30 days (Dirección: anyone's).
+    if (p === '/api/actividad/corregir' && request.method === 'POST') {
+      const b = await cuerpo(), persona = quienEs(b), a = b.antes || {}, c = b.cambios || {};
+      if (!persona || (!yo.admin && b.persona && b.persona !== yo.persona)) return json({ error: 'Solo puedes corregir tus propios contactos' }, 403);
+      if (!/^\d{4}-\d\d-\d\d$/.test(a.fecha || '') || !txt(a.cuenta)) return json({ error: 'Falta qué contacto corregir' }, 400);
+      if (a.fecha < sumaDias(HOY, -30)) return json({ error: 'Solo se corrigen contactos de los últimos 30 días' }, 400);
+      const r = await env.DB.prepare('SELECT rowid AS rid, * FROM activity WHERE persona = ? AND fecha = ? AND cuenta = ? AND substr(resultado, 1, 60) = substr(?, 1, 60) ORDER BY rowid DESC LIMIT 1')
+        .bind(persona, a.fecha, txt(a.cuenta, 120), txt(a.resultado, 2000)).first();
+      if (!r) return json({ error: 'Ese contacto ya no está igual; abre la cuenta otra vez' }, 404);
+      const n = { ...r };
+      if (c.fecha !== undefined) { if (!/^\d{4}-\d\d-\d\d$/.test(c.fecha) || c.fecha > HOY) return json({ error: 'La fecha no puede ser después de hoy' }, 400); n.fecha = c.fecha; }
+      if (c.proximo !== undefined) { if (c.proximo && (!/^\d{4}-\d\d-\d\d$/.test(c.proximo) || c.proximo < n.fecha)) return json({ error: 'El próximo contacto va después del contacto' }, 400); n.proximo = c.proximo || ''; }
+      if (c.resultado !== undefined) { if (!txt(c.resultado, 2000)) return json({ error: 'Falta qué pasó' }, 400); n.resultado = txt(c.resultado, 2000); }
+      for (const k of ['siguiente_paso', 'actividad', 'medio']) if (c[k] !== undefined) n[k] = txt(c[k], k === 'siguiente_paso' ? 500 : 40);
+      const enHoja = r.origen === 'hoja' || r.en_hoja;
+      if (enHoja) {
+        if (!r.fila || !env.SHEETS_W || !env.SHEETS_W.update) return json({ error: 'Este contacto ya está en tu hoja del CRM; corrígelo ahí por hoy' }, 409);
+        try { await env.SHEETS_W.update(env.CRM_SHEET_ID, TAB_DE[persona], r.fila, COLUMNAS.map((k) => n[k] ?? ''), { cuenta: r.cuenta }); }
+        catch (e) { return json({ error: 'No se pudo corregir en la hoja del CRM: ' + String(e.message || e) }, 502); }
+      }
+      await env.DB.prepare('UPDATE activity SET fecha = ?, resultado = ?, siguiente_paso = ?, proximo = ?, actividad = ?, medio = ? WHERE rowid = ?')
+        .bind(n.fecha, n.resultado, n.siguiente_paso, n.proximo, n.actividad, n.medio, r.rid).run();
+      return json({ ok: true, en_hoja: !!enHoja });
     }
     // Time a contact really took (corrects the estimate).
     if (p === '/api/tiempo' && request.method === 'POST') {
@@ -709,6 +737,8 @@ async function datos(env, yo) {
     const yaEsta = new Set(m.directorio.map((d) => d.clave)), zn = new Map(zonasCfg.zonas.map((z) => [z.zona, z.nombre]));
     for (const c of cuentas.filter((x) => x.origen === 'app' && !yaEsta.has(x.clave))) m.directorio.push({ clave: c.clave, nombre: c.nombre, pais: 'México', zona: c.zona, zona_nombre: zn.get(c.zona) || 'Sin zona', vendedor: c.vendedor || '',
       tipo: c.tipo, contacto: c.contacto, puesto: c.puesto, email: c.email, telefono: c.telefono, ciudad: c.ciudad, estado: c.estado, notas: c.notas, vendido: 0, prospecto: true, ultimo_contacto: '' });
+    // Accounts that live only in the CRM, with the contact details the rep already wrote there (src/directorio.js).
+    m.directorio.push(...soloCRM(m.contactos, m.directorio, edit, zn));
     for (const u of usa.cuentas) { const clave = norm(u.nombre), e = edit.get(clave) || {}; m.directorio.push({ clave, nombre: u.nombre, pais: 'Estados Unidos', zona: 'usa', zona_nombre: 'Estados Unidos · ' + u.estado, vendedor: 'Eric (La Competencia)', tipo: e.tipo || u.tipo,
       contacto: e.contacto || '', puesto: e.puesto || '', email: e.email || '', telefono: e.telefono || '', ciudad: e.ciudad || u.ciudad, estado: e.estado || u.estado, notas: e.notas || `${u.cajas} cajas en 2026 · ${u.vinos.join(', ')} · rep. ${u.rep}`, direccion: u.direccion, cajas: u.cajas, ultimo_mes: u.ultimo_mes }); }
     // Strategy and promotions: admins see everything, the team only what was marked visible.

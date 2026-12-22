@@ -62,6 +62,16 @@ function ensaya(ruta, b) {
     const s = M.seguimiento.find((x) => x.persona === b.persona && x.cuenta === b.cuenta), cerrada = /^cerrado/i.test(b.siguiente_paso || '');      // the worker works the follow-up out again from the contacts
     if (s) Object.assign(s, { ultimo_contacto: b.fecha || M.hoy, dias_sin_contacto: 0, proximo: b.proximo || null, dias_vencido: 0, estado: cerrada ? 'cerrada' : b.proximo ? 'al día' : 'sin fecha', ultima_nota: b.resultado, sugerencia: b.siguiente_paso || '' });
     return ''; }
+  // the worker's /api/actividad/corregir: the contact found by who, day, account and the start of its note, rewritten
+  if (ruta === 'actividad/corregir') { const a = b.antes || {}, c = b.cambios || {}, p = b.persona || yo.persona;
+    const x = M.contactos.find((r) => r.persona === p && r.fecha === a.fecha && r.cuenta === a.cuenta && String(r.resultado || '').slice(0, 60) === String(a.resultado || '').slice(0, 60));
+    if (!x) return 'Ese contacto ya no está igual; abre la cuenta otra vez';
+    if (c.fecha !== undefined && (!/^\d{4}-\d\d-\d\d$/.test(c.fecha) || c.fecha > M.hoy)) return 'La fecha no puede ser después de hoy';
+    if (c.proximo && c.proximo < (c.fecha || x.fecha)) return 'El próximo contacto va después del contacto';
+    if (c.resultado !== undefined && !String(c.resultado).trim()) return 'Falta qué pasó';
+    for (const k of ['fecha', 'resultado', 'siguiente_paso', 'proximo', 'actividad', 'medio']) if (c[k] !== undefined) x[k] = c[k];
+    const s = M.seguimiento.find((r) => r.persona === p && r.cuenta === a.cuenta); if (s && c.proximo !== undefined) Object.assign(s, { proximo: c.proximo || null, estado: c.proximo ? 'al día' : 'sin fecha' });
+    return ''; }
   if (ruta === 'cobros') { if (!String(b.cliente || '').trim() || !String(b.nota || '').trim()) return 'Faltan el cliente y la nota';
     M.cobranza.gestiones.unshift({ id: sig(M.cobranza.gestiones), cliente: b.cliente, factura: b.factura || '', nota: b.nota, promesa: /^\d{4}-\d\d-\d\d$/.test(b.promesa || '') ? b.promesa : '', monto: Number(b.monto) > 0 ? Number(b.monto) : null, por: M.yo.nombre, creado: M.hoy }); return ''; }
   const clave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();

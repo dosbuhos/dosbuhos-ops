@@ -13,6 +13,7 @@ import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio as primer
 import { datos, esc, quien, guarda } from './vivo.js';
 import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
 import { FORMAS } from './formas.js';
+import { ultimo } from './ultimo.js';
 import { buzon } from './v-buzon.js';
 import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
@@ -138,6 +139,7 @@ async function pinta() {
     if (viva !== antes) { est = { pintar: () => pintaViva(viva), para: lleva }; lleva = null; }      // pintar: a live screen may ask to be painted again when something arrives later; para: what the place before handed over
     const abre = est.arg !== arg, forma = formaDe(location.hash), conForma = forma !== (est.enForma || ''); est.arg = arg || ''; est.enForma = forma;
     if (est.guardado && est.guardado !== location.hash) est.guardado = false;
+    if (document.getElementById('aviso')) { if (!avisoEn) avisoEn = location.hash; else if (avisoEn !== location.hash) quitaAviso(); }
     await pintaViva(viva, viva !== antes || (abre && esTel() && !!arg) || (conForma && esTel()));
     if (abre && !arg && esTel() && est.y) scrollTo(0, est.y);      // back from a task's sheet: the list where it was
     doc.dataset.listo = location.hash; return;
@@ -190,7 +192,7 @@ async function toca(e) {
   }
   if (notas) return;      // a tap in the notes (the field) is theirs
   const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]'), enMenu = !!(viva && est.forma && est.forma.def.menu);
-  if (lleva) { e.preventDefault(); return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
+  if (lleva) { e.preventDefault(); if (enMenu) origen = est.bajo || '#/inicio'; return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
   // an open form takes the taps on it: a choice, its calendar, save, close. A tap outside the Registrar menu closes it.
   if (enMenu && !esTel() && !e.target.closest('[role="dialog"]')) return cierraForma();
   if (viva && est.forma && est.forma.def.encima && e.target.classList && e.target.classList.contains('encima')) return cierraForma();      // a tap on the veil around a form over the page
@@ -233,6 +235,11 @@ async function guardaYa(segundo = false) {
     if (fo.def.despues) fo.def.despues(fo.resp || {}, fo.v, D, fo.ctx, w);
     const a = fo.def.luego && fo.def.luego(fo.v, D, fo.ctx);      // where what was saved lives, when it is not the place under the form
     est.guardado = a || location.hash.split('/+')[0]; est.guardadoDe = fo.id;      // guardado: where it was saved, so the place says so there and nowhere else; guardadoDe: by which form
+    // a contact: a note at the bottom says so and offers to correct it. Registered from the Registrar menu, the person goes
+    // back to where they opened the menu (Inicio, their list) to go on with the next one (Carlos, 22 Dec).
+    if (fo.id === 'contacto' || fo.id === 'corregir') { const u = ultimo();
+      avisa(fo.id === 'corregir' ? 'Corrección guardada.' : `Contacto guardado${u ? ` · ${u.cuenta}` : ''}.`, fo.id === 'contacto' ? [['Corregir', corrige]] : []); }
+    if (origen && fo.id === 'contacto') { const o = origen; origen = null; directo = false; est.guardado = false; return location.replace(o); }
     if (a) { directo = false; return location.replace(a); }
     return cierraForma(true);
   }
@@ -249,7 +256,27 @@ addEventListener('online', () => { if (viva && est.forma && est.forma.errores._ 
 // address (directo), and a form reached from somewhere else (the Registrar menu) was saved: what was saved is shown where it lives.
 let directo = !!formaDe(location.hash);
 function abreF(id) { directo = false; est.y = scrollY; est.bajo = location.hash.split('/+')[0]; location.hash = `${est.bajo}/+${id}`; }
-function cierraForma(guardado) { const sin = location.hash.split('/+')[0]; if (directo || (guardado && est.bajo !== sin)) { directo = false; location.replace(sin); } else history.back(); }
+// The Registrar menu's starting place, while a form reached from it is open: saved, the person goes back there.
+let origen = null;
+// The note at the bottom of the screen after a save (Contacto guardado · Corregir). Stays 12 seconds or until tapped.
+let reloj = null, avisoEn = '';
+// any move to another place or form takes the note away: it never sits over a form's buttons
+const quitaAviso = () => { const n = document.getElementById('aviso'); if (n) n.remove(); clearTimeout(reloj); };
+function avisa(texto, acciones = []) {
+  avisoEn = '';      // set once the place it was shown on is drawn (see pinta)
+  let n = document.getElementById('aviso');
+  if (!n) { n = document.createElement('div'); n.id = 'aviso'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+  n.style.cssText = 'position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 70; width: min(440px, calc(100% - 24px)); background: #261f1a; color: #f1ecdf; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; font: 600 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;';
+  n.innerHTML = `<span style="flex: 1; min-width: 0;">${esc(texto)}</span>` + acciones.map(([t], i) => `<button type="button" data-aviso="${i}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: #f1ecdf; color: #261f1a; font: inherit; font-weight: 700;">${esc(t)}</button>`).join('')
+    + '<button type="button" data-aviso="x" aria-label="Cerrar aviso" style="min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #c9c4b7; font-size: 20px;">×</button>';
+  n.onclick = (e) => { const b = e.target.closest('[data-aviso]'); if (!b) return; n.remove(); clearTimeout(reloj); if (b.dataset.aviso !== 'x') acciones[+b.dataset.aviso][1](); };
+  clearTimeout(reloj); reloj = setTimeout(() => n.remove(), 10000);
+}
+// "Corregir": the correction form over the place in view when it has one there; otherwise on the account's card.
+function corrige() { const u = ultimo(); if (!u) return; const [base] = lugarDe(location.hash);
+  if (viva && [].concat(FORMAS.corregir.lugar).includes(base)) return abreF('corregir');
+  va(`#/cuentas/seguimiento/${encodeURIComponent(u.cuenta)}/+corregir`); }
+function cierraForma(guardado) { if (!guardado) origen = null; const sin = location.hash.split('/+')[0]; if (directo || (guardado && est.bajo !== sin)) { directo = false; location.replace(sin); } else history.back(); }
 // To a place of the app: its live screen, or the canvas sample while it has none.
 function va(ruta, para, enSuLugar) {
   const [base] = lugarDe(ruta); if (!base) return;

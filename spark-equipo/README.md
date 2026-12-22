@@ -361,3 +361,9 @@ Una página por pestaña, con fotos reales en vez de íconos (kit `diseno/kit/fk
 - **Premios** (`#/recursos/premios[/v<i>]`): lo más reciente arriba y cada vino con sus medallas.
 - **Dónde nos venden** (`#/recursos/donde`): filtro "Mostrar" (distribuidores, restaurantes y hoteles, tiendas), ciudad por ciudad; mandar o copiar la lista.
 - `GET /api/fotos`: la galería de hola.dosbuhos.com/press/library/gallery.json (la tarjeta no la sirve con CORS), una hora en caché.
+
+## Corregir un contacto y volver a donde estabas (22 dic)
+- Guardar un contacto desde el menú Registrar regresa a donde se abrió el menú (Inicio, la lista) para seguir con el siguiente. Abajo aparece "Contacto guardado · cuenta" con **Corregir**.
+- **Corregir** (forma `corregir`): fecha, qué pasó, qué sigue y próximo contacto. `POST /api/actividad/corregir {persona, antes: {fecha, cuenta, resultado}, cambios}`: solo contactos propios de los últimos 30 días (Dirección: de cualquiera). Si el contacto ya está en la hoja del CRM, se reescribe su renglón con `SHEETS_W.update` (cellar `SheetsAppend.update`, que antes de escribir revisa que el renglón siga siendo esa cuenta).
+- `activity.fila` (migración 0033): el renglón de la pestaña del vendedor donde vive cada contacto; lo pone la lectura de la hoja y, para lo que sube Spark, el rango que devuelve el append.
+- El directorio incluye las cuentas que solo están en el CRM (prospectos, cuentas que aún no están en Zoho) con el contacto, teléfono y correo que el vendedor ya escribió en la hoja (`src/directorio.js`); lo que se guardó en Spark gana.

@@ -89,3 +89,23 @@ export async function appendRows(env, sheetId, tab, rows) {
   if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
   return { filas: rows.length, rango: j.updates?.updatedRange || '' };
 }
+
+// Rewrites one row of a rep's activity tab (Spark: a contact corrected after it was logged). The row is read first and must
+// still hold the same date and account the caller expects, so a row moved by hand in the sheet is never overwritten.
+export async function updateRow(env, sheetId, tab, fila, values, antes) {
+  const ok = String(env.SHEETS_WRITE_IDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!ok.includes(sheetId)) throw new Error('Hoja no permitida: ' + sheetId);
+  if (!/^Actividad - [^'!]+$/.test(tab || '')) throw new Error('Pestaña no permitida: ' + tab);
+  if (!Number.isInteger(fila) || fila < 2 || fila > 20000) throw new Error('Renglón inválido');
+  if (!Array.isArray(values) || !values.length || values.length > 15) throw new Error('Valores inválidos');
+  const range = `'${tab}'!A${fila}:O${fila}`, auth = { authorization: 'Bearer ' + await accessToken(env) };
+  const g = await fetch(sheetsBase(env) + sheetId + '/values/' + encodeURIComponent(range) + '?valueRenderOption=FORMATTED_VALUE', { headers: auth });
+  const cur = ((await g.json().catch(() => ({}))).values || [[]])[0] || [];
+  const mismo = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+  if (!antes || !mismo(cur[2], antes.cuenta)) throw new Error('El renglón de la hoja cambió; no se tocó');
+  const r = await fetch(sheetsBase(env) + sheetId + '/values/' + encodeURIComponent(range) + '?valueInputOption=USER_ENTERED',
+    { method: 'PUT', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ values: [values.map((v) => String(v ?? ''))] }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
+  return { fila, rango: j.updatedRange || range };
+}

@@ -3,6 +3,7 @@
 // the route and the body it saves with, and `valida` when a field alone cannot say what is wrong. ctx.arg: what was open
 // when the form was called (a task, a question). `marco` and `muestra`: its frame of the canvas and the values drawn there,
 // for the test that says the form is its frame.
+import { ponUltimo, ultimo } from './ultimo.js';
 import { GENTE, CASA } from './num.js';
 import { camposFecha, fechaDe, pickDe, cuandos, piezas, fechaLarga } from './forma.js';
 import { corta, pidio, esc, masDias, MES, paraWa } from './vivo.js';
@@ -81,7 +82,26 @@ const contacto = { lugar: ['#/cuentas/seguimiento', '#/prospectos/zonas', '#/pro
   guarda: (v, D, ctx) => { const s = suCuenta(D, ctx), P = proximos(D.hoy), cierra = v.proximo === 'Cerrar la cuenta', prox = cierra ? '' : (P.find(([t]) => t === v.proximo) || [])[1] || (v.proximo === 'Otra fecha' ? v.proximo_f : '');
     return ['actividad', { persona: personaDe(v.persona), cuenta: s ? s.cuenta : (suyas(D).find((r) => norm(r.cuenta) === norm(v.cuenta)) || { cuenta: v.cuenta.trim() }).cuenta, fecha: v.fecha, medio: A_MEDIO[v.medio] || v.medio, actividad: v.actividad, resultado: [v.quedo, v.nota.trim()].filter(Boolean).join('. ').replace(/\.\.$/, '.'),
       siguiente_paso: cierra ? `Cerrado${v.sigue.trim() ? `: ${v.sigue.trim()}` : ''}` : v.sigue.trim(), proximo: prox,
-      etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; } };
+      etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; },
+  // what was just saved, so the place it lands on can offer to correct it (Carlos, 22 Dec)
+  despues: (resp, v, D, ctx) => { const [, b] = contacto.guarda(v, D, ctx); ponUltimo({ persona: b.persona, fecha: b.fecha, cuenta: b.cuenta, resultado: b.resultado, siguiente_paso: b.siguiente_paso, proximo: b.proximo }); } };
+
+// ---------------- Corregir un contacto ya registrado (Carlos, 22 Dec 2026) ----------------
+// The contact comes from ctx.c (a row of an account's history) or is the one just saved. Fixes the day, what happened, the
+// next step and its date; the worker rewrites it in Spark and on its row of the rep's CRM sheet.
+const corregir = { lugar: ['#/inicio', '#/cuentas/seguimiento', '#/prospectos/zonas', '#/prospectos/distribuidores', '#/buzon', '#/tareas'], encima: true,
+  inicial: (D, ctx) => { const c = ctx.c || ultimo() || {}; return { fecha: c.fecha || D.hoy, nota: c.resultado || '', sigue: c.siguiente_paso || '', proximo: c.proximo || '' }; },
+  arma: (D, ctx) => { const c = ctx.c || ultimo() || {};
+    return { antes: 'Corregir', titulo: esc(c.cuenta || 'Contacto'), sub: c.persona && D.yo.admin ? `Contacto de ${esc(c.persona)}` : '', principal: 'Guardar corrección', bajo: 40,
+      nota: 'Se corrige en Spark y en tu hoja del CRM.',
+      campos: [{ k: 'fecha', tipo: 'fecha', t: 'Cuándo fue', max: D.hoy }, { k: 'nota', tipo: 'area', t: 'Qué pasó', filas: 4 }, { k: 'sigue', tipo: 'texto', t: 'Qué sigue', opc: true },
+        { k: 'proximo', tipo: 'fecha', t: 'Próximo contacto', opc: true, min: D.hoy }] }; },
+  valida: (v, D, ctx) => { const c = ctx.c || ultimo(); if (!c) return { _: 'Ese contacto ya no está. Ábrelo desde su cuenta.' };
+    return v.proximo && v.proximo < v.fecha ? { proximo: 'El próximo contacto va después del contacto.' } : {}; },
+  guarda: (v, D, ctx) => { const c = ctx.c || ultimo();
+    return ['actividad/corregir', { persona: c.persona, antes: { fecha: c.fecha, cuenta: c.cuenta, resultado: c.resultado },
+      cambios: { fecha: v.fecha, resultado: v.nota.trim(), siguiente_paso: v.sigue.trim(), proximo: v.proximo || '' } }]; },
+  despues: (resp, v, D, ctx) => { const c = ctx.c || ultimo(); if (c) ponUltimo({ ...c, fecha: v.fecha, resultado: v.nota.trim(), siguiente_paso: v.sigue.trim(), proximo: v.proximo || '' }); } };
 
 // Why an order is set apart, as the end of a sentence.
 const porque = (r) => { const m = motivo(r); return /^A nombre de/.test(m) ? `va ${m[0].toLowerCase()}${m.slice(1)}` : `${m[0].toLowerCase()}${m.slice(1)}`; };
@@ -149,7 +169,7 @@ function filtroEvento(D, v) {
 const liga = (u) => (u.trim() && !/^https:\/\//.test(u.trim()) ? { url: 'La liga debe empezar con https://' } : null);
 
 export const FORMAS = {
-  registrar, contacto,
+  registrar, contacto, corregir,
   // ---------------- Tareas (only Dirección hands them out) ----------------
   tarea: { lugar: '#/tareas', admin: true, marco: 'e_p_f_tarea', muestra: { persona: 'José Luis', cuando: 'Viernes 18', titulo: 'Enviar cotización a Casa Olmo', cuenta: 'Casa Olmo', detalle: '', prioridad: 'Normal', lote: '' },
     inicial: (D, ctx) => ({ persona: ctx.persona || GENTE[0], cuando: cuandos(D.hoy)[1][0], cuando_f: '', titulo: ctx.titulo || '', cuenta: ctx.cuenta || '', detalle: ctx.detalle || '', prioridad: 'Normal', lote: ctx.lote || '' }),

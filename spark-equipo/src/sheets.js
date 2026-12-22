@@ -67,8 +67,8 @@ export function corrigeVolteadas(fechas, hoy) {
 }
 export function rowsFromValues(persona, values, hoy) {
   const filas = (values || []).slice(1), F = corrigeVolteadas(filas.map((r) => (r ? fechaFila(r[0], hoy) : '')), hoy);
-  return filas.map((r, i) => (r ? [F[i], ...r.slice(1)] : r)).filter((r) => r && r[0])
-    .map((r) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }; o.proximo = proximoFecha(fechaFila(o.proximo, hoy) || o.proximo, o.fecha); return o; });
+  return filas.map((r, i) => (r ? { r: [F[i], ...r.slice(1)], fila: i + 2 } : null)).filter((x) => x && x.r[0])
+    .map(({ r, fila }) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])), fila }; o.proximo = proximoFecha(fechaFila(o.proximo, hoy) || o.proximo, o.fecha); return o; });
 }
 
 // Email the CRM sheet has to be shared with (viewer is enough).
@@ -102,6 +102,9 @@ const llave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u
 // primera: the first read of the day (6 am). A row it finds was typed after the last read of the evening, so it is dated the day before.
 // Two-way: contacts logged in the app that are not in the sheet yet are appended to the rep's tab (oldest first).
 // Returns how many went in; a failure leaves them pending for the next try and is reported, never thrown.
+// "'Actividad - Carlos'!A1051:O1052" → 1051
+export const filaDe = (rango) => { const m = /![A-Z]+(\d+)/.exec(String(rango || '')); return m ? +m[1] : null; };
+export const TAB_DE = TABS, COLUMNAS = COLS;
 export async function subeApp(env) {
   if (!env.SHEETS_W) return { pendientes: 0, error: 'Falta la conexión SHEETS_W' };
   const P = (await env.DB.prepare("SELECT rowid AS rid, * FROM activity WHERE origen = 'app' AND en_hoja = 0 ORDER BY fecha, rowid LIMIT 200").all()).results;
@@ -109,8 +112,9 @@ export async function subeApp(env) {
   for (const [persona, tab] of Object.entries(TABS)) {
     const L = P.filter((x) => x.persona === persona);
     if (!L.length) continue;
-    try { await env.SHEETS_W.append(env.CRM_SHEET_ID, tab, L.map((x) => COLS.map((k) => x[k] ?? '')));
-      await env.DB.batch(L.map((x) => env.DB.prepare('UPDATE activity SET en_hoja = 1 WHERE rowid = ?').bind(x.rid))); subidos += L.length; }
+    try { const r = await env.SHEETS_W.append(env.CRM_SHEET_ID, tab, L.map((x) => COLS.map((k) => x[k] ?? '')));
+      const f0 = filaDe(r && r.rango);      // the appended rows are consecutive from the first one the sheet reports
+      await env.DB.batch(L.map((x, i) => env.DB.prepare('UPDATE activity SET en_hoja = 1, fila = ? WHERE rowid = ?').bind(f0 ? f0 + i : null, x.rid))); subidos += L.length; }
     catch (e) { error = String(e.message || e); }
   }
   return { subidos, pendientes: P.length - subidos, error };
@@ -138,9 +142,9 @@ export async function syncSheet(env, { primera = false } = {}) {
     x.registrado = v; }
   // Filled into a staging table in batches, then swapped in with one batch (a single transaction), so a read during the
   // sync sees the whole old copy or the whole new one, never part of it (migration 0027).
-  const C = ['persona', ...COLS, 'registrado'].join(', ');
-  const ins = env.DB.prepare(`INSERT INTO activity_nuevo (${C}) VALUES (${Array(COLS.length + 2).fill('?').join(',')})`);
-  const stmts = [env.DB.prepare('DELETE FROM activity_nuevo'), ...nuevos, ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado))];
+  const C = ['persona', ...COLS, 'registrado', 'fila'].join(', ');
+  const ins = env.DB.prepare(`INSERT INTO activity_nuevo (${C}) VALUES (${Array(COLS.length + 3).fill('?').join(',')})`);
+  const stmts = [env.DB.prepare('DELETE FROM activity_nuevo'), ...nuevos, ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado, x.fila ?? null))];
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
   await env.DB.batch([env.DB.prepare("DELETE FROM activity WHERE origen = 'hoja' OR (origen = 'app' AND en_hoja = 1)"),
     env.DB.prepare(`INSERT INTO activity (${C}) SELECT ${C} FROM activity_nuevo`), env.DB.prepare('DELETE FROM activity_nuevo')]);
