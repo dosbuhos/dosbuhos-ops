@@ -34,3 +34,5 @@ Right now `PUBLIC` = "1": no sign-in, anyone with the link can view and edit (in
 `src/gmail.js` reads dosbuhos.com mailboxes with the same service account (`GOOGLE_SA_JSON`), through the `GmailRead` service-binding entrypoint used by Spark. It needs domain-wide delegation for the account's client ID with the scope `https://www.googleapis.com/auth/gmail.readonly` (Workspace Admin console) and the Gmail API enabled in Google Cloud project `dos-buhos`. No route exposes it.
 
 The `GmailSend` entrypoint sends HTML email from cabosari@dosbuhos.com to dosbuhos.com addresses only (Spark's daily summary). It needs the scope `https://www.googleapis.com/auth/gmail.send` added to the same domain-wide delegation entry.
+
+The `FacturasPide` entrypoint asks a vendor for a factura by email, always from facturacion@dosbuhos.com, with attachments. Only Timbre binds it; the daily cap lives there (`timbre/src/pide.js`).

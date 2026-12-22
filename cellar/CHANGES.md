@@ -20,6 +20,9 @@ Size S/M/L · ⚑ = needs Eric's decision first.
 14. Molecular SO₂ shown from pH + free SO₂ on the card and Lista · M
 15. Slow-connection states: loading, empty and error messages that say what to do · M
 
+## 2026-12-22 — Mail for Timbre · no app change
+- 2026-12-22 · `FacturasPide` service entrypoint: Timbre asks vendors for facturas from facturacion@dosbuhos.com. Nothing changes in Crianza's screens.
+
 ## 2026-12-02 — Right-click to move · v1.29.1
 - 2026-12-02 · Desktop: right-click a barrel on the map (or in the área de prensa) starts «Mover» right away, no card. While moving, right-click on a spot picks it as the destination.
 

@@ -3,7 +3,7 @@
 import { handleAuth, loginPage, sessionEmail, isViewer, isAdmin, isCrew, initialsFor } from './google.js';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { sheetsTool, readValues, saEmail, appendRows } from './sheets.js';
-import { gmailList, gmailThread, gmailAdjuntos, gmailSend } from './gmail.js';
+import { gmailList, gmailThread, gmailAdjuntos, gmailPide, gmailSend } from './gmail.js';
 import { chat, chatHistory, houseNotes } from './chat.js';
 import { xlRoute, sync } from './xl.js';
 import { pushPurchase, pullPurchases } from './compras.js';
@@ -296,6 +296,11 @@ const FACTURAS = 'facturacion@dosbuhos.com';
 export class FacturasCorreo extends WorkerEntrypoint {
   async list(_mailbox, q, pageToken, max) { return gmailList(this.env, FACTURAS, q, pageToken, max); }
   async adjuntos(_mailbox, id) { return gmailAdjuntos(this.env, FACTURAS, id); }
+}
+// Service-binding entrypoint ({ "service": "cellar", "entrypoint": "FacturasPide" }). Asks a vendor for a factura by email, always from
+// facturacion@dosbuhos.com (never another mailbox), so the answer comes back to the inbox Timbre reads. Only Timbre binds it.
+export class FacturasPide extends WorkerEntrypoint {
+  async pide(to, subject, texto, adjuntos) { return gmailPide(this.env, FACTURAS, to, subject, texto, adjuntos); }
 }
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "GmailSend" }). Sends from cabosari@dosbuhos.com to
 // dosbuhos.com addresses only (Spark's daily summary, Timbre's roll-up of facturas to ask for; `nombre` is the sender name shown).

@@ -2,7 +2,7 @@
 // Needs domain-wide delegation in the Workspace Admin console for the account's client ID with the scopes
 // https://www.googleapis.com/auth/gmail.readonly and https://www.googleapis.com/auth/gmail.send, and the Gmail API enabled
 // in Google Cloud project dos-buhos. Reading goes through the GmailRead entrypoint; sending through GmailSend, which only
-// sends from SEND_FROM to dosbuhos.com addresses. Nothing here is exposed on the internet.
+// sends from SEND_FROM to dosbuhos.com addresses, and FacturasPide, which writes to vendors only from the facturación mailbox. Nothing here is exposed on the internet.
 
 const toks = new Map(); // mailbox|scope -> { access, exp }
 const READ = 'https://www.googleapis.com/auth/gmail.readonly', SEND = 'https://www.googleapis.com/auth/gmail.send';
@@ -88,6 +88,21 @@ export async function gmailAdjuntos(env, mailbox, id) {
 
 // UTF-8 text to base64, in chunks so a long email does not overflow the argument list.
 const b64Text = (s) => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b); };
+// One plain email to a vendor from the mailbox where facturas arrive, with the ticket and the constancia attached, so the answer
+// lands in that same inbox. `adjuntos`: [{ nombre, tipo, bytes }]. Returns { id, hilo }.
+export async function gmailPide(env, mailbox, to, subject, texto, adjuntos = []) {
+  const para = String(to || '').trim().toLowerCase(); if (!okBox(mailbox)) throw new Error('Only dosbuhos.com mailboxes');
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(para)) throw new Error('Ese correo no está bien escrito.');
+  const as = adjuntos.slice(0, 9), pesa = as.reduce((n, a) => n + a.bytes.byteLength, 0); if (pesa > 18e6) throw new Error('Los archivos pesan demasiado.');
+  const b64 = (u) => { let b = ''; for (let i = 0; i < u.length; i += 8190) b += btoa(String.fromCharCode(...u.subarray(i, i + 8190))); return b.replace(/.{76}/g, '$&\r\n'); };
+  const asunto = `=?UTF-8?B?${b64Text(String(subject).replace(/[\r\n]+/g, ' ').slice(0, 150))}?=`, linde = 'db' + crypto.randomUUID().replace(/-/g, '');
+  const raw = [`From: =?UTF-8?B?${b64Text('Facturación Dos Búhos')}?= <${mailbox}>`, `To: ${para}`, `Subject: ${asunto}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${linde}"`, '',
+    `--${linde}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64Text(texto).replace(/.{76}/g, '$&\r\n'),
+    ...as.flatMap((a) => { const n = String(a.nombre).replace(/[^\w .-]/g, '').slice(0, 80) || 'archivo', tipo = /^[\w.+-]+\/[\w.+-]+$/.test(a.tipo) ? a.tipo : 'application/octet-stream'; return [`--${linde}`, `Content-Type: ${tipo}; name="${n}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${n}"`, '', b64(new Uint8Array(a.bytes))]; }), `--${linde}--`, ''].join('\r\n');
+  const r = await fetch(`https://gmail.googleapis.com/upload/gmail/v1/users/${encodeURIComponent(mailbox)}/messages/send?uploadType=media`, { method: 'POST', headers: { authorization: 'Bearer ' + await token(env, mailbox, SEND), 'content-type': 'message/rfc822' }, body: raw });
+  const j = await r.json(); if (!r.ok) throw new Error('Gmail: ' + (j.error && j.error.message || r.status));
+  return { id: j.id, hilo: j.threadId };
+}
 // Sends one HTML email from SEND_FROM. Recipients must be dosbuhos.com addresses.
 export async function gmailSend(env, to, subject, html, nombre = 'Spark') {
   const de = String(nombre).replace(/[^\w .-]/g, '').slice(0, 40) || 'Spark';   // the sender name shown: which app wrote it
