@@ -5,6 +5,7 @@ import worker from '../src/worker.js';
 import { urlSegura, limiteDe, atajo, whatsapp } from '../src/comun.js';
 import { liga, mandaResumen } from '../src/resumen.js';
 import { leer, dondePedir, guardaXML } from '../src/proceso.js';
+import { revisaSAT, expresion, lee as leeSAT } from '../src/sat.js';
 
 import { pareja, revisaCorreo, sinRespuesta } from '../src/correo.js';
 import { fila as renglon, leeEstado, cruza } from '../src/tarjetas.js';
@@ -127,4 +128,32 @@ test('quien abre la lista puede guardar el contacto del comercio', async () => {
   const env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'sin_portal', comercio: 'La Fonda', fecha: '2026-12-20', total: 500 }]); const u = await liga(env);
   const r = await worker.fetch(new Request(`${u}/contacto/1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ whatsapp: '4151234567', correo_vendedor: '' }) }), env); assert.equal(r.status, 200);
   const d = await (await worker.fetch(new Request(`${u}/datos`), env)).json(); assert.equal(d.tickets[0].whatsapp, '524151234567');
+});
+
+const sat = (estado, cod = 'S - Comprobante obtenido satisfactoriamente.', canc = '') => `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><ConsultaResponse xmlns="http://tempuri.org/"><ConsultaResult xmlns:a="http://schemas.datacontract.org/2004/07/Sat.Cfdi.Negocio.ConsultaCfdi.Servicio"><a:CodigoEstatus>${cod}</a:CodigoEstatus><a:EsCancelable>Cancelable con aceptación</a:EsCancelable><a:Estado>${estado}</a:Estado><a:EstatusCancelacion>${canc}</a:EstatusCancelacion></ConsultaResult></ConsultaResponse></s:Body></s:Envelope>`;
+test('lo que contesta el SAT', () => {
+  assert.equal(leeSAT(sat('Vigente')), 'vigente'); assert.equal(leeSAT(sat('Vigente', undefined, 'En proceso')), 'en_proceso'); assert.equal(leeSAT(sat('Cancelado')), 'cancelado');
+  assert.equal(leeSAT(sat('No Encontrado', 'N - 602: Comprobante no encontrado.')), 'no_encontrado'); assert.equal(leeSAT(sat('No Encontrado', 'N - 601: La expresión impresa proporcionada no es válida.')), ''); assert.equal(leeSAT('<html>mantenimiento</html>'), '');
+  assert.equal(expresion({ emisor: 'A&B010101AAA', receptor: 'EKU9003173C9', total: 116, uuid: 'U-1', sello: 'xxxx12345678' }), '?re=A&amp;B010101AAA&rr=EKU9003173C9&tt=116.00&id=U-1&fe=12345678');
+});
+test('una factura cancelada vuelve a pendientes, y la misma ya no entra', async () => {
+  const env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'manual', comercio: 'Prueba', fecha: '2026-12-10', total: 116 }]); assert.equal(await guardaXML(env, await fila(env, 1), xml()), ''); let r = sat('Vigente'), n = 0; const busca = async (u, o) => { n++; assert.match(o.body, /tt=116\.00/); return new Response(r); };
+  await revisaSAT(env, { busca }); assert.equal((await fila(env, 1)).sat_estado, 'vigente'); await revisaSAT(env, { busca }); assert.equal(n, 1, 'no pregunta otra vez el mismo día');
+  const luego = Date.now() + 8 * 864e5; await revisaSAT(env, { ahora: luego, busca: async () => { throw new Error('caído'); } }); assert.equal((await fila(env, 1)).estado, 'facturado', 'si el SAT falla no cambia nada');
+  r = sat('Cancelado'); assert.deepEqual(await revisaSAT(env, { ahora: luego + 8 * 864e5, busca }), { vistas: 1, canceladas: 1 }); const t = await fila(env, 1); assert.deepEqual([t.estado, t.motivo], ['manual', 'cancelada']); assert.match(await guardaXML(env, t, xml()), /cancelaron/);
+});
+test('un ticket en varias fotos es un solo gasto y se lee al llegar la última', async () => {
+  const env = entorno(); await siembra(env, []); const sube = async (r) => { const x = await worker.fetch(new Request(U + '/api' + r, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: new Uint8Array(1200) }), env); return [x.status, await x.json()]; };
+  const [, t] = await sube('/tickets?id=largo-0001&parte=1'); assert.equal(env.corridas.length, 0); await sube(`/tickets/${t.id}/foto?n=1`); await sube(`/tickets/${t.id}/foto?n=1`); assert.equal(env.corridas.length, 0); await sube(`/tickets/${t.id}/foto?n=2&fin=1`); assert.equal(env.corridas.length, 1);
+  assert.equal(JSON.parse((await fila(env, t.id)).fotos).length, 2, 'mandada dos veces, guardada una'); assert.equal((await worker.fetch(new Request(`${U}/api/tickets/${t.id}/foto?n=2`), env)).status, 200); assert.equal((await sube(`/tickets/${t.id}/foto?n=5`))[0], 400);
+  await env.DB.prepare("UPDATE tickets SET estado='manual', comercio='X' WHERE id=?").bind(t.id).run(); await sube(`/tickets/${t.id}/foto`); const f = await fila(env, t.id); assert.deepEqual([f.estado, f.releer], ['leyendo', 1]);
+  await worker.fetch(new Request(`${U}/api/tickets/${t.id}`, { method: 'DELETE' }), env); assert.equal(env.r2.size, 0, 'al borrar no queda ninguna foto');
+});
+test('la constancia se sube en Ajustes y sale en la lista', async () => {
+  const env = entorno(); await siembra(env, []); assert.equal((await worker.fetch(new Request(U + '/api/constancia'), env)).status, 404); assert.equal((await worker.fetch(new Request(U + '/api/constancia', { method: 'POST', body: 'hola mundo' }), env)).status, 415);
+  assert.equal((await worker.fetch(new Request(U + '/api/constancia', { method: 'POST', body: '%PDF-1.7 prueba' }), env)).status, 200); const l = await liga(env); assert.equal((await worker.fetch(new Request(l + '/constancia'), env)).status, 200); assert.equal((await worker.fetch(new Request(l.slice(0, -1) + 'z/constancia'), env)).status, 403);
+});
+test('el asunto del correo dice lo que vence', async () => {
+  const env = entorno(); const d = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'captcha', comercio: 'A', total: 100, fecha: '2026-12-01', limite: d }, { canal: 'fisico', estado: 'manual', motivo: 'captcha', comercio: 'B', total: 50, fecha: '2026-12-01' }]);
+  await env.DB.prepare("INSERT OR REPLACE INTO ajustes VALUES ('brenda_correo','facturacion@dosbuhos.com')").run(); await mandaResumen(env); assert.match(env.correos[0][1], /^Faltan 2 facturas por pedir \(\$150\.00\), 1 vence mañana$/);
 });

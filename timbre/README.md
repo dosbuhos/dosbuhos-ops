@@ -23,6 +23,10 @@ Abre en timbre.dosbuhos.com o apps.dosbuhos.com/timbre/. El botón amarillo abre
 
 - **Comercios sin portal** (tickets sin QR): se piden a mano por WhatsApp, correo o teléfono, con el mensaje ya escrito. Se marca al tomar la foto (+ → Ticket que se pide a mano) o en el gasto (No hay portal, se pide a mano), y se recuerda junto con el contacto para los siguientes tickets del mismo comercio. Un QR en el ticket nuevo manda sobre lo recordado. `tickets.a_mano`, `tickets.whatsapp`.
 
+- **Vigencia en el SAT** (`src/sat.js`): cada factura se consulta en el servicio público del SAT, diario hasta que aparece, semanal por tres meses y luego mensual. Si el comercio la cancela, el gasto vuelve a Por resolver.
+- **Ticket largo**: hasta 7 fotos por gasto (`tickets.fotos`), leídas juntas. **Constancia fiscal**: PDF en R2 (`empresa/constancia.pdf`), se sube en Ajustes.
+- **Sin señal** (`public/sw.js`): abre con lo último que se cargó. La red va siempre primero; al cerrar sesión se borra lo guardado.
+
 ## Cómo corre
 `src/flujo.js` (Workflow, uno por ticket): leer → buscar el portal → intentar → esperar 20 min, 5 h, 20 h → una persona.
 `src/robot.js` abre el portal en Browser Run y Claude elige cada paso. **Ante un CAPTCHA, un inicio de sesión o un pago se detiene**; no trata de

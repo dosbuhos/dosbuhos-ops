@@ -12,11 +12,15 @@ export async function inicia(pinta, llego) {
   avisa = pinta; alLlegar = llego; addEventListener('online', () => vacia());
   for (const x of (await guarda('getAll')) || []) cola.push({ ...x, url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal' }); if (cola.length) vacia();
 }
-/** `mano`: whoever took it already knows this vendor has no portal. */
-export async function agrega(files, mano = false) {
-  for (const f of files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); }
+/** `mano`: whoever took it already knows this vendor has no portal. `junta`: all the photos are one long ticket. */
+export async function agrega(files, { mano = false, junta = false } = {}) {
+  const mas = junta ? files.slice(1, 7) : [];
+  for (const f of junta ? files.slice(0, 1) : files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano, mas }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); }
   avisa(); return vacia();
 }
+const abreFoto = (b) => createImageBitmap(b, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
+/** One more photo for a ticket that is already up. */
+export async function otraFoto(id, f) { return pide(`api/tickets/${id}/foto`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await lienzo(await abreFoto(f), 2400, 0.84) }); }
 export async function quita(id) { const i = cola.findIndex((x) => x.id === id); if (i >= 0) cola.splice(i, 1); await guarda('delete', id); avisa(); }
 export async function vacia() {
   if (corre) return; corre = true;
@@ -30,10 +34,11 @@ async function sube(x) {
   try {
     let b = x.blob, mini = null, qr = '', tipo = 'application/pdf';
     if (x.tipo === 'foto') {
-      paso('Buscando el QR'); const img = await createImageBitmap(x.blob, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
-      qr = x.qr ??= await leeQR(img).catch(() => ''); b = await lienzo(img, 2400, 0.84); mini = await lienzo(img, 200, 0.7); tipo = 'image/jpeg';
+      paso('Buscando el QR'); const img = await abreFoto(x.blob);
+      qr = x.qr ??= await leeQR(img).catch(() => ''); for (const f of x.mas || []) if (!qr) qr = x.qr = await leeQR(await abreFoto(f)).catch(() => ''); b = await lienzo(img, 2400, 0.84); mini = await lienzo(img, 200, 0.7); tipo = 'image/jpeg';
     }
-    paso('Subiendo'); const t = await pide(`api/tickets?${new URLSearchParams({ id: x.id, qr: qr || '', ...(x.mano ? { mano: 1 } : {}) })}`, { method: 'POST', headers: { 'content-type': tipo }, body: b });
+    paso('Subiendo'); const t = await pide(`api/tickets?${new URLSearchParams({ id: x.id, qr: qr || '', ...(x.mano ? { mano: 1 } : {}), ...(x.mas?.length ? { parte: 1 } : {}) })}`, { method: 'POST', headers: { 'content-type': tipo }, body: b });
+    for (const [i, f] of (x.mas || []).entries()) { paso(`Subiendo la foto ${i + 2} de ${x.mas.length + 1}`); await pide(`api/tickets/${t.id}/foto?n=${i + 1}${i === x.mas.length - 1 ? '&fin=1' : ''}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await lienzo(await abreFoto(f), 2400, 0.84) }); }
     if (mini) await pide(`api/tickets/${t.id}/mini`, { method: 'PUT', body: mini }).catch(() => {});
     if (x.url) URL.revokeObjectURL(x.url); await quita(x.id); await alLlegar(t); return true;
   } catch (e) { if (e.sinRed || !navigator.onLine) { paso('Guardado en el teléfono. Se sube solo cuando haya señal.'); setTimeout(vacia, 30_000); return false; } x.error = e.message; avisa(); return true; }

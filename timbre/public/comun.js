@@ -12,6 +12,7 @@ export function toast(msg, clase = '', accion = null) {
 }
 export async function pide(ruta, opc = {}) {
   let r; try { r = await fetch(ruta, opc); } catch { throw Object.assign(new Error('Sin conexión. Revisa la señal e intenta otra vez.'), { sinRed: true }); }
+  pide.guardado = Number(r.headers.get('x-guardado')) || 0;   // the phone's own copy, when there is no signal (sw.js)
   const d = await r.json().catch(() => ({ error: r.status === 401 ? 'Tu sesión terminó. Vuelve a entrar.' : 'El servidor no contestó bien. Intenta otra vez.' }));
   if (!r.ok) throw new Error(d.error || `Error ${r.status}`); return d;
 }
@@ -34,13 +35,13 @@ export function whatsVendedor(t, f) {
 export const pedirDirecto = (t, f, pri = true) => { const l = [];
   if (t.whatsapp || !t.correo) l.push([whatsVendedor(t, f), t.whatsapp ? 'Pedirla por WhatsApp' : 'Escribirle por WhatsApp']);
   if (t.correo) l.push([correoVendedor(t, f), 'Pedirla por correo']); if (t.telefono) l.push([`tel:${t.telefono.replace(/[^\d+]/g, '')}`, `Llamar al ${t.telefono}`]);
-  return l.map(([u, x], i) => `<a class="btn ${pri && !i ? 'pri' : ''} grande ancho" href="${esc(u)}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener" data-correo'}>${esc(x)}</a>`).join('') + (t.foto && t.foto !== 'pdf' && puedeMandar ? `<button type="button" class="btn grande ancho" data-manda-foto="${esc(t.fotoUrl)}">Mandar la foto del ticket</button>` : ''); };
+  return l.map(([u, x], i) => `<a class="btn ${pri && !i ? 'pri' : ''} grande ancho" href="${esc(u)}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener" data-correo'}>${esc(x)}</a>`).join('') + (t.foto && t.foto !== 'pdf' && puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.fotoUrl)}" data-cuantas="${t.fotos || 1}">Mandar la foto del ticket</button>` : '') + (t.constancia ? puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.constancia)}" data-pdf>Mandar la constancia</button>` : `<a class="btn grande ancho" href="${esc(t.constancia)}" download="Constancia de situacion fiscal.pdf">Descargar la constancia</a>` : ''); };
 export const pideContacto = (t) => `<form class="pila" data-contacto="${t.id}"><p class="note">Si sabes a quién se le pide, guárdalo. Timbre lo usa también la próxima vez.</p><label>WhatsApp del comercio<input name="whatsapp" inputmode="tel" autocomplete="off" placeholder="415 123 4567"></label><label>Correo del comercio<input name="correo_vendedor" type="email" autocomplete="off"></label><button class="btn ancho">Guardar contacto</button></form>`;
 // wa.me carries text only, so on a phone the photo goes through the share sheet.
 const puedeMandar = (() => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; } })();
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-manda-foto]'); if (!b) return; b.disabled = true;
-  try { const r = await fetch(b.dataset.mandaFoto); if (!r.ok) throw new Error(); const x = await r.blob(); await navigator.share({ files: [new File([x], 'ticket.jpg', { type: x.type || 'image/jpeg' })] }); } catch (x) { if (x?.name !== 'AbortError') toast('No se pudo mandar la foto. Intenta otra vez.', 'mal'); } finally { b.disabled = false; }
+  const b = e.target.closest('[data-manda]'); if (!b) return; b.disabled = true;
+  try { const pdf = 'pdf' in b.dataset, files = await Promise.all(Array.from({ length: Number(b.dataset.cuantas) || 1 }, async (_, i) => { const r = await fetch(b.dataset.manda + (i ? `?n=${i}` : '')); if (!r.ok) throw new Error(); const x = await r.blob(); return new File([x], pdf ? 'Constancia de situacion fiscal.pdf' : `ticket${i ? ' ' + (i + 1) : ''}.jpg`, { type: x.type || 'image/jpeg' }); })); await navigator.share({ files }); } catch (x) { if (x?.name !== 'AbortError') toast('No se pudo mandar. Intenta otra vez.', 'mal'); } finally { b.disabled = false; }
 });
 /** A ready email to the vendor, opened in Gmail for the person to review and send. */
 export function correoVendedor(t, f) {

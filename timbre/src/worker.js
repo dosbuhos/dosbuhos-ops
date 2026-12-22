@@ -2,11 +2,12 @@
 // answers /api/* (signed by the Hub) and /b/* (the signed roll-up link). The job for each ticket is src/flujo.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes } from './comun.js';
+import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
+import { revisaSAT } from './sat.js';
 import { cruza, pideCargos } from './tarjetas.js';
-import { mandaResumen, paginaResumen, recibeArchivo, paga } from './resumen.js';
+import { mandaResumen, paginaResumen, constancia, recibeArchivo, paga } from './resumen.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (m, s = 400) => json({ error: m }, s);
@@ -28,7 +29,7 @@ export async function arranca(env, id) {
 const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref });
 
 const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
-async function borra(env, t) { for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
+async function borra(env, t) { for (const k of fotosDe(t).slice(1)) await env.ARCHIVO.delete(k); for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
 /** Business, personal or a part of each, and who paid: from those two answers comes who owes whom. Returns an error or ''. */
 async function reparte(env, t, b, yo) {
   if (t.reembolso === 'pagado') return 'Ese ya se liquidó. Regresa el pago a pendiente antes de cambiarlo.';
@@ -55,7 +56,7 @@ async function api(request, env, yo, url) {
   const p = url.pathname.replace(/^\/api/, ''), m = request.method; let r;
   if (p === '/estado' && m === 'GET') {
     const aj = await ajustes(env), ts = await all(env, 'SELECT * FROM tickets ORDER BY COALESCE(NULLIF(fecha,\'\'), date(creado/1000,\'unixepoch\')) DESC, id DESC LIMIT 1500');
-    return json({ yo, hoy: hoy(), categorias: CATEGORIAS, tickets: ts.filter((t) => loVe(yo, t)).map((t) => { const { mio, ...c } = corto(t); return { ...c, mio: mio === yo.email }; }), brenda: aj.brenda_nombre || 'Brenda', listo: !!(aj.f_rfc && aj.f_cp && aj.f_razon_social),
+    return json({ yo, hoy: hoy(), categorias: CATEGORIAS, tickets: ts.filter((t) => loVe(yo, t)).map((t) => { const { mio, ...c } = corto(t); return { ...c, mio: mio === yo.email }; }), brenda: aj.brenda_nombre || 'Brenda', constancia: aj.constancia || '', listo: !!(aj.f_rfc && aj.f_cp && aj.f_razon_social),
       ajustes: yo.admin ? { ...Object.fromEntries(FISCALES.map((k) => ['f_' + k, aj['f_' + k] || ''])), brenda_nombre: aj.brenda_nombre, brenda_correo: aj.brenda_correo, resumen_dias: aj.resumen_dias, resumen_ultimo: Number(aj.resumen_ultimo || 0) } : null });
   }
   // A new ticket: the photo is the body; the QR the phone read comes in a header field of the query.
@@ -68,7 +69,7 @@ async function api(request, env, yo, url) {
     await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } });
     const us = url.searchParams.get('canal') === 'eeuu', mano = !us && url.searchParams.get('mano') === '1';
     const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien, pago, origen_ref, a_mano) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '', us ? 'persona' : '', nombre, mano ? 1 : 0);
-    await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : mano ? 'Ticket recibido. Se pide a mano.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
+    await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : mano ? 'Ticket recibido. Se pide a mano.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); if (url.searchParams.get('parte') !== '1') await arranca(env, x.id); return json(corto(x), 201);   // parte=1: more photos of this ticket are on their way
   }
   // An online purchase typed by hand (the flights arrive on their own).
   if (p === '/linea' && m === 'POST') {
@@ -89,11 +90,20 @@ async function api(request, env, yo, url) {
   }
   if ((r = p.match(/^\/tickets\/(\d+)(?:\/(\w+))?$/))) {
     const t = await one(env, 'SELECT * FROM tickets WHERE id=?', Number(r[1])), a = r[2] || ''; if (!t || !loVe(yo, t)) return mal('Ese ticket ya no está.', 404);
-    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, fotos: fotosDe(t).length, sat: t.sat_estado, sat_visto: t.sat_visto, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    // Another photo of the same ticket. With ?n it is one part of a batch (sent again, it lands in the same place); `fin` starts the reading.
+    if (a === 'foto' && m === 'POST') {
+      const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp'].includes(tipo)) return mal('Manda una foto.', 415); if (!t.foto_key) return mal('Ese gasto no tiene ticket.');
+      const l = fotosDe(t).slice(1), n = Number(url.searchParams.get('n')) || l.length + 1; if (n < 1 || n > 6 || n > l.length + 1) return mal('Son hasta 7 fotos por ticket.');
+      const b = await request.arrayBuffer(); if (b.byteLength < 800 || b.byteLength > 8e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
+      const key = `${t.foto_key}.${n}`; await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } }); l[n - 1] = key; await cambia(env, t.id, { fotos: JSON.stringify(l) });
+      const lote = url.searchParams.has('n'); if (lote ? url.searchParams.get('fin') === '1' && t.estado === 'nuevo' : ['nuevo', 'manual'].includes(t.estado) || t.canal === 'eeuu') { if (!lote) { await cambia(env, t.id, { releer: 1, estado: 'leyendo' }); await anota(env, t.id, 'Agregó otra foto del ticket.', yo.nombre); } await arranca(env, t.id); }
+      return json({ ok: true, fotos: l.length + 1 });
+    }
     if (a === 'mini' && m === 'PUT') { const b = await request.arrayBuffer(); if (t.foto_key && b.byteLength > 200 && b.byteLength < 90_000) await env.ARCHIVO.put(t.foto_key + '.mini', b, { httpMetadata: { contentType: 'image/jpeg' } }); return json({ ok: true }); }
     if (a === 'mini' && m === 'GET') { const o = t.foto_key && (await env.ARCHIVO.get(t.foto_key + '.mini') || (/\.pdf$/.test(t.foto_key) ? null : await env.ARCHIVO.get(t.foto_key))); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' } }) : mal('No hay foto.', 404); }
     if (m === 'GET' && ['foto', 'xml', 'pdf', 'pantalla'].includes(a)) {
-      const key = t[a + '_key'], o = key && await env.ARCHIVO.get(key); if (!o) return mal('Ese archivo no está.', 404);
+      const key = a === 'foto' ? fotosDe(t)[Number(url.searchParams.get('n')) || 0] : t[a + '_key'], o = key && await env.ARCHIVO.get(key); if (!o) return mal('Ese archivo no está.', 404);
       const tipo = { xml: 'application/xml', pdf: 'application/pdf' }[a] || o.httpMetadata?.contentType || 'image/jpeg', nombre = `${t.folio} ${t.comercio.normalize('NFD').replace(/[^\w ]/g, '').trim() || 'factura'}.${a}`;
       return new Response(o.body, { headers: { 'content-type': tipo, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff', ...(a === 'xml' || a === 'pdf' ? { 'content-disposition': `${a === 'xml' ? 'attachment' : 'inline'}; filename="${nombre}"` } : {}) } });
     }
@@ -142,7 +152,7 @@ async function api(request, env, yo, url) {
   // Everything the accountants need in one file: XML, PDF and the photo of each one, by folio.
   if (p === '/paquete.zip' && m === 'GET') {
     const { ts, nombre } = await elegidos(env, yo, url), hay = ts.filter((t) => t.xml_key || t.pdf_key || t.foto_key); if (!hay.length) return mal('No hay archivos que descargar.', 404);
-    async function* archivos() { for (const t of hay) for (const [k, ext] of [['xml_key', 'xml'], ['pdf_key', 'pdf'], ['foto_key', t.foto_key.split('.').pop()]]) { const o = t[k] && await env.ARCHIVO.get(t[k]); if (o) yield { nombre: `${[t.folio, t.fecha, limpio(t.comercio)].filter(Boolean).join(' ')}${k === 'foto_key' ? ' ticket' : ''}.${ext}`, bytes: new Uint8Array(await o.arrayBuffer()) }; } }
+    async function* archivos() { for (const t of hay) for (const [k, ext] of [['xml_key', 'xml'], ['pdf_key', 'pdf'], ['foto_key', t.foto_key.split('.').pop()]]) { if (k !== 'foto_key' && t.motivo === 'cancelada') continue; const o = t[k] && await env.ARCHIVO.get(t[k]); if (o) yield { nombre: `${[t.folio, t.fecha, limpio(t.comercio)].filter(Boolean).join(' ')}${k === 'foto_key' ? ' ticket' : ''}.${ext}`, bytes: new Uint8Array(await o.arrayBuffer()) }; if (k === 'foto_key') for (const [i, f] of fotosDe(t).slice(1).entries()) { const p = await env.ARCHIVO.get(f); if (p) yield { nombre: `${[t.folio, t.fecha, limpio(t.comercio)].filter(Boolean).join(' ')} ticket ${i + 2}.jpg`, bytes: new Uint8Array(await p.arrayBuffer()) }; } } }
     return new Response(empaqueta(archivos()), { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${nombre}.zip"` } });
   }
   // The card audit: administrators only, a statement shows everything somebody bought.
@@ -162,6 +172,13 @@ async function api(request, env, yo, url) {
       if (m === 'DELETE') { if (e.archivo_key) await env.ARCHIVO.delete(e.archivo_key); await run(env, 'DELETE FROM cargos WHERE estado_id=?', e.id); await run(env, 'DELETE FROM estados_cuenta WHERE id=?', e.id); return json({ ok: true }); }
       if (m === 'GET') { if (e.estado === 'listo') await cruza(env, e.id); const { archivo_key, ...v } = e; return json({ ...v, cargos: await all(env, 'SELECT id, fecha, comercio, monto, moneda, estado, a_mano, ticket_id, factura FROM cargos WHERE estado_id=? ORDER BY fecha, id', e.id) }); }
     }
+  }
+  // The constancia de situación fiscal, for vendors that ask for it. It lives in R2, never in this public repo.
+  if (p === '/constancia' && m === 'GET') return constancia(env);
+  if (p === '/constancia' && m === 'POST') {
+    if (!yo.admin) return mal('Solo un administrador cambia los ajustes.', 403);
+    const b = await request.arrayBuffer(); if (new TextDecoder('latin1').decode(b.slice(0, 5)) !== '%PDF-') return mal('Sube la constancia en PDF, como la da el SAT.', 415); if (b.byteLength > 6e6) return mal('El archivo pesa demasiado.', 413);
+    await env.ARCHIVO.put('empresa/constancia.pdf', b, { httpMetadata: { contentType: 'application/pdf' } }); await run(env, "INSERT INTO ajustes (clave, valor) VALUES ('constancia', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", hoy()); return json({ ok: true });
   }
   if (p === '/ajustes' && m === 'PUT') {
     if (!yo.admin) return mal('Solo un administrador cambia los ajustes.', 403);
@@ -193,6 +210,9 @@ export default {
     await revisaCorreo(env).then((r) => (r.nuevos || r.casados) && console.log('timbre correo', JSON.stringify(r))).catch((e) => console.log('timbre correo', String(e).slice(0, 300)));
     // Purchases the weekly email check left as 'nuevo'. Two at a time: each one opens a browser.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 2")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }
+    // Photos whose other half never arrived: read what there is.
+    for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal<>'linea' AND creado<? LIMIT 5", Date.now() - 3_600_000)) await arranca(env, t.id);
+    await revisaSAT(env).then((r) => r.vistas && console.log('timbre sat', JSON.stringify(r))).catch((e) => console.log('timbre sat', String(e).slice(0, 300)));
     // A run that died without a word (no movement in two days) goes to a person instead of waiting forever.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado IN ('leyendo','tramite','enviada') AND actualizado<?", Date.now() - 2 * 86_400_000)) { await cambia(env, t.id, { estado: 'manual', motivo: 'error', motivo_texto: 'Se quedó sin respuesta del portal.' }); await anota(env, t.id, 'Se quedó sin respuesta; pasa a una persona.'); }
   },

@@ -3,7 +3,7 @@ import { parseCFDI } from './cfdi.js';
 import { leeTicket, buscaPortal } from './leer.js';
 import { pide, herramienta } from './claude.js';
 import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
-import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes } from './comun.js';
+import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe } from './comun.js';
 
 export async function aManual(env, id, motivo, texto) {
   await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300) });
@@ -21,17 +21,18 @@ export async function repetido(env, t) {
 
 export async function leer(env, id) {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!t) return false;
-  if (t.foto_key && !t.comercio) {
+  if (t.foto_key && (!t.comercio || t.releer)) {
     await cambia(env, id, { estado: 'leyendo' });
-    const o = await env.ARCHIVO.get(t.foto_key); if (!o) throw new Error('No está la foto.');
-    const d = await leeTicket(env, new Uint8Array(await o.arrayBuffer()), o.httpMetadata?.contentType || 'image/jpeg', hoy());
+    const hojas = []; for (const k of fotosDe(t)) { const o = await env.ARCHIVO.get(k); if (o) hojas.push({ bytes: new Uint8Array(await o.arrayBuffer()), tipo: o.httpMetadata?.contentType || 'image/jpeg' }); } if (!hojas.length) throw new Error('No está la foto.');
+    const d = await leeTicket(env, hojas, hoy());
     const { es_ticket, dias, pais, ...campos } = d;
     // Abroad there is no factura to ask for, only money to pay back to whoever paid.
     if (pais !== 'MX' && t.canal === 'fisico' && es_ticket) { campos.canal = 'eeuu'; if (!t.pago && !t.personal) Object.assign(campos, { pago: 'persona', reembolso: 'pendiente', a_quien: t.a_quien || t.nombre }); t.canal = 'eeuu'; }
     // The category a person last gave this vendor wins over the guess.
     const regla = d.comercio && await one(env, "SELECT categoria FROM tickets WHERE cat_manual=1 AND id<>? AND ((rfc_emisor<>'' AND rfc_emisor=?) OR lower(comercio)=lower(?)) ORDER BY actualizado DESC LIMIT 1", id, d.rfc_emisor, d.comercio); if (regla) campos.categoria = regla.categoria;
     // What a person already typed wins over what was read.
-    for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && !(k === 'moneda')) delete campos[k];
+    // (a photo added later is there because the first one was missing something, usually the total).
+    for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && k !== 'moneda' && !(t.releer && k === 'total' && campos.total)) delete campos[k]; campos.releer = 0;
     campos.datos = JSON.stringify({ ...d.datos, ...datosDe(t) }); if (!t.limite) campos.limite = limiteDe({ ...t, ...campos }, dias);
     await cambia(env, id, campos);
     if (!es_ticket || !d.comercio) { await aManual(env, id, 'datos', es_ticket ? 'No se alcanza a leer el ticket. Toma otra foto o escribe los datos.' : 'La foto no parece un ticket.'); return false; }
@@ -64,10 +65,12 @@ export async function guardaXML(env, t, bytes, quien = 'Timbre') {
   const p = parseCFDI(new TextDecoder().decode(bytes)); if (p.error) return 'Ese archivo no es una factura (CFDI) válida.';
   const h = p.header, rfc = (await ajustes(env)).f_rfc || '';
   if (rfc && h.receptor_rfc !== rfc) return `La factura está a nombre de ${h.receptor_rfc}, no de ${rfc}.`;
+  if (t.motivo === 'cancelada' && h.uuid === t.uuid) return 'Esa es la factura que cancelaron. Hace falta la nueva.';
   const otro = await one(env, 'SELECT folio FROM tickets WHERE uuid=? AND id<>?', h.uuid, t.id); if (otro) return `Esa factura ya está en ${otro.folio}.`;
   if (t.total && t.moneda === h.moneda && Math.abs(h.total - t.total) > 1 && Math.abs(h.total - t.total - (t.propina || 0)) > 1) return `La factura es por $${h.total.toFixed(2)} y la compra por $${Number(t.total).toFixed(2)}.`;
-  const key = `facturas/${t.folio}.xml`; await env.ARCHIVO.put(key, bytes, { httpMetadata: { contentType: 'application/xml' } });
-  await cambia(env, t.id, { xml_key: key, uuid: h.uuid, factura_total: h.total, iva: t.iva ?? h.iva_trasladado, rfc_emisor: h.emisor_rfc, comercio: t.comercio || h.emisor_nombre || '', total: t.total ?? h.total, fecha: t.fecha || String(h.fecha || '').slice(0, 10), estado: 'facturado', motivo: '', motivo_texto: '' });
+  const key = `facturas/${t.folio}.xml`; if (t.motivo === 'cancelada' && t.xml_key) { const v = await env.ARCHIVO.get(t.xml_key); if (v) await env.ARCHIVO.put(`facturas/${t.folio}-cancelada-${t.uuid.slice(0, 8)}.xml`, await v.arrayBuffer(), { httpMetadata: { contentType: 'application/xml' } }); if (t.pdf_key) await cambia(env, t.id, { pdf_key: '' }); }
+  await env.ARCHIVO.put(key, bytes, { httpMetadata: { contentType: 'application/xml' } });
+  await cambia(env, t.id, { xml_key: key, uuid: h.uuid, factura_total: h.total, iva: t.iva ?? h.iva_trasladado, rfc_emisor: h.emisor_rfc, comercio: t.comercio || h.emisor_nombre || '', total: t.total ?? h.total, fecha: t.fecha || String(h.fecha || '').slice(0, 10), estado: 'facturado', motivo: '', motivo_texto: '', sat_estado: '' }); await run(env, 'UPDATE tickets SET sat_visto=0 WHERE id=?', t.id);
   await anota(env, t.id, `Factura guardada (${h.uuid.slice(0, 8)}…) por $${h.total.toFixed(2)}.`, quien); return '';
 }
 export async function guardaPDF(env, t, bytes) { const key = `facturas/${t.folio}.pdf`; await env.ARCHIVO.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } }); await cambia(env, t.id, { pdf_key: key }); }

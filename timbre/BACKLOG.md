@@ -1,7 +1,5 @@
 # Pendientes de Timbre
+- Bajar del SAT todas las facturas emitidas a nuestro RFC: necesita la e.firma, o que contabilidad mande su descarga.
 - Vuelos de Viva pendientes: a mano, cuando Eric diga.
 - Aerolíneas de Estados Unidos: solo dan recibo; contabilidad decide cómo entran.
-- Revisar con el SAT que cada XML siga vigente (no cancelado).
-- Un ticket largo en varias fotos (hoy, una foto por gasto).
 - Kilometraje y viáticos por día, si alguien los pide.
-- Abrir la app sin señal (hoy se guardan las fotos, pero la app tiene que estar abierta).

@@ -59,7 +59,7 @@ export const fiscales = (aj) => Object.fromEntries(FISCALES.map((k) => [k, aj['f
 export async function anota(env, id, texto, quien = 'Timbre') {
   await run(env, 'INSERT INTO historial (ticket_id, en, quien, texto) VALUES (?,?,?,?)', id, Date.now(), quien, String(texto).slice(0, 600));
 }
-const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
+const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'sat_estado', 'fotos', 'releer', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
 export async function cambia(env, id, campos) {
   const ks = Object.keys(campos).filter((k) => COLUMNAS.has(k)); if (!ks.length) return;
   await run(env, `UPDATE tickets SET ${ks.map((k) => k + '=?').join(', ')}, actualizado=? WHERE id=?`, ...ks.map((k) => campos[k] ?? null), Date.now(), id);
@@ -72,6 +72,8 @@ export function reembolsoDe(t) { if (t.reembolso === 'pagado') return 'pagado'; 
 export const loVe = (yo, t) => !t.personal || yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 export const COMO = ['transferencia', 'cheque', 'efectivo'];
 export const FOLIO = "'T-' || printf('%04d', (SELECT COALESCE(MAX(id),0)+1 FROM tickets))";
+/** Every photo of a ticket, in order. */
+export const fotosDe = (t) => { let m = []; try { m = JSON.parse(t.fotos || '[]'); } catch { /* none */ } return [t.foto_key, ...(Array.isArray(m) ? m : [])].filter(Boolean); };
 export const datosDe = (t) => { try { return JSON.parse(t.datos || '{}') || {}; } catch { return {}; } };
 export const secreto = async (b) => (b && typeof b.get === 'function' ? b.get() : b) || '';
 
@@ -104,5 +106,5 @@ export async function deAntes(env, t) {
   const q = (campo, no) => one(env, `SELECT ${campo} v FROM tickets WHERE id<>? AND ${campo}<>${no} AND ((rfc_emisor<>'' AND rfc_emisor=?) OR (comercio<>'' AND lower(comercio)=lower(?))) ORDER BY actualizado DESC LIMIT 1`, t.id, t.rfc_emisor || '', t.comercio || '').then((r) => r?.v);
   return { a_mano: (await q('a_mano', '0')) || 0, whatsapp: (await q('whatsapp', "''")) || '', correo: (await q('correo_vendedor', "''")) || '' };
 }
-export const MOTIVOS = { directo: 'Se pide directo al comercio', captcha: 'El portal pide comprobar que es una persona', login: 'El portal pide usuario y contraseña', vencido: 'El portal dice que ya pasó el plazo', datos: 'Falta un dato o el portal no reconoce el ticket',
+export const MOTIVOS = { directo: 'Se pide directo al comercio', cancelada: 'El comercio canceló la factura en el SAT', captcha: 'El portal pide comprobar que es una persona', login: 'El portal pide usuario y contraseña', vencido: 'El portal dice que ya pasó el plazo', datos: 'Falta un dato o el portal no reconoce el ticket',
   sin_portal: 'El ticket no trae página para facturar', sin_archivo: 'Se pidió, pero no llegó el XML', error: 'El portal falló varias veces', no_llego: 'Se pidió y no ha llegado', sin_ticket: 'Salió en el estado de cuenta sin factura. Falta el ticket, o pedirla al comercio.', distinta: 'La factura salió con otros datos' };
