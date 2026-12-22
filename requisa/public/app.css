@@ -637,6 +637,7 @@ main.ancho { max-width: 1240px; }
 .guia-pasos li { counter-increment: g; display: grid; grid-template-columns: 22px 1fr; gap: 11px; align-items: start; }
 .guia-pasos li::before { content: counter(g); width: 22px; height: 22px; border-radius: 50%; background: var(--soft);
   color: var(--muted); font-size: .76rem; font-weight: 700; display: grid; place-items: center; }
+.guia-pasos b, .guia-pasos span { grid-column: 2; }
 .guia-pasos b { font-size: .94rem; font-weight: 600; line-height: 1.35; }
 .guia-pasos span { display: block; color: var(--muted); font-size: .86rem; line-height: 1.45; margin-top: 2px; }
 
