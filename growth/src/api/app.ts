@@ -79,6 +79,22 @@ app.get('/api/feed/google-ads/ops', async c => {
   return json(c, { ops });
 });
 
+/** Reservations and visits for the script to upload to Google Ads, hashed by Pulso (nothing readable, nothing kept). */
+app.get('/api/feed/google-ads/conversions', async c => {
+  const denied = await feedAuth(c); if (denied) return denied;
+  if (!c.env.PULSO_CONV) return json(c, { conversions: [] });
+  try { return json(c, { conversions: await c.env.PULSO_CONV.pendientes() }); }
+  catch { return json(c, { conversions: [] }); }
+});
+/** The ones the script uploaded, so Pulso does not hand them over again. */
+app.post('/api/feed/google-ads/conversions', async c => {
+  const denied = await feedAuth(c); if (denied) return denied;
+  const b = z.object({ ids: z.array(z.string().max(100)).max(1000) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!b.success) return fail(c, 400, 'bad_payload', 'Bad ids');
+  if (!c.env.PULSO_CONV) return json(c, { marcados: 0 });
+  return json(c, await c.env.PULSO_CONV.marcar(b.data.ids));
+});
+
 /** The script's result for each operation. Verification happens later, against the live state in the next feed. */
 app.post('/api/feed/google-ads/ops', async c => {
   const denied = await feedAuth(c); if (denied) return denied;

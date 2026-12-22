@@ -40,7 +40,9 @@
   // counts it, so both apps show the same sales. pos_sync copies it into prepaid_daily.
   "services": [
     { "binding": "STRIPE", "service": "wineclub", "entrypoint": "StripeRead" },
-    { "binding": "PULSO", "service": "reservaciones", "entrypoint": "PrepagosRead" }
+    { "binding": "PULSO", "service": "reservaciones", "entrypoint": "PrepagosRead" },
+    // Pulso's ConversionesGoogle: reservations and visits to upload to Google Ads, already hashed (no guest data here)
+    { "binding": "PULSO_CONV", "service": "reservaciones", "entrypoint": "ConversionesGoogle" }
   ],
   // Raw feed payloads, import files and coordinator backups.
   "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "growth-archive" }],

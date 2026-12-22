@@ -16,7 +16,7 @@
 var ENDPOINT = 'https://growth.dos-buhos.workers.dev/api/feed/google-ads'; // direct (not through the Hub's sign-in)
 var APPLY_CHANGES = true; // set to false to keep this script read-only
 var FEED_TOKEN = 'PASTE_TOKEN_HERE';
-var SCRIPT_VERSION = '2026-12-22.2'; // the Growth Terminal shows this, so it is clear which copy is running
+var SCRIPT_VERSION = '2026-12-22.3'; // the Growth Terminal shows this, so it is clear which copy is running
 var DAYS = 90;          // backfill window; overlap re-fetch captures Google's late conversion revisions
 var TERMS_DAYS = 28;
 // The campaign Claude runs on its own (the trial arm of the Google Ads experiment). Changes marked "operador" are
@@ -29,6 +29,7 @@ var OPERATOR_MAX_DAILY = 100;
 
 function main() {
   if (APPLY_CHANGES && !AdsApp.getExecutionInfo().isPreview()) applyApprovedChanges();
+  if (!AdsApp.getExecutionInfo().isPreview()) uploadConversions();
   var tz = AdsApp.currentAccount().getTimeZone();
   var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   var from = Utilities.formatDate(new Date(Date.now() - DAYS * 864e5), tz, 'yyyy-MM-dd');
@@ -297,6 +298,26 @@ function applyOne(o) {
     return removed ? { status: 'applied', detail: 'Negativa quitada: ' + want } : { status: 'skipped', detail: 'Esa negativa ya no estaba en la campaña' };
   }
   return { status: 'failed', detail: 'Tipo de cambio desconocido: ' + o.kind };
+}
+
+// ---------- reservations and visits as offline conversions ----------
+// Pulso sends them already hashed (email and phone, SHA-256); they go to Google Ads as an offline-conversion file for
+// "enhanced conversions for leads" (the conversion actions are named in each row). Each one is uploaded once: the ids
+// uploaded go back so they are not handed over again. Google reports rows it could not match in Tools → Uploads.
+function uploadConversions() {
+  var rows;
+  try { rows = call('get', '/conversions').conversions || []; } catch (e) { Logger.log('No se pudieron leer las conversiones: ' + e); return; }
+  if (!rows.length) return;
+  var up = AdsApp.bulkUploads().newCsvUpload(['Google Click ID', 'Email', 'Phone Number', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency', 'Order ID'],
+    { moneyInMicros: false }).forOfflineConversions();
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    up.append({ 'Google Click ID': '', 'Email': r.em || '', 'Phone Number': r.ph || '', 'Conversion Name': r.accion, 'Conversion Time': r.at,
+      'Conversion Value': r.valor, 'Conversion Currency': 'MXN', 'Order ID': r.id });
+  }
+  up.apply();
+  try { call('post', '/conversions', { ids: rows.map(function (x) { return x.id; }) }); } catch (e) { Logger.log('No se pudo confirmar la subida: ' + e); }
+  Logger.log('Conversiones subidas a Google Ads: ' + rows.length);
 }
 
 // ---------- the campaign Claude runs on its own ----------

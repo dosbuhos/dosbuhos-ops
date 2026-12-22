@@ -15,6 +15,8 @@ interface Fake {
   preview?: boolean;
   keywords?: Record<string, { text: string; enabled: boolean; calls: string[] }>;   // "adGroupId~criterionId"
   campaignNegatives?: { text: string; matchType: string; removed?: boolean }[];
+  conversions?: Row[];                         // what GET /conversions returns
+  uploads?: { columns: string[]; rows: Row[]; applied: boolean }[];
 }
 
 function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; noOperatorName?: boolean; policyBlocks?: boolean } = {}) {
@@ -36,12 +38,14 @@ function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; n
     keywords: () => ({ withIds: (ids: number[][]) => ({ get: () => { const k = fake.keywords?.[`${ids[0]![0]}~${ids[0]![1]}`]; return iter(k ? [{ getText: () => k.text, isEnabled: () => k.enabled, isPaused: () => !k.enabled, pause: () => { k.enabled = false; k.calls.push('pause'); }, enable: () => { k.enabled = true; k.calls.push('enable'); } }] : []); } }) }),
     budgets: () => ({ withIds: () => ({ get: () => iter([]) }) }),
     ads: () => ({ withCondition: () => ({ get: () => iter([]) }) }),
+    bulkUploads: () => ({ newCsvUpload: (columns: string[]) => { const u = { columns, rows: [] as Row[], applied: false }; fake.uploads?.push(u);
+      const up = { forOfflineConversions: () => up, append: (r: Row) => { u.rows.push(r); return up; }, apply: () => { u.applied = true; } }; return up; } }),
     mutate: (op: any) => { opts.mutateLog?.push(op); const ok = !(opts.policyBlocks && op.adGroupCriterionOperation?.create && !op.adGroupCriterionOperation.exemptPolicyViolationKeys); return { isSuccessful: () => ok, getErrorMessages: () => (ok ? [] : ['A policy was violated.']) }; },
   };
   const UrlFetchApp = { fetch: (url: string, opts: any) => {
     const body = opts.payload ? JSON.parse(opts.payload) : null;
     posts.push({ url, body });
-    const text = url.includes('/ops?') ? JSON.stringify({ ops: fake.ops ?? [] }) : '{"ok":true}';
+    const text = url.includes('/ops?') ? JSON.stringify({ ops: fake.ops ?? [] }) : url.endsWith('/conversions') && !opts.payload ? JSON.stringify({ conversions: fake.conversions ?? [] }) : '{"ok":true}';
     return { getResponseCode: () => 200, getContentText: () => text };
   } };
   const Utilities = { formatDate: fmt, parseDate: (s: string) => new Date(`${s.replace(' ', 'T')}-06:00`) };
@@ -182,5 +186,18 @@ describe('the Google Ads Script, run against a stand-in account', () => {
     expect(results!.map(r => r.status)).toEqual(['applied']);
     expect(log).toHaveLength(2);
     expect(log[1].adGroupCriterionOperation.exemptPolicyViolationKeys[0]).toEqual({ policyName: 'ALCOHOL_INFORMATION', violatingText: 'viñedos en san miguel de allende' });
+  });
+
+  it('uploads the hashed reservations as offline conversions and confirms them; nothing in a preview', () => {
+    const conversions = [{ id: '123-reserva', accion: 'Reservación (OpenTable)', em: 'a'.repeat(64), ph: '', at: '2026-12-21 13:00:00-06:00', valor: 1220 }];
+    const uploads: NonNullable<Fake['uploads']> = [];
+    const r = run({ rows: BASE, conversions, uploads });
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]!.applied).toBe(true);
+    expect(uploads[0]!.rows[0]).toMatchObject({ 'Email': 'a'.repeat(64), 'Conversion Name': 'Reservación (OpenTable)', 'Order ID': '123-reserva', 'Conversion Currency': 'MXN' });
+    expect(r.logs.some(l => l.includes('Conversiones subidas'))).toBe(true);
+    const none: NonNullable<Fake['uploads']> = [];
+    run({ rows: BASE, conversions, uploads: none, preview: true });
+    expect(none).toHaveLength(0);
   });
 });

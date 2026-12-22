@@ -252,6 +252,15 @@ each known situation: what to do, why (only numbers from the evidence), what to 
 - Spend-increasing suggestions (add money) are still refused by policy until measurement is mature, capacity is known
   and the mature return is above the floor. That is unchanged.
 
+## Reservations to Google Ads (since 2026-12-22, script 2026-12-22.3)
+
+Enhanced conversions for leads without a developer token: Pulso hashes each web/phone booking and each visit
+(reservaciones/src/conversiones-google.js) and hands them over through its ConversionesGoogle entrypoint, bound here
+as PULSO_CONV. The script asks `GET /api/feed/google-ads/conversions` every run, uploads them with
+`AdsApp.bulkUploads().newCsvUpload(...).forOfflineConversions()` (conversion actions "Reservación (OpenTable)" and
+"Visita (restaurante)", Order ID = `<confirmation>-reserva|visita`), and confirms them with `POST` the same path. Growth
+stores nothing of it. Pulso keeps it off until GOOGLE_CONV_ACTIVO = "1".
+
 ## Claude's own campaign (since 2026-12-22, migration 0021)
 
 Eric asked for a small campaign that Claude runs by itself, checked every day, to see whether it beats MOFU.
