@@ -108,7 +108,8 @@ async function hechosDe(env, persona, mes, ahora) {
 
   // prospects first contacted this month; proposals sent, once per client
   const prospectos = convs.map((c) => ({ c, t: primera(c, RESPONDE) })).filter((x) => en(x.t)).map((x) => ({ cliente: nombre(x.c), fecha: fechaLocal(x.t) }));
-  const cotizaciones = cot.filter((q) => en(q.enviada)).map((q) => ({ cliente: q.cliente || q.evento || 'Sin nombre', fecha: fechaLocal(q.enviada), de: 'Velada' }));
+  const vista = new Set(), otra = (q) => { const k = `${plano(q.cliente)}|${plano(q.evento)}`; return !vista.has(k) && vista.add(k); };   // versions of one proposal are one
+  const cotizaciones = cot.filter((q) => en(q.enviada) && (!plano(q.cliente) || otra(q))).map((q) => ({ cliente: q.cliente || q.evento || 'Sin nombre', fecha: fechaLocal(q.enviada), de: 'Velada' }));
   for (const c of convs) { const t = primera(c, ['propuesta']); if (en(t) && !cot.some((q) => q.enviada && mismoCliente(q.cliente, c.nombre))) cotizaciones.push({ cliente: nombre(c), fecha: fechaLocal(t), de: 'CRM' }); }
 
   // first reply: from when the lead reached this person; one still inside its 24 hours is not judged yet
@@ -145,7 +146,7 @@ export async function mesDe(env, persona, mes, ahora) {
   const fila = cerrado || (await env.DB.prepare('SELECT * FROM kpi_meses WHERE persona = ? AND mes = ?').bind(persona, mes).first());
   const historia = ((await env.DB.prepare("SELECT mes, foto FROM kpi_meses WHERE persona = ? AND aprobado IS NOT NULL AND foto <> '' AND mes <= ? ORDER BY mes DESC LIMIT 6").bind(persona, mes).all()).results || []).map((x) => ({ mes: x.mes, total: JSON.parse(x.foto).total })).reverse();
   const abre = sumarDias(cuerpo.limite, -5);
-  return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, ...cuerpo,
+  return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, tramos: TRAMOS.map((t) => ({ hasta: Number.isFinite(t.hasta) ? t.hasta : null, pct: t.pct })), ...cuerpo,
     entregado: fila?.entregado ? fechaLocal(fila.entregado) : null, puedeEntregar: !fila?.entregado && hoy >= abre, abre,
     aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', obstaculos: fila?.obstaculos || '', plan: fila?.plan || '', historia,
     anterior: mes > DESDE ? sumarDias(`${mes}-01`, -1).slice(0, 7) : null, siguiente: mes < hoy.slice(0, 7) ? sumarDias(fin, 1).slice(0, 7) : null };

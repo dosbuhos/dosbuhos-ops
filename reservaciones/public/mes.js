@@ -112,11 +112,31 @@ function pintar() {
   <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
     <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
     <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd></div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>
-  <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}${escrito()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
+  <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}<button class="btn" data-reglas>Reglas: qué cuenta y qué no</button>${escrito()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
 }
 
 // ---- the sheets ----
 const campo = (id, t, html, pie = '') => `<div class="campo"><label for="${id}">${t}</label>${html}${pie ? `<small>${pie}</small>` : ''}</div>`;
+/** The rules, in plain words, with the same numbers the server scores with. */
+function reglas() {
+  const M = D.metas, P = D.pesos, T = D.tramos, b = (t, xs) => `<section><h3>${t}</h3><ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul></section>`;
+  return `<div class="cab"><h2 id="hoja-t">Reglas de los puntos</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div><div class="reglas">`
+    + b('Qué es una venta', ['Solo cuentan las <b>ventas nuevas</b>: el evento que un cliente confirma ese mes.', 'Cada venta cuenta <b>una sola vez</b>, en el mes en que se confirma y por su valor total, sin IVA ni propina.',
+      '<b>Los pagos no son ventas.</b> No cuentan anticipos, mensualidades ni liquidaciones de eventos ya vendidos, ni los depósitos en garantía.', 'Una cotización, una fecha apartada o un cliente interesado todavía no es venta.'])
+    + '<p class="nota ambar"><b>Ejemplo.</b> Una boda de $100,000 se confirma en mayo y se paga en cuatro partes. Cuentan $100,000 en mayo. El pago de $25,000 de noviembre no suma nada en noviembre.</p>'
+    + b('Dónde se registra cada venta', ['<b>Bodas y eventos:</b> en Velada, con tu nombre en “Prepara” y la cotización en Confirmada.', '<b>Si no pasó por Velada:</b> en el CRM, marcada Ganada y con el monto real. Sin monto real no cuenta.',
+      '<b>Recorridos privados, pedidas de mano y eventos pequeños:</b> en “Registrar una venta pequeña”.', '<b>Restaurante:</b> cuenta por ahora, pero queda marcado “Por revisar” y Eric puede quitarlo.', '<b>Vino y club:</b> van en “Registrar una venta de vino”. Suman al bono, no a las ventas.'])
+    + b(`Ventas, ${P.ventas} puntos`, [`${pesos(M.ventas)} en el mes dan los ${P.ventas} puntos. Vender más suma más, hasta ${(P.ventas * M.tope) / 100} puntos con ${pesos((M.ventas * M.tope) / 100)}.`, `Con menos de ${pesos(M.piso)} no hay puntos de ventas.`, `El mínimo del mes es ${pesos(M.minimo)}. Por debajo se abre una revisión.`])
+    + b(`Prospectos y cotizaciones, ${P.cotizaciones} puntos`, [`La meta es contactar ${M.prospectos} prospectos nuevos y mandar ${M.cotizaciones} cotizaciones. Cada una vale la mitad.`, 'Un prospecto cuenta el mes en que lo contactas por primera vez. Varias versiones de la misma propuesta cuentan como una.'])
+    + b(`Visitas de campo, ${P.visitas} puntos`, [`La meta es ${M.visitas} al mes.`, 'Es una reunión en persona con un cliente potencial o con alguien que puede traer clientes: hoteles, planners, agencias, fotógrafos, floristas, empresas, venues o ferias.', 'Para que cuente lleva fecha, con quién hablaste y qué salió. Una llamada no es visita.'])
+    + b(`Tiempo de respuesta, ${P.respuesta} puntos`, ['Toda consulta se contesta en menos de 24 horas desde que te llega.', 'Los correos se marcan solos. Las llamadas y los WhatsApp los marcas tú en el CRM.'])
+    + b(`Reporte y CRM al día, ${P.reporte} puntos`, [`La mitad es mover algo en el CRM ${M.porSemana} días de cada semana.`, 'La otra mitad es entregar el reporte a más tardar el último día hábil del mes. Tarde vale la mitad.'])
+    + b(`Conducta y marca, ${P.conducta} puntos`, ['Toda propuesta se aprueba antes de mandarla al cliente.', 'Eric confirma este punto al cerrar el mes.', 'Cada incidencia en un evento resta 10 puntos, hasta 20.'])
+    + b('Bono de vino, 5 puntos', [`Se gana con ${pesos(M.vino)} o más en el mes, en botellas e inscripciones al club, sin IVA.`])
+    + b('Niveles', ['<b>96 o más:</b> Sobresaliente.', '<b>80 a 95:</b> Progresando.', '<b>64 a 79:</b> En desarrollo, con plan de mejora a 60 días.', '<b>Menos de 64:</b> Por debajo del estándar, con revisión formal.'])
+    + b('Comisión', [...T.map((t, i) => (i === 0 ? `Hasta ${pesos(t.hasta)} vendidos en el mes: sin comisión.` : t.hasta ? `Hasta ${pesos(t.hasta)}: ${t.pct} %.` : `Más de ${pesos(T[i - 1].hasta)}: ${t.pct} %.`)), 'El porcentaje se aplica a todo lo vendido en el mes, y se paga cuando el cliente liquida el 100 %.'])
+    + '</div>';
+}
 const HOJAS = {
   visita: () => ['Registrar una visita', campo('quien', 'Qué lugar o negocio visitaste', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>') + campo('contacto', 'Con quién hablaste', '<input id="contacto" name="contacto" maxlength="120" autocomplete="off" required>') + campo('telefono', 'Su teléfono o correo (opcional)', '<input id="telefono" name="telefono" maxlength="120" autocomplete="off">')
     + `<fieldset><legend>Qué es</legend><div class="op">${D.clases.visita.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>`
@@ -125,7 +145,7 @@ const HOJAS = {
   vino: () => ['Registrar una venta de vino', campo('quien', 'A quién le vendiste', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
     + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.vino.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>`
     + campo('monto', 'Monto sin IVA', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>') + campo('fecha', 'Cuándo', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`), 'Guardar venta'],
-  chica: () => ['Registrar una venta pequeña', '<p>Para lo que no pasa por Velada ni por el CRM. Regístrala una vez, cuando la cierras.</p>' + campo('quien', 'Cliente', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
+  chica: () => ['Registrar una venta pequeña', '<p>Para lo que no pasa por Velada ni por el CRM. Regístrala una vez, cuando el cliente la confirma. <b>Los pagos de eventos ya vendidos no se registran.</b></p>' + campo('quien', 'Cliente', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
     + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.venta.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div><small>Restaurante cuenta por ahora y queda marcado para que Eric lo revise.</small></fieldset>`
     + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>') + campo('fecha', 'Cuándo la cerraste', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`), 'Guardar venta'],
   venta: () => ['Agregar una venta que falta', campo('cliente', 'Cliente o evento', '<input id="cliente" name="cliente" maxlength="120" autocomplete="off" required>') + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>'), 'Agregar venta'],
@@ -163,6 +183,7 @@ document.addEventListener('click', async (e) => {
   if ('otra' in x) return abrir(location.hash.slice(1));
   if (x.mes) return abrir(x.mes, true);
   if (x.kpi) { S.abre = S.abre === x.kpi ? '' : x.kpi; pintar(); return $(`[data-kpi="${x.kpi}"]`)?.focus(); }
+  if ('reglas' in x) { $('#hoja').innerHTML = reglas(); $('#hoja').showModal(); $('#hoja').scrollTop = 0; return; }
   if (x.hoja) return hoja(x.hoja);
   const va = async (ruta, cuerpo, dicho) => { b.disabled = true; try { D = await pedir(ruta, cuerpo); pintar(); if (dicho) avisar(dicho); } catch (err) { b.disabled = false; avisar(err.message); } };
   if (x.quitar) { if (b.dataset.seguro) return va('/registro/quitar', { id: Number(x.quitar) }, 'Quitado.'); b.dataset.seguro = '1'; b.textContent = '¿Quitar? Toca otra vez'; return; }

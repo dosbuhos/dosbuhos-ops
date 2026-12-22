@@ -109,3 +109,9 @@ test('small sales count once, the restaurant is flagged, and his two answers tra
   r = (await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos y iPad.', plan: 'Cuatro hoteles.' }, luis, T('2027-02-03'))).cuerpo;
   assert.equal(r.obstaculos, 'Falta plan de datos y iPad.'); assert.equal(r.entregado, '2027-01-29'); assert.equal(r.hechos.reporte, 100);   // editing later is not late
 });
+
+test('two versions of the same proposal are one quote', async () => {
+  const { v, env } = await enero(), antes = (await mesDe(env, 'luis', '2027-01', T('2027-01-31'))).hechos.cotizaciones;
+  v.db.exec("INSERT INTO quotes (id, por, cliente, evento, estado, data) VALUES ('v2', 'Luis Quezada', 'Febrero SA', 'Cena', 'enviada', '{}'), ('v3', 'Luis Quezada', 'Febrero SA', 'Posada', 'enviada', '{}')"); v.db.exec("UPDATE quote_hitos SET en = '2027-01-28 18:00:00' WHERE quote_id IN ('v2', 'v3')");
+  assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-01-31'))).hechos.cotizaciones, antes + 1);
+});
