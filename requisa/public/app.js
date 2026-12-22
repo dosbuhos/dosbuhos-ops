@@ -238,6 +238,33 @@ function hojaNueva() {
   }).catch(() => {});
 }
 
+function barrasMes(meses) {
+  const max = Math.max(...meses.map((m) => m.total), 1);
+  return `<div class="chispa" style="height:60px">${meses.slice(-18).map((m, i, a) =>
+    `<i style="height:${Math.max(3, (m.total / max) * 100)}%" class="${i === a.length - 1 ? 'ult' : ''}" title="${m.mes}: ${money(m.total)}"></i>`).join('')}</div>
+    <div class="sec" style="margin-top:6px"><small>${meses.at(-18)?.mes || meses[0].mes}</small><small>${meses.at(-1).mes} · ${money(meses.at(-1).total)}</small></div>`;
+}
+
+const puedoAprobar = (r) => {
+  if (r.solicitante === S.yo.email) return false;
+  if (r.monto_estimado < S.ajustes.umbral_direccion) return S.yo.jefe;
+  return S.yo.dueno;
+};
+
+const titulo = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+const ESTADO_CHIP = { pendiente: 'ambar', aprobada: 'azul', rechazada: 'rojo', comprada: 'azul', recibida: 'verde', cerrada: '', cancelada: '' };
+
+const filaRequisicion = (r) => `
+  <button class="fila" data-req="${r.id}">
+    <span class="fila-t">
+      <b>${esc(r.folio)} · ${esc(r.solicitante_nombre)}</b>
+      <span class="meta">${esc(titulo(r.area))} · ${esc(r.motivo || 'Sin motivo')}</span>
+      <span class="meta">${hace(r.creado_at)}${r.facturas ? ` · ${r.facturas} factura${r.facturas > 1 ? 's' : ''}` : ''}</span>
+    </span>
+    <span class="fila-v"><span class="v tnum">${money(r.monto_estimado)}</span>
+      <span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(r.estado)}</span></span>
+  </button>`;
+
 // ---------- para qué fue cada compra ----------
 // Brenda ya captura las facturas; lo único que se le pide de más es un toque que diga si la
 // compra fue de la operación o de un evento. El área no se pregunta: sale sola de los
