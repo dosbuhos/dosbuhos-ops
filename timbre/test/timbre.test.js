@@ -187,3 +187,32 @@ test('la tarjeta de una persona se recuerda: el siguiente ticket ya queda por re
   const antes = globalThis.fetch; globalThis.fetch = async () => new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'ticket', input: { es_ticket: true, pais: 'MX', comercio: 'Amazon', fecha: '2026-12-20', total: 300, moneda: 'MXN', tarjeta: '**** 4417', categoria: 'otros', codigos: [] } }], stop_reason: 'tool_use' }), { headers: { 'content-type': 'application/json' } });
   try { await leer(env, 2); } finally { globalThis.fetch = antes; } const t = await fila(env, 2); assert.deepEqual([t.tarjeta, t.pago, t.reembolso, t.a_quien], ['4417', 'persona', 'pendiente', 'Eric']);
 });
+
+const conLectura = async (input, fn) => { const antes = globalThis.fetch; globalThis.fetch = async () => new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'ticket', input: { es_ticket: true, pais: 'MX', moneda: 'MXN', categoria: 'comidas', codigos: [], ...input } }], stop_reason: 'tool_use' }), { headers: { 'content-type': 'application/json' } }); try { return await fn(); } finally { globalThis.fetch = antes; } };
+test('una foto borrosa pide otra de cerca; la de cerca corrige lo leído, no lo escrito', async () => {
+  const env = entorno({ ANTHROPIC_API_KEY: 'k' }); await siembra(env, [{ canal: 'fisico', estado: 'leyendo', foto_key: 'f.jpg', nombre: 'Eric', creado_por: 'eric@dosbuhos.com' }]); const jpg = { httpMetadata: { contentType: 'image/jpeg' } }; await env.ARCHIVO.put('f.jpg', new Uint8Array(900), jpg);
+  const api = (r, m, b, h = {}) => worker.fetch(new Request(`${U}/api/${r}`, { method: m, headers: h, body: b }), env), sube = (q = '') => api('tickets/1/foto' + q, 'POST', new Uint8Array(900), { 'content-type': 'image/jpeg' });
+  assert.equal(await conLectura({ comercio: 'La Fonda', fecha: '2026-12-20', total: 80, codigos: [{ nombre: 'Folio', valor: 'A1?2' }], ilegible: ['Total', 'Folio'] }, () => leer(env, 1)), false);
+  let t = await fila(env, 1); assert.deepEqual([t.estado, t.motivo, t.dudas], ['manual', 'foto', '["total","Folio"]']); assert.match(t.motivo_texto, /el total y Folio/);
+  assert.equal((await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.length, 0);   // whoever has the paper first
+  await api('tickets/1', 'PUT', JSON.stringify({ fecha: '2026-12-19' })); assert.equal((await fila(env, 1)).estado, 'manual');
+  await sube('?sigue=1'); assert.equal(env.corridas.length, 0); await sube(); assert.equal(env.corridas.length, 1); t = await fila(env, 1); assert.deepEqual([t.releer, t.estado, JSON.parse(t.fotos).length], [1, 'leyendo', 2]);
+  assert.equal(await conLectura({ comercio: 'La Fonda', fecha: '2026-12-20', total: 860, codigos: [{ nombre: 'Folio', valor: 'A182' }], ilegible: [] }, () => leer(env, 1)), true);
+  t = await fila(env, 1); assert.deepEqual([t.total, t.fecha, JSON.parse(t.datos), t.dudas, t.releer], [860, '2026-12-19', { Folio: 'A182' }, '[]', 0]);
+});
+test('escribir lo que no se leía basta para seguir, y a la tercera foto ya no se pide otra', async () => {
+  const env = entorno({ ANTHROPIC_API_KEY: 'k' }); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'foto', dudas: '["Folio"]', datos: '{"Folio":"?"}', comercio: 'X', fecha: '2026-12-20', total: 5, foto_key: 'f.jpg', fotos: '["f.jpg.1","f.jpg.2"]' }]);
+  await worker.fetch(new Request(U + '/api/tickets/1', { method: 'PUT', body: JSON.stringify({ datos: { Folio: 'A9' } }) }), env); let t = await fila(env, 1); assert.deepEqual([t.estado, t.dudas, t.escrito, env.corridas.length], ['tramite', '[]', '["datos.Folio"]', 1]);
+  for (const k of ['f.jpg', 'f.jpg.1', 'f.jpg.2']) await env.ARCHIVO.put(k, new Uint8Array(900), { httpMetadata: { contentType: 'image/jpeg' } }); await env.DB.prepare('UPDATE tickets SET releer=1').run();
+  await conLectura({ comercio: 'X', total: 5, fecha: '2026-12-20', ilegible: ['Caja', 'Folio'] }, () => leer(env, 1)); t = await fila(env, 1); assert.deepEqual([t.motivo, t.dudas, JSON.parse(t.datos).Folio], ['datos', '["Caja"]', 'A9']);
+});
+test('si el portal todavía no tiene el ticket se intenta cada día; un captcha no', async () => {
+  const { aManual, cuandoOtra } = await import('../src/proceso.js'), env = entorno(), u = 'https://ejemplo.com/', lejos = '2099-01-01', f = { canal: 'fisico', estado: 'tramite', url: u, fecha: '2026-12-20', total: 9 };
+  await siembra(env, [{ ...f, comercio: 'A', limite: lejos }, { ...f, comercio: 'B', limite: lejos }, { ...f, comercio: 'C', limite: lejos }]);
+  await aManual(env, 1, 'todavia', 'No está registrado.'); await aManual(env, 2, 'captcha'); await aManual(env, 3, 'todavia', 'No está.'); let t = await fila(env, 1); assert.deepEqual([t.motivo, t.revisiones, t.revisar > Date.now()], ['todavia', 1, true]); assert.equal((await fila(env, 2)).revisar, 0);
+  const lista = async () => (await (await worker.fetch(new Request((await liga(env)) + '/datos'), env)).json()).tickets.map((x) => x.comercio); assert.deepEqual(await lista(), ['B']);
+  await worker.fetch(new Request(U + '/api/tickets/3/marca', { method: 'POST', body: JSON.stringify({ que: 'pedida' }) }), env); await env.DB.prepare('UPDATE tickets SET revisar=1').run(); env.corridas.length = 0;
+  await worker.scheduled({ cron: '*/30 * * * *' }, env); assert.deepEqual(env.corridas.map((c) => c.params.id), [1]); assert.equal((await fila(env, 1)).estado, 'tramite');
+  await env.DB.prepare("UPDATE tickets SET limite='2020-01-01', revisiones=3 WHERE id=1").run(); await aManual(env, 1, 'todavia', 'x'); t = await fila(env, 1); assert.deepEqual([t.motivo, t.revisar], ['datos', 0]); assert.match(t.motivo_texto, /4 intentos/); assert.ok((await lista()).includes('A'));
+  assert.equal(cuandoOtra({ url: u, limite: '', revisiones: 10 }, 'todavia'), 0); assert.ok(cuandoOtra({ url: u, limite: '', revisiones: 9 }, 'todavia')); assert.equal(cuandoOtra({ url: u, limite: lejos, revisiones: 5 }, 'error'), 0);
+});

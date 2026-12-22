@@ -10,8 +10,10 @@ export async function ligaValida(env, token, ahora = Date.now()) {
   const [exp, f] = String(token).split('-'); if (!exp || !f || parseInt(exp, 36) * 1000 < ahora) return false;
   const q = await firma(env, 'resumen.' + exp); let d = q.length ^ f.length; for (let i = 0; i < q.length; i++) d |= q.charCodeAt(i) ^ (f.charCodeAt(i) || 0); return d === 0;
 }
+// A blurry ticket is first for whoever has the paper: it reaches this list after two days.
+// One the robot tries again every day comes here only when its deadline is four days away; the robot keeps trying meanwhile.
 // Amazon and Mercado Libre orders stay in the app: only whoever holds the account can ask for those.
-export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND motivo NOT IN ('cuenta','lista') AND canal<>'eeuu' AND personal=0 ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
+export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND motivo NOT IN ('cuenta','lista') AND NOT (motivo='foto' AND creado > (unixepoch()-172800)*1000) AND NOT (estado='manual' AND revisar>0 AND motivo IN ('todavia','error') AND (limite='' OR limite > date('now','+4 days'))) AND canal<>'eeuu' AND personal=0 ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
 const POR_PAGAR = "SELECT * FROM tickets WHERE reembolso='pendiente' AND total IS NOT NULL AND estado<>'duplicado' ORDER BY a_quien, fecha, id";
 /** What the company owes to people, each with the amount to pay. What people owe the company stays in the app. */
 export const porPagar = async (env) => (await all(env, POR_PAGAR)).filter((t) => !debe(t)).map((t) => ({ ...t, total: montoReembolso(t) }));

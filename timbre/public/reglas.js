@@ -29,6 +29,7 @@ export function uno(t, x) {
   if (a && a !== 'lote') return n;                                                             // a file on its way: only marked
   for (const k of ['comercio', 'nota', 'fecha', 'categoria', 'a_quien', 'correo_vendedor', 'telefono', 'url', 'datos']) if (k in b) n[k] = b[k];
   if ('total' in b) { n.total = numero(b.total); if (b.total && n.total === null) throw new Error('El total no es un número.'); }
+  if (['foto', 'todavia'].includes(t.motivo) && t.estado === 'manual' && ['comercio', 'fecha', 'total', 'datos'].some((k) => k in b)) { const d = b.datos || {}; n.dudas = (t.dudas || []).filter((x) => !(x in b) && !(d[x] && d[x] !== t.datos?.[x])); if (!n.dudas.length && n.comercio) Object.assign(n, { estado: 'tramite', motivo: '', motivo_texto: '' }); }
   if ('whatsapp' in b) { const d = digitos(b.whatsapp); if (d && d.length < 10) throw new Error('Ese WhatsApp no está completo. Son 10 dígitos.'); n.whatsapp = d.length === 10 ? '52' + d : d; }
   if ('personal' in b || 'parte' in b || 'pago' in b) { const p = reparto(n, b, ''); if (p.error) throw new Error(p.error); Object.assign(n, p.c, { personal: !!p.c.personal }); }
   n.monto_r = n.reembolso ? montoReembolso(n) : 0; n.debe = !!n.reembolso && debe(n); return n;

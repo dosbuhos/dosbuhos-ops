@@ -5,9 +5,9 @@ export const pesos = (n, m = 'MXN') => (n == null ? 'Sin monto' : `$${Number(n).
 export const dia = (f, largo = false) => (f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: largo ? 'long' : 'short', timeZone: 'UTC' }).replace('.', '') : 'Sin fecha');
 export const faltan = (f, hoy) => Math.round((Date.parse(f + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 86400000);
 export const plazo = (f, hoy) => { if (!f) return ''; const d = faltan(f, hoy); return d < 0 ? `El plazo pasó el ${dia(f)}` : d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`; };
-/** A short message; with `accion` = [texto, fn] it carries one button (Deshacer, Tomar otra). */
-export function toast(msg, clase = '', accion = null) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; if (accion) { const b = document.createElement('button'); b.type = 'button'; b.textContent = accion[0]; b.onclick = () => { t.hidden = true; accion[1](); }; t.append(b); }
+/** A short message; each `accion` = [texto, fn] is a button on it (Deshacer, Otro ticket). */
+export function toast(msg, clase = '', ...acciones) { const accion = acciones.find(Boolean);
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; for (const a of acciones) if (a) { const b = document.createElement('button'); b.type = 'button'; b.textContent = a[0]; b.onclick = () => { t.hidden = true; a[1](); }; t.append(b); }
   t.hidden = false; try { t.hidePopover(); t.showPopover(); } catch { /* old phone: shows under the sheet */ } clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, clase === 'mal' || accion ? 6000 : 2600);
 }
 export async function pide(ruta, opc = {}) {

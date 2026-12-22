@@ -4,10 +4,23 @@ import { leeTicket, buscaPortal } from './leer.js';
 import { buscaEnContabilidad } from './contabilidad.js';
 import { pide, herramienta } from './claude.js';
 import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
-import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe } from './comun.js';
+import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes, fotosDe, lista, pideCerca } from './comun.js';
 
+// Sellers often upload their sales days later, and portals go down: those are worth another look every day, until the deadline
+// (or a few tries without one). A human check, a sign-in or a missing piece would only stop the robot again.
+const OTRA_VEZ = { todavia: 30, error: 5 }, DIA = 86_400_000;
+export function cuandoOtra(t, motivo, ahora = Date.now()) {
+  const n = t.revisiones || 0; if (!OTRA_VEZ[motivo] || !t.url || t.a_mano === 1 || n >= (t.limite ? OTRA_VEZ[motivo] : Math.min(10, OTRA_VEZ[motivo]))) return 0;
+  const en = ahora + DIA; return t.limite && new Date(en).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }) > t.limite ? 0 : en;
+}
 export async function aManual(env, id, motivo, texto) {
-  await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300) });
+  const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), en = cuandoOtra(t, motivo);
+  if (en) {
+    await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo]).slice(0, 300), revisar: en, revisiones: (t.revisiones || 0) + 1 });
+    await anota(env, id, `${texto || MOTIVOS[motivo]} Se intenta otra vez mañana.`); return;
+  }
+  if (motivo === 'todavia') { motivo = 'datos'; texto = t.revisiones ? `Después de ${t.revisiones + 1} intentos en varios días el portal sigue sin tener el ticket. Revisa que los códigos estén bien.` : texto; }
+  await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300), revisar: 0 });
   await anota(env, id, `Necesita a una persona: ${texto || MOTIVOS[motivo] || motivo}`);
 }
 
@@ -25,20 +38,28 @@ export async function leer(env, id) {
   if (t.foto_key && (!t.comercio || t.releer)) {
     await cambia(env, id, { estado: 'leyendo' });
     const hojas = []; for (const k of fotosDe(t)) { const o = await env.ARCHIVO.get(k); if (o) hojas.push({ bytes: new Uint8Array(await o.arrayBuffer()), tipo: o.httpMetadata?.contentType || 'image/jpeg' }); } if (!hojas.length) throw new Error('No está la foto.');
-    const d = await leeTicket(env, hojas, hoy());
-    const { es_ticket, dias, pais, ...campos } = d;
+    const d = await leeTicket(env, hojas, hoy()), escrito = new Set(lista(t.escrito));
+    // Another photo came in while this one was being read: the run that came with it reads them all.
+    if ((await one(env, 'SELECT fotos FROM tickets WHERE id=?', id))?.fotos !== t.fotos) return false;
+    const { es_ticket, dias, pais, dudas: vistas, ...campos } = d, dudas = vistas.filter((x) => !escrito.has(x) && !escrito.has('datos.' + x));
     // Abroad there is no factura to ask for, only money to pay back to whoever paid.
     if (pais !== 'MX' && t.canal === 'fisico' && es_ticket) { campos.canal = 'eeuu'; if (!t.pago && !t.personal) Object.assign(campos, { pago: 'persona', reembolso: 'pendiente', a_quien: t.a_quien || t.nombre }); t.canal = 'eeuu'; }
     // The category a person last gave this vendor wins over the guess.
     const regla = d.comercio && await one(env, "SELECT categoria FROM tickets WHERE cat_manual=1 AND id<>? AND ((rfc_emisor<>'' AND rfc_emisor=?) OR lower(comercio)=lower(?)) ORDER BY actualizado DESC LIMIT 1", id, d.rfc_emisor, d.comercio); if (regla) campos.categoria = regla.categoria;
-    // What a person already typed wins over what was read.
-    // (a photo added later is there because the first one was missing something, usually the total).
-    for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && k !== 'moneda' && !(t.releer && k === 'total' && campos.total)) delete campos[k]; campos.releer = 0;
-    campos.datos = JSON.stringify({ ...d.datos, ...datosDe(t) }); if (!t.limite) campos.limite = limiteDe({ ...t, ...campos }, dias);
+    // What a person typed always wins. A second reading, with more photos, corrects the first one.
+    for (const k of Object.keys(campos)) if (k !== 'datos' && k !== 'canal' && (escrito.has(k) || (t[k] && k !== 'moneda' && (!t.releer || !campos[k] || k === 'a_mano' || (k === 'categoria' && t.cat_manual))))) delete campos[k];
+    const antes = datosDe(t), suyos = Object.fromEntries(Object.entries(antes).filter(([k]) => escrito.has('datos.' + k)));
+    Object.assign(campos, { releer: 0, dudas: JSON.stringify(dudas), datos: JSON.stringify(t.releer && Object.keys(d.datos).length ? { ...d.datos, ...suyos } : { ...d.datos, ...antes }) }); if (!t.limite || (t.releer && campos.fecha && campos.fecha !== t.fecha)) campos.limite = limiteDe({ ...t, ...campos }, dias);
     // Somebody's own card: once one ticket says so, the next ones with that card already know who has to be paid back.
     if (campos.tarjeta && !t.pago && !t.personal && t.canal === 'fisico') { const a = await one(env, "SELECT pago, a_quien FROM tickets WHERE tarjeta=? AND pago<>'' AND personal=0 AND id<>? ORDER BY actualizado DESC LIMIT 1", campos.tarjeta, id); if (a?.pago === 'persona') { await cambia(env, id, { pago: 'persona', reembolso: 'pendiente', a_quien: a.a_quien || t.nombre }); await anota(env, id, `Tarjeta ${campos.tarjeta}: es de ${a.a_quien || t.nombre}. Se le reembolsa.`); } }
     await cambia(env, id, campos);
-    if (!es_ticket || !d.comercio) { await aManual(env, id, 'datos', es_ticket ? 'No se alcanza a leer el ticket. Toma otra foto o escribe los datos.' : 'La foto no parece un ticket.'); return false; }
+    if (!es_ticket) { await aManual(env, id, 'datos', 'La foto no parece un ticket.'); return false; }
+    // Ask for a close-up while whoever took it still has the paper at hand. With a QR the portal usually knows the codes already;
+    // after three photos it is the ticket that cannot be read, not the picture.
+    const faltan = !(d.comercio || t.comercio) ? ['comercio'] : dudas.filter((x) => !t.qr || ['comercio', 'total', 'fecha'].includes(x));
+    if (faltan.length && t.canal !== 'eeuu' && !t.personal) {
+      const pdf = /\.pdf$/.test(t.foto_key), otra = !pdf && hojas.length < 3; await aManual(env, id, otra ? 'foto' : 'datos', otra ? pideCerca(faltan) : `${pideCerca(faltan).split('. ')[0]}. Escríbelo en Corregir los datos.`); return false;
+    }
     await anota(env, id, `Leído: ${d.comercio}${d.total ? ` por $${d.total.toFixed(2)} ${d.moneda}` : ''}${d.fecha ? `, ${d.fecha}` : ''}.`);
   } else if (!t.limite) await cambia(env, id, { limite: limiteDe(t) });
   // A US receipt is done once it is read: there is no factura to ask for, only money to pay back.

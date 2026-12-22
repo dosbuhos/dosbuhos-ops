@@ -2,7 +2,7 @@
 // answers /api/* (signed by the Hub) and /b/* (the signed roll-up link). The job for each ticket is src/flujo.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe } from './comun.js';
+import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes, fotosDe, lista } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
 import { numero, reparto, MARCAS } from '../public/reglas.js';
@@ -28,7 +28,7 @@ export async function arranca(env, id) {
   const t = await one(env, 'SELECT corrida FROM tickets WHERE id=?', id);
   await env.FLUJO.create({ id: `t${id}-${t.corrida}-${Date.now().toString(36)}`, params: { id, corrida: t.corrida } });
 }
-const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref });
+const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref, dudas: lista(t.dudas), revisar: t.estado === 'manual' && !t.personal && ['todavia', 'error'].includes(t.motivo) ? t.revisar : 0 });
 
 const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 async function borra(env, t) { for (const k of fotosDe(t).slice(1)) await env.ARCHIVO.delete(k); for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
@@ -100,8 +100,10 @@ async function api(request, env, yo, url) {
       const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp'].includes(tipo)) return mal('Manda una foto.', 415); if (!t.foto_key) return mal('Ese gasto no tiene ticket.');
       const l = fotosDe(t).slice(1), n = Number(url.searchParams.get('n')) || l.length + 1; if (n < 1 || n > 6 || n > l.length + 1) return mal('Son hasta 7 fotos por ticket.');
       const b = await request.arrayBuffer(); if (b.byteLength < 800 || b.byteLength > 8e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
-      const key = `${t.foto_key}.${n}`; await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } }); l[n - 1] = key; await cambia(env, t.id, { fotos: JSON.stringify(l) });
-      const lote = url.searchParams.has('n'); if (lote ? url.searchParams.get('fin') === '1' && t.estado === 'nuevo' : ['nuevo', 'manual'].includes(t.estado) || t.canal === 'eeuu') { if (!lote) { await cambia(env, t.id, { releer: 1, estado: 'leyendo' }); await anota(env, t.id, 'Agregó otra foto del ticket.', yo.nombre); } await arranca(env, t.id); }
+      const key = `${t.foto_key}.${n}`; await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } }); const nueva = !l[n - 1]; l[n - 1] = key; await cambia(env, t.id, { fotos: JSON.stringify(l) });
+      // Read again, unless more are coming (`sigue`) or the portal is already being worked on with what there was.
+      const lote = url.searchParams.has('n'), primera = lote && t.estado === 'nuevo', leer = lote ? url.searchParams.get('fin') === '1' && (primera || nueva) : url.searchParams.get('sigue') !== '1';
+      if (leer && (primera || ['nuevo', 'leyendo', 'manual'].includes(t.estado) || t.canal === 'eeuu')) { if (!primera) { await cambia(env, t.id, { releer: 1, estado: 'leyendo' }); await anota(env, t.id, 'Agregó otra foto del ticket.', yo.nombre); } await arranca(env, t.id); }
       return json({ ok: true, fotos: l.length + 1 });
     }
     if (a === 'mini' && m === 'PUT') { const b = await request.arrayBuffer(); if (t.foto_key && b.byteLength > 200 && b.byteLength < 90_000) await env.ARCHIVO.put(t.foto_key + '.mini', b, { httpMetadata: { contentType: 'image/jpeg' } }); return json({ ok: true }); }
@@ -122,10 +124,14 @@ async function api(request, env, yo, url) {
       if (('personal' in b || 'parte' in b) && !suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede hacerlo personal.', 403);
       if ('url' in b) { c.url = b.url ? urlSegura(b.url) : ''; if (b.url && !c.url) return mal('Esa página no se puede abrir.'); if (c.url !== t.url) c.qr = ''; }
       if (b.datos && typeof b.datos === 'object') c.datos = JSON.stringify(Object.fromEntries(Object.entries(b.datos).slice(0, 25).filter(([k, v]) => txt(k, 60) && txt(v)).map(([k, v]) => [txt(k, 60), txt(v)])));
-      await cambia(env, t.id, c); if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } return json({ ok: true });
+      // Typed by a person: no later reading changes it. If that was what could not be read, Timbre goes on by itself.
+      const viejos = datosDe(t), nuevos = c.datos ? datosDe(c) : {}, tecleado = [...['comercio', 'fecha', 'total', 'telefono', 'whatsapp', 'correo_vendedor', 'url'].filter((x) => x in c && c[x] !== t[x]), ...Object.keys(nuevos).filter((x) => nuevos[x] !== viejos[x]).map((x) => 'datos.' + x)];
+      if (tecleado.length) { c.escrito = JSON.stringify([...new Set([...lista(t.escrito), ...tecleado])]); c.dudas = JSON.stringify(lista(t.dudas).filter((x) => !tecleado.includes(x) && !tecleado.includes('datos.' + x))); }
+      const listo = ['foto', 'todavia'].includes(t.motivo) && t.estado === 'manual' && tecleado.length && !lista(c.dudas).length && (c.comercio ?? t.comercio); if (listo) Object.assign(c, { estado: 'tramite', motivo: '', motivo_texto: '' });
+      await cambia(env, t.id, c); if (listo) { await anota(env, t.id, 'Escribió lo que no se leía.', yo.nombre); await arranca(env, t.id); } if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } return json({ ok: true });
     }
     if (!a && m === 'DELETE') { if (!suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede borrarlo.', 403); await borra(env, t); return json({ ok: true }); }
-    if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '', ...(t.a_mano === 1 ? { a_mano: -1 } : {}) }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
+    if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '', dudas: '[]', ...(t.a_mano === 1 ? { a_mano: -1 } : {}) }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
     if (m === 'POST' && a === 'archivo') return recibeArchivo(request, env, t, yo.nombre);
     if (m === 'POST' && a === 'marca') {
       const { que } = await request.json().catch(() => ({}));
@@ -217,6 +223,8 @@ export default {
     // Photos whose other half never arrived: read what there is.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal<>'linea' AND creado<? LIMIT 5", Date.now() - 3_600_000)) await arranca(env, t.id);
     await revisaSAT(env).then((r) => r.vistas && console.log('timbre sat', JSON.stringify(r))).catch((e) => console.log('timbre sat', String(e).slice(0, 300)));
+    // The portal did not have it yet, or was down: once a day, while nobody has taken it over.
+    for (const t of await all(env, "SELECT id FROM tickets WHERE estado='manual' AND revisar>0 AND revisar<? AND motivo IN ('todavia','error') AND personal=0 ORDER BY revisar LIMIT 3", Date.now())) { await cambia(env, t.id, { estado: 'tramite', revisar: 0 }); await arranca(env, t.id); }
     // A run that died without a word (no movement in two days) goes to a person instead of waiting forever.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado IN ('leyendo','tramite','enviada') AND actualizado<?", Date.now() - 2 * 86_400_000)) { await cambia(env, t.id, { estado: 'manual', motivo: 'error', motivo_texto: 'Se quedó sin respuesta del portal.' }); await anota(env, t.id, 'Se quedó sin respuesta; pasa a una persona.'); }
   },
