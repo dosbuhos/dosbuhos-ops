@@ -9,7 +9,7 @@
   // The scheduled runs read mail and call Claude; give them room beyond the default 30 s of CPU.
   "limits": { "cpu_ms": 120000 },
   // Phone app (static). The Worker answers /api/* only, and only for requests signed by the Hub.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*", "/importar/*", "/meta/*", "/pub/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html", "/equipo", "/equipo/*", "/api/*", "/auth/*", "/s/*", "/importar/*", "/meta/*", "/pub/*"] },
   // Cloudflare's headless browser: the flyer job draws the finished flyer with the studio's renderer for Claude's check.
   "browser": { "binding": "BROWSER" },
   // The flyer as a background job (src/flyer-flujo.js): idea, picture, layout and check keep going with the window closed.
@@ -56,6 +56,8 @@
     "TITO_ENTRENA": "cabosari@dosbuhos.com,emaycotte@gmail.com",
     // who sees and approves Luis's KPIs (src/kpis.js): Eric only
     "KPI_APROBAR": "cabosari@dosbuhos.com,emaycotte@gmail.com",
+    // who is Luis when apps.dosbuhos.com/eventos/ opens (src/lista-publica.js appDeEventos): the events mailbox
+    "EVENTOS_LUIS": "eventos@dosbuhos.com",
     // Model that grades conversations.
     "AI_MODEL": "claude-sonnet-5-5",
     // Team inboxes whose sent mail marks follow-ups "En contacto" (src/correo.js), every quarter hour: the shared ones and

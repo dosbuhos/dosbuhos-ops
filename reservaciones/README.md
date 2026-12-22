@@ -842,7 +842,13 @@ includes Ventas → Año with a year-sized total. The Parrot-gap warning shows o
 Eric: "an online KPI tracker for Luis so that he doesn't submit it manually". One page, `public/mes.html` (`mes.js`, `mes.css`,
 hand-written, not generated), scored by `src/kpis.js`:
 
-- **Luis** opens it from his own list's link (`/s/<token>/mes`, button "Ver mi mes"). Only a link that is exactly his list
+- **Signed in only (22 Dec 2026).** Luis's list and month open at `apps.dosbuhos.com/eventos/` (the whole events team's list
+  at `/eventos/equipo/`), an app of its own in the Hub (`hub/migrations/0028_eventos.sql`) served by this Worker when the
+  Hub sends `X-DB-App: eventos` (`appDeEventos`). It shows events leads and nothing else of Pulso. Luis signs in as
+  eventos@ (`EVENTOS_LUIS`) and works his month; Eric (`KPI_APROBAR`) approves it; Melanie works the leads and only reads
+  the month. Changes carry the signed-in name. An old `/s/<token>` link that would show events leads redirects there and
+  its data answers 410; the other teams' links are unchanged.
+- **Luis** opens it from his list (`/eventos/mes`, button "Ver mi mes"). Only a link that is exactly his list
   opens it: a team link or another person's goes back to the list.
 - **Eric** opens it at `/reservaciones/mes` (Mensajes → Equipos → "Mes de Luis", which says when a month waits for him).
   Only the addresses in `KPI_APROBAR`; other admins get nothing.

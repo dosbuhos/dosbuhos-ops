@@ -7,6 +7,7 @@ const mesTxt = (m) => `${MES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`, Mayu
 const dia = (f) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${Number(f.slice(8))}`;
 const ic = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IZQ = ic('M15 6l-6 6 6 6'), DER = ic('M9 6l6 6-6 6'), CERRAR = ic('M6 6l12 12M18 6L6 18', 22);
+const EN_PULSO = location.pathname.startsWith('/reservaciones/');
 const S = { abre: 'ventas', conducta: true, incidencias: 0, nota: '' }; let D = null, H = null;
 const MARCA = `<svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -30,7 +31,7 @@ function revision() {
 }
 const CORTES = [[64, 'En desarrollo'], [80, 'Progresando'], [96, 'Sobresaliente']];
 function dice(t, nivel) {
-  if (D.enCurso) { const s = CORTES.find(([c]) => t < c); return t >= 96 ? `${D.dueno ? 'Va' : 'Vas'} en <b>Sobresaliente</b>, que empieza en 96.` : `Faltan <b>${p1(s[0] - t)}</b> puntos para ${s[1]}, que empieza en ${s[0]}.`; }
+  if (D.enCurso) { const s = CORTES.find(([c]) => t < c); return t >= 96 ? `${D.dueno || D.mira ? 'Va' : 'Vas'} en <b>Sobresaliente</b>, que empieza en 96.` : `Faltan <b>${p1(s[0] - t)}</b> puntos para ${s[1]}, que empieza en ${s[0]}.`; }
   return `<b>${nivel}.</b> ${t >= 80 ? '' : t >= 64 ? 'La guía pide un plan de mejora a 60 días.' : 'La guía pide una revisión formal.'}`;
 }
 function escala(t) {
@@ -44,11 +45,11 @@ const li = (a, sub, b, clase = '') => `<li class="li ${clase}"><span>${esc(a)}${
 const nada = (t) => `<li class="li"><span>${t}</span></li>`;
 /** A cancelled event: what it takes off here, why, and what can still be done about it. */
 function cancelada(x) {
-  const va = !D.aprobado, por = x.contaba ? (x.perdonada ? 'Eric decidió que no resta' : `Se vendió en ${mesTxt(x.mesVenta)}`) : `No resta: ${x.mesVenta >= '2027-01' ? 'su mes seguía abierto y la venta ya no suma' : `se vendió en ${mesTxt(x.mesVenta)}, antes de calificar`}`;
+  const va = !D.aprobado && !D.mira, por = x.contaba ? (x.perdonada ? 'Eric decidió que no resta' : `Se vendió en ${mesTxt(x.mesVenta)}`) : `No resta: ${x.mesVenta >= '2027-01' ? 'su mes seguía abierto y la venta ya no suma' : `se vendió en ${mesTxt(x.mesVenta)}, antes de calificar`}`;
   return li(x.cliente, [`Cancelado el ${corto(x.fecha)}`, x.motivo ? `Motivo: ${x.motivo.toLowerCase()}` : '', x.nota, por].filter(Boolean).join('. '), `<span class="lado">${x.resta ? `<b class="baja">−${pesos(x.monto)}</b>` : x.contaba ? '<b>$0</b>' : ''}${x.motivo ? '' : '<small class="chip">Falta el motivo</small>'}${va ? `<button class="tx" data-motivo="${x.id}">${x.motivo ? 'Cambiar motivo' : 'Decir por qué'}</button>` : ''}${va && D.dueno && x.contaba ? `<button class="tx" data-perdona="${x.id}" data-si="${x.perdonada ? 0 : 1}">${x.perdonada ? 'Sí resta' : 'No restar'}</button>` : ''}${va && x.mano ? `<button class="tx rojo" data-descancela="${x.id}">No se canceló</button>` : ''}</span>`);
 }
 function kpis() {
-  const h = D.hechos, d = D.detalle, M = D.metas, editable = !D.aprobado;
+  const h = D.hechos, d = D.detalle, M = D.metas, editable = !D.aprobado && !D.mira;
   return [
     ['ventas', 'Ventas', h.canceladas ? `${pesos(h.ventas)} menos ${pesos(h.canceladas)} cancelados` : `${pesos(h.ventas)} cerrados`, `meta ${pesos(M.ventas)}`,
       (d.ventas.map((v) => li(v.cliente, v.repetida === 'antes' ? `No suma: ya contó en ${mesTxt(v.antes.slice(0, 7))}` : v.repetida ? `No suma: ya cuenta en ${v.repetida === 'CRM' ? 'el CRM' : v.repetida}` : [v.detalle, v.de, corto(v.fecha), v.aviso].filter(Boolean).join(' · '), `<span class="lado"><b>${pesos(v.monto)}</b>${v.revisar && !v.fuera ? '<small class="chip">Por revisar</small>' : ''}${v.id && !D.dueno && editable ? `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>` : ''}${D.dueno && editable && !v.repetida ? `<button class="tx" data-venta="${esc(v.ref)}" data-si="${v.fuera ? 1 : 0}">${v.ref.startsWith('aj:') ? 'Quitar' : v.fuera ? 'Sí cuenta' : 'No cuenta'}</button>` : ''}</span>`, v.fuera ? 'fuera' : '')).join('') || nada('Todavía no hay eventos cerrados.'))
@@ -74,7 +75,7 @@ function puntos() {
 }
 function vino() {
   const h = D.hechos, falta = D.metas.vino - h.vino, inc = D.dueno && !D.aprobado ? S.incidencias * 10 : D.resta;
-  return `<ul class="lista" style="border:0">${li('Bono por venta directa de vino', D.bono ? `${pesos(h.vino)} en botellas y club` : `Lleva ${pesos(h.vino)}; pide ${pesos(D.metas.vino)}`, `<b>${D.bono ? '+5.0' : '0.0'}</b>`)}${D.detalle.vinos.map((v) => li(v.quien, `${v.clase}, ${corto(v.fecha)}`, `<span class="lado"><b>${pesos(v.monto)}</b>${D.aprobado ? '' : `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>`}</span>`)).join('')}${inc ? li('Incidencias en eventos', '10 puntos cada una, hasta 20', `<b class="baja">−${p1(inc)}</b>`) : ''}</ul>`;
+  return `<ul class="lista" style="border:0">${li('Bono por venta directa de vino', D.bono ? `${pesos(h.vino)} en botellas y club` : `Lleva ${pesos(h.vino)}; pide ${pesos(D.metas.vino)}`, `<b>${D.bono ? '+5.0' : '0.0'}</b>`)}${D.detalle.vinos.map((v) => li(v.quien, `${v.clase}, ${corto(v.fecha)}`, `<span class="lado"><b>${pesos(v.monto)}</b>${D.aprobado || D.mira ? '' : `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>`}</span>`)).join('')}${inc ? li('Incidencias en eventos', '10 puntos cada una, hasta 20', `<b class="baja">−${p1(inc)}</b>`) : ''}</ul>`;
 }
 
 // ---- Luis: what still adds, and what he logs ----
@@ -88,6 +89,7 @@ function suma() {
 }
 // ---- Eric: the review ----
 function visto() {
+  if (D.mira) return '<section class="nota ambar"><b>Solo lectura.</b> Luis registra su mes y Eric lo aprueba.</section>';
   if (D.aprobado) return `<section class="visto"><h2>${Mayus(mesTxt(D.mes))} está aprobado</h2><p>Quedó con <b>${p1(D.total)} puntos</b>. Luis ya lo ve en su mes.</p>${D.nota ? `<p style="white-space:pre-wrap">“${esc(D.nota)}”</p>` : ''}<button class="btn" data-reabrir>Reabrir para corregir</button></section>`;
   if (D.prueba) return `<section class="nota ambar"><b>Mes de prueba.</b> Pulso empezó a contar el 21 de diciembre, así que faltan ventas y visitas de antes. Enero es el primer mes que se califica.</section>`;
   if (D.enCurso) return `<section class="nota ambar"><b>El mes sigue en curso.</b> Lo apruebas cuando termine. Mientras, puedes revisar de dónde sale cada punto.</section>`;
@@ -100,13 +102,13 @@ function visto() {
 }
 /** What he wrote when he turned it in: what he needs from Eric, and what he will do next month. */
 function escrito() {
-  const b = [[D.dueno ? 'Qué necesita de ti' : 'Qué necesitas de Eric', D.obstaculos], ['Plan para el próximo mes', D.plan]].filter(([, t]) => t);
+  const b = [[D.dueno ? 'Qué necesita de ti' : D.mira ? 'Qué necesita de Eric' : 'Qué necesitas de Eric', D.obstaculos], ['Plan para el próximo mes', D.plan]].filter(([, t]) => t);
   return b.map(([t, x]) => `<section><h2>${t}</h2><p class="caja" style="padding:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x)}</p></section>`).join('');
 }
 function bajo() {
   if (D.enCurso) return '';
   const N = Object.fromEntries(kpis().map(([k, t, r]) => [k, [t, r]])), xs = Object.keys(D.pesos).filter((k) => k !== 'conducta').map((k) => [k, D.pesos[k] - D.puntos[k]]).filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]);
-  return xs.length ? `<section><h2>Qué ${D.dueno ? 'le' : 'te'} bajó puntos</h2><ul class="lista">${xs.map(([k, v]) => li(N[k][0], k === 'ventas' ? `${N[k][1]}. ${D.hechos.ventas - (D.hechos.canceladas || 0) >= D.metas.minimo ? 'Pasó' : 'No llegó a'} el mínimo de ${pesos(D.metas.minimo)}.` : N[k][1], `<b class="baja">−${p1(v)}</b>`)).join('')}</ul></section>` : '';
+  return xs.length ? `<section><h2>Qué ${D.dueno || D.mira ? 'le' : 'te'} bajó puntos</h2><ul class="lista">${xs.map(([k, v]) => li(N[k][0], k === 'ventas' ? `${N[k][1]}. ${D.hechos.ventas - (D.hechos.canceladas || 0) >= D.metas.minimo ? 'Pasó' : 'No llegó a'} el mínimo de ${pesos(D.metas.minimo)}.` : N[k][1], `<b class="baja">−${p1(v)}</b>`)).join('')}</ul></section>` : '';
 }
 function historia() {
   const xs = D.historia; if (xs.length < 2) return '';
@@ -115,9 +117,9 @@ function historia() {
 }
 
 function pintar() {
-  const { total, nivel } = revision(), c = D.comision, yo = !D.dueno;
+  const { total, nivel } = revision(), c = D.comision, yo = !D.dueno && !D.mira;
   document.title = `${yo ? 'Mi mes' : `Mes de ${D.nombre.split(' ')[0]}`} · Pulso`;
-  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a><a class="volver" href="${yo ? './' : './#/mensajes/equipos'}">${yo ? 'Volver a mi lista' : 'Volver a Equipos'}</a></div></header>
+  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a><a class="volver" href="${EN_PULSO ? './#/mensajes/equipos' : './'}">${EN_PULSO ? 'Volver a Equipos' : yo ? 'Volver a mi lista' : 'Volver a la lista'}</a></div></header>
   <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
     <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
     <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd>${D.hechos.canceladas ? `<small>Para los puntos se restan ${pesos(D.hechos.canceladas)} cancelados.</small>` : ''}</div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>

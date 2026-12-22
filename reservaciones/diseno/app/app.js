@@ -36,7 +36,7 @@ const SECCION_NUEVA = { crm: '#/mensajes/equipos' };
 // conversations: no other section, no team chips, and every change carries the name picked on this phone.
 const LISTA = window.PULSO_LISTA || null;
 const QUIEN_K = 'pulso-quien';
-const quienSoy = () => { try { return localStorage.getItem(QUIEN_K) || ''; } catch { return ''; } };
+const quienSoy = () => { if (LISTA && LISTA.yo) return LISTA.yo; try { return localStorage.getItem(QUIEN_K) || ''; } catch { return ''; } };
 const conQuien = (cuerpo) => (LISTA ? { ...cuerpo, quien: quienSoy() } : cuerpo);
 
 // ---- who is asking and the week's answer ----
@@ -726,6 +726,9 @@ function arreglarLista() {
   // the header's team key only reads in a list (the list is already one team or one person)
   for (const b of app.querySelectorAll('[role="group"][aria-label="Abiertas por equipo"] button')) { b.disabled = true; b.style.cursor = 'default'; }
   pedirQuien(true);
+  // behind the login (apps.dosbuhos.com/eventos/): from Luis's list to the whole team's, and back
+  if (LISTA.otra && !document.getElementById('otra-lista')) { const a = document.createElement('a'); a.id = 'otra-lista'; a.href = LISTA.otra.href; a.textContent = LISTA.otra.texto;
+    a.style.cssText = 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: #0a6f7c; font: 650 15px/1.2 Archivo, system-ui, sans-serif; text-decoration: none; margin: 10px 0 0'; document.getElementById('quien-lista').after(a); }
   // the person's KPIs of the month, one tap from their list (mes.html)
   if (LISTA.mes && !document.getElementById('mi-mes')) { const a = document.createElement('a'); a.id = 'mi-mes'; a.href = 'mes'; a.textContent = 'Ver mi mes: puntos, visitas y comisión';
     a.style.cssText = 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #0a6f7c; color: #0a6f7c; font: 650 15px/1.2 Archivo, system-ui, sans-serif; text-decoration: none; justify-content: center; margin: 10px 16px 0'; document.getElementById('quien-lista').after(a); }
@@ -735,7 +738,7 @@ function pedirQuien(suave = false) {
   let caja = document.getElementById('quien-lista'), yo = quienSoy();
   if (!caja || !caja.isConnected) { caja = document.createElement('div'); caja.id = 'quien-lista'; caja.style.cssText = 'max-width: 1366px; margin: 12px auto; padding: 0 16px; box-sizing: border-box; font-family: inherit'; const cab = app.querySelector('header'); if (cab) cab.after(caja); else app.prepend(caja); }
   const b = (t, k) => `<button type="button" data-quien="${k}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #dcd6c8; background: #fffdf8; color: #1c1a18; font: inherit; font-weight: 600; cursor: pointer">${t}</button>`;
-  caja.innerHTML = yo && suave ? `<p style="margin: 0; font-size: 14px; color: #5f5a52">Eres <b style="color: #1c1a18">${yo.replace(/[<&]/g, '')}</b>. <a href="#cambiar-quien" style="color: #0a6f7c; font-weight: 650">Cambiar</a></p>`
+  caja.innerHTML = LISTA.yo ? `<p style="margin: 0; font-size: 14px; color: #5f5a52">Entraste como <b style="color: #1c1a18">${yo.replace(/[<&]/g, '')}</b>. <a href="/auth/salir" style="color: #0a6f7c; font-weight: 650">Salir</a></p>` : yo && suave ? `<p style="margin: 0; font-size: 14px; color: #5f5a52">Eres <b style="color: #1c1a18">${yo.replace(/[<&]/g, '')}</b>. <a href="#cambiar-quien" style="color: #0a6f7c; font-weight: 650">Cambiar</a></p>`
     : `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fbf3e3; border: 1px solid #e8d3a8"><b style="flex: 1 1 100%">¿Quién eres? Así queda tu nombre en cada cambio.</b>${(LISTA.gente || []).map((n) => b(n, n)).join('')}${b('Otra persona', '')}</div>`;
 }
 document.addEventListener('click', (e) => {

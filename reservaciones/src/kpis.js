@@ -266,7 +266,7 @@ export const puedeAprobarKpis = (env, yo) => String(env.KPI_APROBAR || '').split
 export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora }) {
   const mal = (error, status = 400) => ({ status, cuerpo: { error } }), hoy = fechaLocal(ahora), dueno = !!quien.dueno;
   const persona = quien.persona || 'luis'; if (!(persona in PERSONAS) || (!dueno && !quien.persona)) return mal('No existe', 404);
-  const conYo = async (m) => ({ cuerpo: { ...(await mesDe(env, persona, m, ahora, dueno)), dueno } });
+  const conYo = async (m) => ({ cuerpo: { ...(await mesDe(env, persona, m, ahora, dueno)), dueno, mira: !!quien.mira } });
 
   if (metodo === 'GET' && ruta === '/kpis') { const m = url.searchParams.get('m') || hoy.slice(0, 7); return mesValido(m, hoy) ? conYo(m) : mal('Mes inválido'); }
   if (metodo === 'GET' && ruta === '/kpis/foto') {
@@ -280,6 +280,7 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     return { cuerpo: { meses: ((await env.DB.prepare('SELECT persona, mes FROM kpi_meses WHERE entregado IS NOT NULL AND aprobado IS NULL AND mes >= ? ORDER BY mes').bind(OFICIAL).all()).results || []) } };
   }
   if (metodo !== 'POST') return mal('No existe', 404);
+  if (quien.mira) return mal('Aquí solo puedes ver: Luis registra y Eric aprueba.', 403);
 
   if (ruta === '/kpis/historial/linea' || ruta === '/kpis/historial/mostrar') {
     if (!dueno) return mal('Eso lo decide Eric.', 403);

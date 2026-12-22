@@ -69,7 +69,7 @@
 import { enviarConversiones } from './conversiones-meta.js';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { listaPublica, listaApp, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
+import { listaPublica, listaApp, leerLista, dondeEntra, appDeEventos, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
@@ -364,7 +364,17 @@ export default {
     const url = new URL(request.url);
     // The no-login follow-up list for one tag (src/lista-publica.js): the signed link is the key.
     // /s/<token> is the list in Pulso's new page; /s/<token>/antes the page before; /s/<token>/api/... its data.
-    if (url.pathname.startsWith('/s/')) { try { const [tk, ...rs] = url.pathname.slice(3).split('/'); return await listaApp(request, env, tk, rs.join('/').replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
+    // apps.dosbuhos.com/eventos/: the events CRM and nothing else of Pulso. The Hub already checked who has this app and
+    // sets X-DB-App itself; without its signature there is no user and nothing is served.
+    if (request.headers.get('x-db-app') === 'eventos') {
+      const who = await hubUser(request, env); if (!who) return mal('Entra desde apps.dosbuhos.com/eventos/', 401);
+      try { return await appDeEventos(request, env, url.pathname, { email: String(who.email).toLowerCase(), nombre: who.name || who.email }, Date.now()); } catch (e) { console.log('eventos', String((e && e.stack) || e)); return mal('Algo falló. Intenta de nuevo.', 500); }
+    }
+    if (url.pathname.startsWith('/s/')) { try { const [tk, ...rs] = url.pathname.slice(3).split('/');
+      // a link made before that would show events leads: sign in instead
+      const entrada = dondeEntra(env, await leerLista(env, tk, Date.now()));
+      if (entrada) return rs[0] === 'api' ? json({ error: 'Esta lista ahora se abre con tu cuenta de Google en apps.dosbuhos.com/eventos/' }, 410) : new Response(null, { status: 302, headers: { location: entrada, 'cache-control': 'no-store' } });
+      return await listaApp(request, env, tk, rs.join('/').replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
     // Reviews read from Google Maps in an admin's browser (src/resenas.js): a signed, short-lived token is the key.
     if (url.pathname === '/importar/resenas') {
       const cors = { 'access-control-allow-origin': 'https://www.google.com', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };

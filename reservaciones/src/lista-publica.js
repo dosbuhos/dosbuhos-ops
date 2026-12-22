@@ -46,6 +46,26 @@ function clave(env) {
   const s = env.HUB_SECRET || (env.ENVIRONMENT === 'dev' ? 'dev-local' : '');
   return s ? crypto.subtle.importKey('raw', enc.encode(`lista:${s}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) : null;
 }
+/** Events are behind a login (Eric, 22 Dec 2026: "Put it behind the eventos login and that Melanie and I can access"):
+ *  Luis's list and the events team's open at apps.dosbuhos.com/eventos/ with Google, for whoever the Hub lets into that
+ *  app. Any link that would show an events lead answers with where to sign in instead. */
+const appEventos = (env) => `${env.HUB_ORIGIN || 'https://apps.dosbuhos.com'}/eventos/`;
+export function dondeEntra(env, filtro) {
+  if (!filtro) return '';
+  if (filtro.persona) return filtro.persona === 'luis' ? appEventos(env) : '';
+  const a = areasDe(filtro); return !a ? `${env.HUB_ORIGIN || 'https://apps.dosbuhos.com'}/reservaciones/#/mensajes` : a.includes('eventos') ? `${appEventos(env)}equipo/` : '';
+}
+/** What apps.dosbuhos.com/eventos/ serves (the Hub sends X-DB-App: eventos): Luis's list, and under equipo/ the team's.
+ *  `quien` is the signed Hub user: their name goes on every change. */
+export async function appDeEventos(request, env, ruta, quien, ahora) {
+  const luis = (env.EVENTOS_LUIS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).includes(quien.email), eric = (env.KPI_APROBAR || '').split(',').map((x) => x.trim().toLowerCase()).includes(quien.email);
+  if (ruta === '/equipo') return new Response(null, { status: 302, headers: { location: '/equipo/' } });
+  const equipo = ruta.startsWith('/equipo/'), resto = (equipo ? ruta.slice(8) : ruta.slice(1)).replace(/\/$/, '');
+  return listaApp(request, env, '', resto, ahora, { filtro: { area: 'todo', canal: '', prio: '', persona: equipo ? '' : 'luis', equipo: equipo ? 'eventos' : '' }, nombre: luis ? EQUIPO.luis : eric ? EQUIPO.eric : quien.nombre,
+    otra: equipo ? { href: '../', texto: 'Ver solo lo de Luis' } : { href: 'equipo/', texto: 'Ver todo Eventos' },
+    // his month: he works it, Eric approves it, anyone else with access only reads it
+    kpis: eric ? { dueno: true, nombre: EQUIPO.eric } : { persona: 'luis', mira: !luis } });
+}
 /** A link token for one filter (a tag name, or "tag~channel~priority"), good for 60 days. */
 export async function firmarLista(env, filtro, ahora) {
   const k = await clave(env); if (!k) return '';
@@ -71,14 +91,14 @@ export async function ligaFiltro(env, origen, filtro, ahora) {
 /** Every team's link (Eventos, Vino y mayoreo...), for the Equipos screen to copy or send. */
 export async function ligasEquipos(env, origen, ahora) {
   const out = {};
-  for (const e of Object.keys(EQUIPOS)) { const t = await firmarLista(env, { equipo: e }, ahora); if (t) out[e] = `${origen}/s/${t}`; }
+  for (const e of Object.keys(EQUIPOS)) { const d = dondeEntra(env, filtroDe(textoFiltro({ equipo: e }))); if (d) { out[e] = d; continue; } const t = await firmarLista(env, { equipo: e }, ahora); if (t) out[e] = `${origen}/s/${t}`; }
   return out;
 }
 /** Every person's own link: only what is assigned to them, any tag, with their name already set (Eric, 7 Dec 2026:
  *  "pre-filtered to them, dummy proof"). Eric is left out: he reads everything in Pulso. */
 export async function ligasPersonas(env, origen, ahora) {
   const out = {};
-  for (const k of Object.keys(EQUIPO)) { if (k === 'eric') continue; const t = await firmarLista(env, { persona: k }, ahora); if (t) out[k] = `${origen}/s/${t}`; }
+  for (const k of Object.keys(EQUIPO)) { if (k === 'eric') continue; const d = dondeEntra(env, { persona: k }); if (d) { out[k] = d; continue; } const t = await firmarLista(env, { persona: k }, ahora); if (t) out[k] = `${origen}/s/${t}`; }
   return out;
 }
 /** The people's links as kept in ligas_personas: a link is reused until it is a week old, so what was sent stays the
@@ -90,7 +110,8 @@ export async function ligasGuardadas(env, origen, ahora) {
   // People by their key, teams as eq:<team> (a team's shared list, e.g. Luis and Melanie both on Eventos).
   const quienes = [...Object.keys(EQUIPO).filter((k) => k !== 'eric').map((k) => [k, { persona: k }]), ...Object.keys(EQUIPOS).map((e) => [`eq:${e}`, { equipo: e }])];
   for (const [k, filtro] of quienes) {
-    const r = tengo.get(k);
+    const r = tengo.get(k), d = dondeEntra(env, filtroDe(textoFiltro(filtro)));
+    if (d) { out[k] = d; if (!r || r.liga !== d) await db.prepare('INSERT INTO ligas_personas (persona, liga, creada) VALUES (?, ?, ?) ON CONFLICT(persona) DO UPDATE SET liga = excluded.liga, creada = excluded.creada').bind(k, d, ahora).run().catch(() => {}); continue; }
     if (r && ahora - r.creada < SEMANA && r.liga.startsWith(`${origen}/s/`) && (await leerLista(env, r.liga.split('/s/')[1], ahora))) { out[k] = r.liga; continue; }
     const t = await firmarLista(env, filtro, ahora); if (!t) continue;
     out[k] = `${origen}/s/${t}`;
@@ -338,13 +359,13 @@ function semanaVacia(ahora) {
 /** Who the link is for and what it is called, for the page. */
 export function datosDeLista(filtro, token, ahora) {
   const gente = filtro.persona ? [filtro.persona] : filtro.equipo ? EQUIPOS[filtro.equipo].gente : [...new Set(Object.values(EQUIPOS).filter((e) => !areasDe(filtro) || e.areas.some((a) => areasDe(filtro).includes(a))).flatMap((e) => e.gente))];
-  const exp = parseInt(String(token).split('.')[1], 36) * 1000;
+  const exp = parseInt(String(token).split('.')[1] ?? '', 36) * 1000;   // signed in there is no token, and no expiry
   return { titulo: filtro.persona ? `Lista de ${EQUIPO[filtro.persona]}` : tituloFiltro(filtro), equipo: filtro.equipo || '', persona: filtro.persona || '', gente: gente.filter((k) => k !== 'eric').map((k) => EQUIPO[k]), vence: exp ? fechaLocal(exp) : '', mes: !!filtro.persona && !filtro.equipo && filtro.persona in CON_KPIS };
 }
-export async function listaApp(request, env, token, resto, ahora) {
-  const filtro = await leerLista(env, token, ahora), url = new URL(request.url), M = request.method;
+export async function listaApp(request, env, token, resto, ahora, sesion = null) {
+  const filtro = sesion ? sesion.filtro : await leerLista(env, token, ahora), url = new URL(request.url), M = request.method;
   // The page before the redesign is retired: a GET goes to the new list; a POST from an old open tab still saves.
-  if (resto === 'antes') return M === 'POST' ? listaPublica(request, env, token, ahora) : new Response(null, { status: 302, headers: { location: './' } });
+  if (resto === 'antes') return M === 'POST' && !sesion ? listaPublica(request, env, token, ahora) : new Response(null, { status: 302, headers: { location: './' } });
   // the person's month (mes.html, src/kpis.js): only from a link that is exactly that person's list, never a team's
   const persona = filtro && filtro.persona && !filtro.equipo && filtro.persona in CON_KPIS ? filtro.persona : '';
   if (resto === 'mes' && !persona) return new Response(null, { status: 302, headers: { location: './' } });
@@ -352,7 +373,7 @@ export async function listaApp(request, env, token, resto, ahora) {
     if (resto) return env.ASSETS.fetch(new Request(new URL(`/${resto}${url.search}`, url), request));               // the page's scripts, styles and fonts
     if (!filtro) return listaPublica(request, env, token, ahora);                                                    // "Esta liga ya no sirve"
     const base = await env.ASSETS.fetch(new Request(new URL('/index.html', url))), html = await base.text();
-    const datos = JSON.stringify(datosDeLista(filtro, token, ahora)).replace(/</g, '\\u003c');
+    const datos = JSON.stringify({ ...datosDeLista(filtro, token, ahora), ...(sesion ? { yo: sesion.nombre, otra: sesion.otra } : {}) }).replace(/</g, '\\u003c');
     // the list's page: no service worker (it would take the page over at this address), and the list's own data
     const pagina = html.replace(/<script>if \('serviceWorker'[^<]*<\/script>/, '').replace('<script type="module" src="n/app.js"></script>', `<script>window.PULSO_LISTA = ${datos};</script>\n<script type="module" src="n/app.js"></script>`);
     return new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
@@ -361,7 +382,7 @@ export async function listaApp(request, env, token, resto, ahora) {
   const p = resto.slice(4), yo = { nombre: '', email: '', rol: 'Lista', ventas: true, gerencia: false, admin: false, lista: true };
   if (p === 'kpis' || p.startsWith('kpis/')) {
     if (!persona) return jsonR({ error: 'No existe' }, 404);
-    const r = await apiKpis(env, { metodo: M, ruta: `/${p}`, url, cuerpo: M === 'POST' ? await request.json().catch(() => ({})) : {}, quien: { persona }, ahora });
+    const r = await apiKpis(env, { metodo: M, ruta: `/${p}`, url, cuerpo: M === 'POST' ? await request.json().catch(() => ({})) : {}, quien: sesion ? sesion.kpis : { persona }, ahora });
     return jsonR(r.cuerpo, r.status || 200);
   }
   if (M === 'GET' && p === 'semana') return jsonR({ ...semanaVacia(ahora), yo });
@@ -377,9 +398,9 @@ export async function listaApp(request, env, token, resto, ahora) {
   const fila = await env.DB.prepare('SELECT area, canal, asignado FROM conversaciones WHERE id=?').bind(id ?? String(b.id || '')).first();
   if (!dentroDe(filtro, fila)) return jsonR({ error: 'Esta conversación no está en esta lista.' }, 404);
   if (M === 'GET' && p === 'conversacion') return jsonR(await detalle(env, id));
-  const quien = String(b.quien || '').trim().slice(0, 60), cId = String(b.id || '');
+  const quien = sesion ? sesion.nombre : String(b.quien || '').trim().slice(0, 60), cId = String(b.id || '');
   if (!quien) return jsonR({ error: 'Elige quién eres arriba: así queda tu nombre en cada cambio.' }, 400);
-  const firma = `${quien} (liga)`;
+  const firma = sesion ? quien : `${quien} (liga)`;
   if (M === 'POST' && p === 'conversacion/estado') {
     const nota = typeof b.nota === 'string' ? b.nota : null;
     if (b.estado && b.estado !== 'pendiente' && !notaValida(nota)) return jsonR({ error: 'Escribe en pocas palabras qué pasó (por ejemplo: "Le mandé la cotización, contesta el lunes").' }, 400);
