@@ -18,6 +18,7 @@ import { loadCharts } from '../read/charts.ts';
 import { loadGeo } from '../read/geo.ts';
 import { loadCampaignDetail } from '../read/campaign-detail.ts';
 import { loadMonth } from '../read/month.ts';
+import { loadOperator, operatorConfig } from '../read/operator.ts';
 import { parseHistoryCsv, HISTORY_SOURCE } from '../read/sales.ts';
 import { loadPayments, prepaidLine } from '../read/payments.ts';
 import { loadReservations } from '../read/reservations.ts';
@@ -73,7 +74,7 @@ app.get('/api/feed/google-ads/ops', async c => {
   if (!acct) return fail(c, 403, 'unregistered_account', 'This Google Ads account is not registered');
   const now = Date.now();
   await c.env.DB.prepare("UPDATE script_ops SET status = 'expired', detail = 'El script no lo recogió a tiempo; no se aplicó', done_at = ? WHERE account_id = ? AND status IN ('queued', 'sent') AND created_at < ?").bind(now, acct.id, now - SCRIPT_OP_TTL_MS).run();
-  const ops = (await c.env.DB.prepare("SELECT id, kind, campaign_id, budget_id, ad_id, text, from_micros, to_micros, ad_group_id, criterion_id, match_type FROM script_ops WHERE account_id = ? AND status IN ('queued', 'sent') ORDER BY created_at, id LIMIT 40").bind(acct.id).all()).results;
+  const ops = (await c.env.DB.prepare("SELECT id, kind, origin, campaign_id, budget_id, ad_id, text, from_micros, to_micros, ad_group_id, criterion_id, match_type, payload_json FROM script_ops WHERE account_id = ? AND status IN ('queued', 'sent') ORDER BY created_at, id LIMIT 40").bind(acct.id).all()).results;
   if (ops.length) await c.env.DB.prepare(`UPDATE script_ops SET status = 'sent', sent_at = ? WHERE status = 'queued' AND id IN (${ops.map(() => '?').join(',')})`).bind(now, ...ops.map(o => String(o.id))).run();
   return json(c, { ops });
 });
@@ -333,6 +334,8 @@ app.post('/api/imports/:id/commit', async c => {
 
 // ---------- experiments, activity, reports, connections ----------
 
+app.get('/api/operator', async c => json(c, await loadOperator(c.env.DB)));
+
 app.get('/api/experiments', async c => json(c, { experiments: (await c.env.DB.prepare('SELECT * FROM experiments ORDER BY CASE status WHEN \'active\' THEN 0 WHEN \'planned\' THEN 1 ELSE 2 END, created_at DESC').all()).results }));
 
 app.get('/api/activity', async c => {
@@ -368,7 +371,8 @@ app.get('/api/connections', async c => {
   try { warnings = JSON.parse(feed?.warnings_json ?? '[]') as string[]; } catch { /* shown as none */ }
   const script = { running: feed?.script_version || null, current: SCRIPT_VERSION, upToDate: feed?.script_version === SCRIPT_VERSION, keywordsAt: feed?.keywords_at ?? null, termKeywordsAt: feed?.term_keywords_at ?? null,
     negativesFullAt: feed?.negatives_full_at ?? null, warnings, keywords: Number(counts?.keywords ?? 0), negatives: Number(counts?.negatives ?? 0), pendingToken: tokens.some(t => !t.revoked_at && !t.first_used_at) };
-  return json(c, { connections: rows, script, feedTokens: tokens, imports, ga4: { propertyId: ga4?.account_ref ?? null, serviceAccountEmail: sa?.client_email ?? null }, secrets: { GA4_SA_KEY: !!sa, HUB_SECRET: !!c.env.HUB_SECRET || c.env.ENVIRONMENT === 'dev', ANTHROPIC_API_KEY: !!c.env.ANTHROPIC_API_KEY, FEED_TOKEN_PEPPER: !!c.env.FEED_TOKEN_PEPPER, TOKEN_ENCRYPTION_KEY_V1: !!c.env.TOKEN_ENCRYPTION_KEY_V1 } });
+  const op = await operatorConfig(c.env.DB);
+  return json(c, { connections: rows, script: { ...script, operatorCampaignId: op?.trial ?? '', operatorMaxDaily: op ? op.maxDailyMicros / 1e6 : 100 }, feedTokens: tokens, imports, ga4: { propertyId: ga4?.account_ref ?? null, serviceAccountEmail: sa?.client_email ?? null }, secrets: { GA4_SA_KEY: !!sa, HUB_SECRET: !!c.env.HUB_SECRET || c.env.ENVIRONMENT === 'dev', ANTHROPIC_API_KEY: !!c.env.ANTHROPIC_API_KEY, FEED_TOKEN_PEPPER: !!c.env.FEED_TOKEN_PEPPER, TOKEN_ENCRYPTION_KEY_V1: !!c.env.TOKEN_ENCRYPTION_KEY_V1 } });
 });
 
 app.post('/api/connections/google-ads-script/token', async c => {

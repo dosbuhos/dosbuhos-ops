@@ -16,9 +16,14 @@
 var ENDPOINT = 'https://growth.dos-buhos.workers.dev/api/feed/google-ads'; // direct (not through the Hub's sign-in)
 var APPLY_CHANGES = true; // set to false to keep this script read-only
 var FEED_TOKEN = 'PASTE_TOKEN_HERE';
-var SCRIPT_VERSION = '2026-12-18.2'; // the Growth Terminal shows this, so it is clear which copy is running
+var SCRIPT_VERSION = '2026-12-22.1'; // the Growth Terminal shows this, so it is clear which copy is running
 var DAYS = 90;          // backfill window; overlap re-fetch captures Google's late conversion revisions
 var TERMS_DAYS = 28;
+// The campaign Claude runs on its own (the trial arm of the Google Ads experiment). Changes marked "operador" are
+// applied only inside this campaign, and its daily budget never goes above OPERATOR_MAX_DAILY (account currency).
+// Leave OPERATOR_CAMPAIGN_ID empty and every "operador" change is refused.
+var OPERATOR_CAMPAIGN_ID = '';
+var OPERATOR_MAX_DAILY = 100;
 
 function main() {
   if (APPLY_CHANGES && !AdsApp.getExecutionInfo().isPreview()) applyApprovedChanges();
@@ -234,6 +239,8 @@ function applyApprovedChanges() {
 }
 
 function applyOne(o) {
+  if (o.origin === 'operador') return applyOperator(o);
+  if (o.kind === 'add_keyword') return addKeyword(o);
   if (o.kind === 'set_budget') {
     var it = AdsApp.budgets().withIds([Number(o.budget_id)]).get();
     if (!it.hasNext()) return { status: 'failed', detail: 'No existe el presupuesto ' + o.budget_id };
@@ -288,6 +295,74 @@ function applyOne(o) {
     return removed ? { status: 'applied', detail: 'Negativa quitada: ' + want } : { status: 'skipped', detail: 'Esa negativa ya no estaba en la campaña' };
   }
   return { status: 'failed', detail: 'Tipo de cambio desconocido: ' + o.kind };
+}
+
+// ---------- the campaign Claude runs on its own ----------
+// Everything here goes through AdsApp.mutate, which also reaches the trial campaign of an experiment. Each change is
+// checked against OPERATOR_CAMPAIGN_ID (the ad group's or keyword's own campaign, read from Google, not from the op).
+function applyOperator(o) {
+  if (!OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'No hay campaña asignada al operador en este script' };
+  var camp = String(o.campaign_id || '');
+  if (o.ad_group_id) camp = campaignOfAdGroup(o.ad_group_id);
+  if (camp !== OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'Fuera de la campaña del operador (' + camp + '); no se aplicó' };
+  var cid = customerId();
+  if (o.kind === 'set_budget') {
+    var to = Number(o.to_micros);
+    if (!(to > 0) || to > OPERATOR_MAX_DAILY * 1e6) return { status: 'failed', detail: 'Presupuesto fuera del tope de ' + OPERATOR_MAX_DAILY + ' al día' };
+    var br = AdsApp.search('SELECT campaign_budget.resource_name, campaign_budget.amount_micros FROM campaign WHERE campaign.id = ' + Number(camp));
+    if (!br.hasNext()) return { status: 'failed', detail: 'No se encontró el presupuesto de la campaña' };
+    var bud = br.next().campaignBudget;
+    return mutated(AdsApp.mutate({ campaignBudgetOperation: { update: { resourceName: bud.resourceName, amountMicros: String(to) }, updateMask: 'amount_micros' } }),
+      'Presupuesto ' + (Number(bud.amountMicros) / 1e6) + ' → ' + (to / 1e6));
+  }
+  if (o.kind === 'add_keyword') return addKeyword(o);
+  if (o.kind === 'pause_keyword' || o.kind === 'enable_keyword') {
+    var st = o.kind === 'pause_keyword' ? 'PAUSED' : 'ENABLED';
+    return mutated(AdsApp.mutate({ adGroupCriterionOperation: { update: { resourceName: 'customers/' + cid + '/adGroupCriteria/' + Number(o.ad_group_id) + '~' + Number(o.criterion_id), status: st }, updateMask: 'status' } }),
+      (st === 'PAUSED' ? 'Palabra clave pausada: ' : 'Palabra clave reactivada: ') + (o.text || o.criterion_id));
+  }
+  if (o.kind === 'add_negative_exact' || o.kind === 'add_negative_phrase') {
+    var nt = cleanKeyword(o.text);
+    if (!nt) return { status: 'failed', detail: 'Texto vacío' };
+    return mutated(AdsApp.mutate({ campaignCriterionOperation: { create: { campaign: 'customers/' + cid + '/campaigns/' + Number(camp), negative: true,
+      keyword: { text: nt, matchType: o.kind === 'add_negative_exact' ? 'EXACT' : 'PHRASE' } } } }), 'Negativa agregada: ' + nt);
+  }
+  if (o.kind === 'pause_ad' || o.kind === 'enable_ad') {
+    var ar = AdsApp.search('SELECT ad_group_ad.resource_name, campaign.id FROM ad_group_ad WHERE ad_group_ad.ad.id = ' + Number(o.ad_id));
+    if (!ar.hasNext()) return { status: 'failed', detail: 'No existe el anuncio ' + o.ad_id };
+    var row = ar.next();
+    if (String(row.campaign.id) !== OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'El anuncio no es de la campaña del operador' };
+    return mutated(AdsApp.mutate({ adGroupAdOperation: { update: { resourceName: row.adGroupAd.resourceName, status: o.kind === 'pause_ad' ? 'PAUSED' : 'ENABLED' }, updateMask: 'status' } }),
+      o.kind === 'pause_ad' ? 'Anuncio pausado' : 'Anuncio reactivado');
+  }
+  if (o.kind === 'create_rsa') {
+    var p = JSON.parse(o.payload_json || '{}');
+    var hs = (p.headlines || []).slice(0, 15), ds = (p.descriptions || []).slice(0, 4);
+    if (hs.length < 3 || ds.length < 2 || !p.finalUrl) return { status: 'failed', detail: 'Faltan títulos (3+), descripciones (2+) o la URL' };
+    if (!/^https:\/\/(www\.)?dosbuhos\.com\//.test(p.finalUrl)) return { status: 'failed', detail: 'La URL tiene que ser de dosbuhos.com' };
+    var bad = hs.filter(function (h) { return String(h).length > 30; }).concat(ds.filter(function (d) { return String(d).length > 90; }));
+    if (bad.length) return { status: 'failed', detail: 'Texto demasiado largo: ' + bad[0] };
+    return mutated(AdsApp.mutate({ adGroupAdOperation: { create: { adGroup: 'customers/' + cid + '/adGroups/' + Number(o.ad_group_id), status: 'ENABLED', ad: {
+      finalUrls: [p.finalUrl], responsiveSearchAd: { headlines: hs.map(function (t) { return { text: String(t) }; }), descriptions: ds.map(function (t) { return { text: String(t) }; }),
+      path1: p.path1 || undefined, path2: p.path2 || undefined } } } } }), 'Anuncio nuevo con ' + hs.length + ' títulos');
+  }
+  return { status: 'failed', detail: 'El operador no puede hacer: ' + o.kind };
+}
+
+// A keyword added to an ad group (approved by the owner for any campaign, or by the operator inside its own).
+function addKeyword(o) {
+  var t = cleanKeyword(o.text), mt = String(o.match_type || 'PHRASE');
+  if (!t || ['EXACT', 'PHRASE', 'BROAD'].indexOf(mt) < 0) return { status: 'failed', detail: 'Palabra clave o concordancia no válida' };
+  return mutated(AdsApp.mutate({ adGroupCriterionOperation: { create: { adGroup: 'customers/' + customerId() + '/adGroups/' + Number(o.ad_group_id), status: 'ENABLED',
+    keyword: { text: t, matchType: mt } } } }), 'Palabra clave agregada: ' + (mt === 'EXACT' ? '[' + t + ']' : mt === 'PHRASE' ? '"' + t + '"' : t));
+}
+function campaignOfAdGroup(adGroupId) {
+  var r = AdsApp.search('SELECT campaign.id FROM ad_group WHERE ad_group.id = ' + Number(adGroupId));
+  return r.hasNext() ? String(r.next().campaign.id) : '';
+}
+function mutated(res, ok) {
+  if (res.isSuccessful()) return { status: 'applied', detail: ok };
+  return { status: 'failed', detail: String(res.getErrorMessages().join('; ')).slice(0, 400) };
 }
 
 // Keyword text without the match-type punctuation Google Ads adds around it ([exact], "phrase", +modifier).

@@ -73,7 +73,7 @@ export type FeedPayload = z.infer<typeof FeedPayload>;
 export const MAX_FEED_BYTES = 8 * 1024 * 1024;
 /** The version of scripts/google-ads-feed.js in this repository (a test keeps the two equal). The app compares it with
  *  what the running script reports, to say whether the copy in Google Ads is the current one. */
-export const SCRIPT_VERSION = '2026-12-18.2';
+export const SCRIPT_VERSION = '2026-12-22.1';
 
 /** D1 statements for one payload. Idempotent: replaying the same payload yields the same rows. */
 export function feedStatements(db: D1Database, accountId: string, p: FeedPayload, now: number, managedCampaignIds: ReadonlySet<string>): D1PreparedStatement[] {

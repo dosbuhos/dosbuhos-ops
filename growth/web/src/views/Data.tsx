@@ -112,6 +112,35 @@ export function AiVisibility() {
   );
 }
 
+const KIND_LABEL: Record<string, string> = { add_keyword: 'Palabra clave nueva', pause_keyword: 'Pausó palabra clave', enable_keyword: 'Reactivó palabra clave', add_negative_exact: 'Negativa exacta',
+  add_negative_phrase: 'Negativa de frase', set_budget: 'Presupuesto', create_rsa: 'Anuncio nuevo', pause_ad: 'Pausó anuncio', enable_ad: 'Reactivó anuncio' };
+const OP_STATE: Record<string, [string, string]> = { applied: ['Aplicado', 's-ok'], queued: ['En cola', 's-mute'], sent: ['En cola', 's-mute'], skipped: ['Omitido', 's-warn'], failed: ['Falló', 's-bad'], expired: ['Venció', 's-warn'] };
+
+/** Claude's own campaign against MOFU: both arms side by side, what it decided each day and every change it made. */
+function Operator() {
+  const { data } = useApi('operator', 300_000);
+  if (!data?.config) return null;
+  const { base, trial } = data.arms;
+  const cpr = (a: any) => (a.reservations ? microsMoney(a.costMicros / a.reservations) : '—');
+  const cpc = (a: any) => (a.conversions ? microsMoney(a.costMicros / a.conversions) : '—');
+  const rows: [string, (a: any) => string][] = [['Gasto', a => microsMoney(a.costMicros)], ['Clics', a => int(a.clicks)], ['Conversiones (Google)', a => String(Math.round(a.conversions * 10) / 10)],
+    ['Costo por conversión', cpc], ['Reservaciones (GA4)', a => int(a.reservations)], ['Costo por reservación', cpr]];
+  return (
+    <section className="section stack">
+      <h3>Campaña de Claude vs. MOFU</h3>
+      <p className="small muted">Experimento de Google Ads: Google reparte las búsquedas de MOFU entre las dos versiones. Claude ajusta la suya cada día, sin pedir permiso, con tope de {microsMoney(data.config.maxDailyMicros)} al día. Todo cambio queda abajo y en el historial de cambios de Google Ads. Desde {data.startDate ?? '—'}.</p>
+      <div className="table-scroll"><table className="data"><thead><tr><th></th><th className="n">MOFU (actual)</th><th className="n">Claude</th></tr></thead>
+        <tbody>{rows.map(([l, f]) => <tr key={l}><td>{l}</td><td className="n">{f(base)}</td><td className="n">{f(trial)}</td></tr>)}</tbody></table></div>
+      {data.notes.length > 0 && <div className="list">{(data.notes as any[]).slice(0, 7).map(n => <div key={n.date} className="item"><div className="top"><b>{fullDate(n.date)}</b></div><div className="small">{n.summary}</div></div>)}</div>}
+      <details><summary className="small">Cambios de Claude ({data.changes.length})</summary>
+        <div className="list" style={{ marginTop: 6 }}>{(data.changes as any[]).map(c => { const st = OP_STATE[c.status] ?? [c.status, 's-mute']; return (
+          <div key={c.id} className="item"><div className="top"><span className="small"><b>{KIND_LABEL[c.kind] ?? c.kind}</b>{c.text ? `: ${c.text}` : ''}</span><span className={`state ${st[1]}`}>{st[0]}</span></div>
+            {c.reason && <div className="tiny">{c.reason}</div>}<div className="tiny muted">{when(c.created_at)}{c.detail ? ` · ${c.detail}` : ''}</div></div>); })}
+          {!data.changes.length && <div className="item muted small">Todavía no hay cambios.</div>}</div></details>
+    </section>
+  );
+}
+
 export function Experiments() {
   const { data, error } = useApi('experiments', 300_000);
   if (!data) return error ? <ErrorBox error={error} /> : <div className="section"><Loading /></div>;
@@ -119,6 +148,7 @@ export function Experiments() {
   return (
     <section className="section">
       <header><h2>Experimentos</h2></header>
+      <Operator />
       <p className="small muted">Las pruebas fallidas y no concluyentes se quedan aquí para no repetir ideas sin evidencia nueva. Las conclusiones se vuelven a revisar después de su fecha de revisión. Las comparaciones de antes y después son observacionales, no son prueba.</p>
       {groups.map(([k, label]) => {
         const xs = (data.experiments as any[]).filter(e => e.status === k);
@@ -205,7 +235,9 @@ function ScriptCard({ script, isAdmin, onMsg, reload, token, setToken }: { scrip
     setBusy(true);
     const ready = (async () => {
       const r = await api('connections/google-ads-script/token', { method: 'POST' });
-      const full = feedScript.replace("var FEED_TOKEN = 'PASTE_TOKEN_HERE';", `var FEED_TOKEN = '${r.token}';`);
+      const full = feedScript.replace("var FEED_TOKEN = 'PASTE_TOKEN_HERE';", `var FEED_TOKEN = '${r.token}';`)
+        .replace("var OPERATOR_CAMPAIGN_ID = '';", `var OPERATOR_CAMPAIGN_ID = '${String(script.operatorCampaignId ?? '').replace(/\D/g, '')}';`)
+        .replace('var OPERATOR_MAX_DAILY = 100;', `var OPERATOR_MAX_DAILY = ${Number(script.operatorMaxDaily) || 100};`);
       if (!r.token || !full.includes(r.token)) throw new Error('No se pudo preparar el script');
       return full as string;
     })();

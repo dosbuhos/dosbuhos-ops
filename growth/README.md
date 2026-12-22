@@ -252,6 +252,21 @@ each known situation: what to do, why (only numbers from the evidence), what to 
 - Spend-increasing suggestions (add money) are still refused by policy until measurement is mature, capacity is known
   and the mature return is above the floor. That is unchanged.
 
+## Claude's own campaign (since 2026-12-22, migration 0021)
+
+Eric asked for a small campaign that Claude runs by itself, checked every day, to see whether it beats MOFU.
+- It is the trial arm of a Google Ads experiment against MOFU (Google splits MOFU's searches between the two), capped
+  at MX$100 a day. The experiment row `exp_operador` keeps `{"base", "trial", "maxDailyMicros"}` in `allocation`.
+- A daily scheduled Claude task reads the numbers in D1, queues its changes in `script_ops` with `origin = 'operador'`
+  and a `reason`, and writes one note per day in `operator_notes`. Nobody approves these.
+- The Google Ads script (2026-12-22.1) applies "operador" changes only inside `OPERATOR_CAMPAIGN_ID`, checks the ad
+  group's real campaign with Google, and refuses any budget above `OPERATOR_MAX_DAILY`. Both constants are filled in when
+  the script is copied from Conexiones. Changes go through `AdsApp.mutate`, which also reaches experiment campaigns.
+- Operator kinds: add/pause/reactivate keyword, campaign negatives, budget (under the cap), pause/reactivate an ad, a new
+  responsive search ad (`payload_json`: headlines ≤ 30 chars, descriptions ≤ 90, URL on dosbuhos.com).
+- The script also gained `add_keyword` for changes the owner approves in any campaign.
+- Screen: Reportes → Experimentos shows both arms side by side, the daily notes and every change. `GET /api/operator`.
+
 ## Google Ads Script (version 2026-11-22.2)
 
 `scripts/google-ads-feed.js` runs every hour inside Google Ads. It applies the changes approved in the app, then reads
