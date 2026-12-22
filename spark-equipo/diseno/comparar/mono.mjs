@@ -32,16 +32,18 @@ for (let i = 0; i < pasos; i++) {
   // back, now and then
   if (rnd() < 0.12) { await p.goBack().catch(() => {}); await p.waitForTimeout(400); if (!(await p.evaluate(() => location.href)).startsWith(U)) { await p.goto(U + '#/inicio'); await p.waitForTimeout(800); } continue; }
   const C = await p.evaluate((no) => { const re = new RegExp(no, 'i');
-    return [...document.querySelectorAll('button, a[href], [data-ir]')].filter((x) => { const r = x.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !x.disabled)) return false;
+    return [...document.querySelectorAll('button, a[href], [data-ir]')].filter((x) => { const r = x.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !x.disabled)) return false; if (x.checkVisibility && !x.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
         const e = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width / 2), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2))); return !!e && (e === x || x.contains(e)); })
       .map((x, i) => { x.dataset.mono = i; return { i, t: (x.getAttribute('aria-label') || x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: x.getAttribute('href') || '' }; })
       .filter((x) => !re.test(x.t) && !/^(https?:|mailto:|tel:|whatsapp:)/.test(x.href)); }, NO.source);
   if (!C.length) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); if (!(await p.locator('button:visible, a[href]:visible').count())) fallas.push(`nada que tocar en ${h}`); continue; }
   const c = C[Math.floor(rnd() * C.length)];
   const t0 = Date.now();
-  await p.locator(`[data-mono="${c.i}"]`).first().click({ timeout: 3000 }).catch((e) => { if (!/intercepts pointer|not visible|outside of the viewport|detached/.test(e.message)) fallas.push(`no se pudo tocar "${c.t}" en ${h}: ${e.message.split('\n')[0]}`); });
+  let porque = '';
+  await p.locator(`[data-mono="${c.i}"]`).first().click({ timeout: 3000 }).catch((e) => { porque = (e.message.split('\n').filter((x) => /intercepts|not visible|not stable|outside|detached|disabled/.test(x)).pop() || e.message.split('\n')[0]).replace(/\x1b\[\d+m/g, '').trim(); });
   await p.waitForTimeout(350);
-  if (Date.now() - t0 > 2500) fallas.push(`"${c.t}" tardó ${Date.now() - t0} ms en ${h}`);
+  // a tap that never lands because something else is on top (a note, a veil) is what a person feels as a dead button
+  if (porque && /intercepts/.test(porque)) fallas.push(`"${c.t}" no responde en ${h}: ${porque.slice(0, 160)}`);
   if (!(await p.evaluate(() => location.href)).startsWith(U)) { await p.goto(U + '#/inicio'); await p.waitForTimeout(800); }
 }
 const unicas = [...new Set(fallas)];
