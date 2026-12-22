@@ -512,7 +512,7 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 /* meeting colors (Google Calendar's palette) */
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 /* highlighted task: a wash of the chosen colour over the whole card, ring on the checkbox; readable in both themes */
-.card.hl { border-left: 5px solid var(--mt); padding-left: 8px; background: color-mix(in srgb, var(--mt) 7%, var(--card)); border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.card.hl { border-left: 5px solid var(--mt); padding-left: 8px; background: color-mix(in srgb, var(--mt) 10%, var(--card)); border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
 .card.hl::before { display: none; } /* the colour bar takes the edge; a target still shows its star */
 .card.hl .box { border-color: color-mix(in srgb, var(--mt) 70%, var(--line-3)); }
 .m .card.hl { border-left-width: 5px; }
@@ -645,6 +645,8 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .m .mm .card.running { box-shadow: none; }
 .m .mm .card.running .box { border-color: var(--sun); }
 .m .mm .card.hl { border-left: 4px solid var(--mt); padding-left: 8px; border-radius: 0; background: color-mix(in srgb, var(--mt) 7%, transparent); }
+/* v85: the hour grid's plain-card rule was outranking the colour; a coloured task keeps its bar and wash there too */
+.m .mm .grid .card.hl:not(.meeting) { border-left: 5px solid var(--mt); padding-left: 8px; background: color-mix(in srgb, var(--mt) 12%, var(--card)); border-color: color-mix(in srgb, var(--mt) 35%, var(--line-2)); border-left-color: var(--mt); }
 .m .mm .card::before { left: -2px; top: 6px; bottom: 6px; }
 .m .mm .card .ck { margin: -10px -10px -10px -14px; }
 .m .mm .card .body { flex-direction: row; align-items: center; gap: 6px; }
