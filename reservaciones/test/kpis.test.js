@@ -211,3 +211,16 @@ test('visits are outreach: coordinating a sold event is refused, a next step is 
   assert.equal((await post('/venta/cuenta', { m: '2027-01', ref, si: false })).status, 403);
   r = (await post('/venta/cuenta', { m: '2027-01', ref, si: false }, eric)).cuerpo; assert.equal(r.hechos.visitas, 3); assert.equal(r.hechos.visitasRevisar, 2);
 });
+
+test('the history before Pulso: only the owner until shown, doubts stay out of the total, and only he settles them', async () => {
+  const { a, env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' }, url = new URL('https://x/'), ahora = T('2027-01-20');
+  const ver = (quien) => api(env, { metodo: 'GET', ruta: '/kpis/historial', url, quien, ahora }), post = (r, cuerpo, quien = eric) => api(env, { metodo: 'POST', ruta: `/kpis/historial${r}`, url, cuerpo, quien, ahora });
+  assert.equal((await ver(eric)).status, 404); assert.equal((await mesDe(env, 'luis', '2027-01', ahora, true)).historial, false);
+  a.db.exec(`INSERT INTO kpi_historial (persona, mes, reportado, notas) VALUES ('luis', '', 0, '["Nota"]'), ('luis', '2026-08', 90000, '[]')`);
+  a.db.exec(`INSERT INTO kpi_historial_lineas (persona, mes, cliente, monto, cuenta) VALUES ('luis', '2026-08', 'Rita Sol', 50000, 'si'), ('luis', '2026-08', 'Coro Alba', 7000, 'duda'), ('luis', '2026-08', 'Pago viejo', 25000, 'no'), ('luis', '', 'Iris Mar', 0, 'duda')`);
+  assert.equal((await ver(luis)).status, 404); assert.equal((await mesDe(env, 'luis', '2027-01', ahora)).historial, false); assert.equal((await mesDe(env, 'luis', '2027-01', ahora, true)).historial, true);
+  let h = (await ver(eric)).cuerpo; assert.deepEqual([h.meses[0].nuevas, h.meses[0].dudas, h.meses[0].reportado, h.retomar.length], [50000, 7000, 90000, 1]);
+  const id = h.meses[0].lineas.find((x) => x.cuenta === 'duda').id; assert.equal((await post('/linea', { id, cuenta: 'si' }, luis)).status, 403); assert.equal((await post('/mostrar', { si: true }, luis)).status, 403);
+  h = (await post('/linea', { id, cuenta: 'si' })).cuerpo; assert.equal(h.meses[0].nuevas, 57000); assert.equal(h.meses[0].dudas, 0);
+  await post('/mostrar', { si: true }); assert.equal((await ver(luis)).cuerpo.dueno, false);
+});

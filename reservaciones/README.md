@@ -869,6 +869,8 @@ hand-written, not generated), scored by `src/kpis.js`:
 - **A visit is outreach** (22 Dec 2026): with someone who may buy or who can send clients (`CLASES.visita`), and it carries a next step.
   Coordinating an event already sold can't be saved. A second visit to the same place in the month, "Otro aliado" and a client who already
   bought count but are marked "Por revisar"; Eric can say "No cuenta".
+- **Historial** (`/mes#historial`, `kpi_historial` + `kpi_historial_lineas`, 22 Dec 2026): April to November 2026 rebuilt from his sheet and
+  reports, loaded only in D1. Never scored. Eric settles the doubtful lines; Luis sees it only once Eric taps "Mostrárselo a Luis".
 - He logs only visits, small sales and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
   changes in the CRM or Velada do not move it; "Reabrir" brings it back to live data.
 - December 2026 is a trial month; January 2027 is the first that counts (`DESDE`, `OFICIAL`).

@@ -187,6 +187,8 @@ async function hechosDe(env, persona, mes, ahora) {
   const caidas = new Map(can.filas.map((x) => [x.ref, x]));
   for (let i = ventas.length; i--;) { const c = caidas.get(ventas[i].ref); if (c && !c.mes && c.mes_venta === mes) ventas.splice(i, 1); }
   for (const c of can.filas) if (c.mes && c.mes_venta === mes && !ventas.some((v) => v.ref === c.ref)) ventas.push({ ref: c.ref, cliente: c.cliente, detalle: 'Se canceló después', monto: c.monto, fecha: '', de: '' });
+  // only a shared name with an old deal ("Yanira Robles", "Yanira y Omar"): it counts, and Eric looks at it
+  for (const v of ventas) if (/^(ve|cr):/.test(v.ref) && !v.repetida) { const t = viejos.find((x) => parecido(x.cliente, v.cliente) === 1); if (t) Object.assign(v, { revisar: true, aviso: `Se parece a ${t.cliente}, de ${mesDicho(t.fecha)}` }); }
   // already counted in another approved month, under this ref or as the same client's deal in the other app
   for (const v of ventas) {
     if (!/^(ve|cr):/.test(v.ref) || v.repetida) continue;
@@ -228,7 +230,7 @@ async function hechosDe(env, persona, mes, ahora) {
 export const mesValido = (m, hoy) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '') && m >= DESDE && m <= hoy.slice(0, 7);
 
 /** A month as the screens show it. An approved month is the one that was approved, not what the data says today. */
-export async function mesDe(env, persona, mes, ahora) {
+export async function mesDe(env, persona, mes, ahora, dueno = false) {
   const hoy = fechaLocal(ahora), fin = finDeMes(`${mes}-01`);
   const cerrado = await env.DB.prepare("SELECT * FROM kpi_meses WHERE persona = ? AND mes = ? AND aprobado IS NOT NULL AND foto <> ''").bind(persona, mes).first();
   let cuerpo;
@@ -239,8 +241,18 @@ export async function mesDe(env, persona, mes, ahora) {
   const abre = sumarDias(cuerpo.limite, -5);
   return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, motivos: MOTIVOS, tramos: TRAMOS.map((t) => ({ hasta: Number.isFinite(t.hasta) ? t.hasta : null, pct: t.pct })), ...cuerpo,
     entregado: fila?.entregado ? fechaLocal(fila.entregado) : null, puedeEntregar: !fila?.entregado && hoy >= abre, abre,
-    aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', obstaculos: fila?.obstaculos || '', plan: fila?.plan || '', historia,
+    aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', historial: !!(await env.DB.prepare('SELECT max(visible) AS v, count(*) AS n FROM kpi_historial WHERE persona = ?').bind(persona).first().then((x) => (dueno ? x.n : x.v))), obstaculos: fila?.obstaculos || '', plan: fila?.plan || '', historia,
     anterior: mes > DESDE ? sumarDias(`${mes}-01`, -1).slice(0, 7) : null, siguiente: mes < hoy.slice(0, 7) ? sumarDias(fin, 1).slice(0, 7) : null };
+}
+
+/** The months before Pulso: what was reported, what were new sales, and the asterisks. Never scored. */
+export async function historialDe(env, persona, dueno) {
+  const [meses, lineas] = (await Promise.all(['SELECT mes, reportado, notas, mejorar, visible FROM kpi_historial WHERE persona = ? ORDER BY mes', "SELECT id, mes, cliente, detalle, monto, cuenta, nota FROM kpi_historial_lineas WHERE persona = ? ORDER BY mes, CASE cuenta WHEN 'si' THEN 0 WHEN 'duda' THEN 1 ELSE 2 END, monto DESC"]
+    .map((q) => env.DB.prepare(q).bind(persona).all()))).map((r) => r.results || []);
+  const visible = meses.some((x) => x.visible); if (!meses.length || (!dueno && !visible)) return null;
+  const suma = (m, c) => lineas.filter((x) => x.mes === m && x.cuenta === c).reduce((t, x) => t + x.monto, 0), general = meses.find((x) => !x.mes);
+  return { nombre: PERSONAS[persona].nombre, dueno, visible, minimo: METAS.minimo, notas: JSON.parse(general?.notas || '[]'), mejorar: JSON.parse(general?.mejorar || '[]'), retomar: lineas.filter((x) => !x.mes),
+    meses: meses.filter((x) => x.mes).map((x) => ({ mes: x.mes, reportado: x.reportado, nuevas: suma(x.mes, 'si'), dudas: suma(x.mes, 'duda'), notas: JSON.parse(x.notas), lineas: lineas.filter((l) => l.mes === x.mes) })) };
 }
 
 const NOMBRES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], mesDicho = (f) => `${NOMBRES[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}`;
@@ -254,13 +266,14 @@ export const puedeAprobarKpis = (env, yo) => String(env.KPI_APROBAR || '').split
 export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora }) {
   const mal = (error, status = 400) => ({ status, cuerpo: { error } }), hoy = fechaLocal(ahora), dueno = !!quien.dueno;
   const persona = quien.persona || 'luis'; if (!(persona in PERSONAS) || (!dueno && !quien.persona)) return mal('No existe', 404);
-  const conYo = async (m) => ({ cuerpo: { ...(await mesDe(env, persona, m, ahora)), dueno } });
+  const conYo = async (m) => ({ cuerpo: { ...(await mesDe(env, persona, m, ahora, dueno)), dueno } });
 
   if (metodo === 'GET' && ruta === '/kpis') { const m = url.searchParams.get('m') || hoy.slice(0, 7); return mesValido(m, hoy) ? conYo(m) : mal('Mes inválido'); }
   if (metodo === 'GET' && ruta === '/kpis/foto') {
     const f = await env.DB.prepare('SELECT foto FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(url.searchParams.get('id')) || 0, persona).first();
     return f?.foto ? { cuerpo: { foto: f.foto } } : mal('Sin foto', 404);
   }
+  if (metodo === 'GET' && ruta === '/kpis/historial') { const h = await historialDe(env, persona, dueno); return h ? { cuerpo: h } : mal('Todavía no hay historial.', 404); }
   if (metodo === 'GET' && ruta === '/kpis/tratos') return { cuerpo: { tratos: (await tratosDe(env, persona)).filter((x) => x.suyo).map(({ ref, cliente, detalle, fecha }) => ({ ref, cliente, detalle: detalle.slice(0, 80), fecha, donde: /^ve:/.test(ref) ? 'Velada' : /^cr:/.test(ref) ? 'CRM' : '' })) } };
   if (metodo === 'GET' && ruta === '/kpis/pendientes') {   // months turned in and waiting for the owner
     if (!dueno) return mal('No existe', 404);
@@ -268,6 +281,12 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
   }
   if (metodo !== 'POST') return mal('No existe', 404);
 
+  if (ruta === '/kpis/historial/linea' || ruta === '/kpis/historial/mostrar') {
+    if (!dueno) return mal('Eso lo decide Eric.', 403);
+    if (ruta.endsWith('mostrar')) await env.DB.prepare('UPDATE kpi_historial SET visible = ? WHERE persona = ?').bind(b.si === true ? 1 : 0, persona).run();
+    else { if (!['si', 'no'].includes(b.cuenta)) return mal('Elige si cuenta o no.'); await env.DB.prepare("UPDATE kpi_historial_lineas SET cuenta = ? WHERE id = ? AND persona = ? AND mes <> ''").bind(b.cuenta, Number(b.id) || 0, persona).run(); }
+    return { cuerpo: await historialDe(env, persona, true) };
+  }
   if (ruta === '/kpis/registro') {
     const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), trato = tipo === 'venta' ? txt(b.trato, 200) : '', fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a0 = txt(b.quien, 120), nota = txt(b.nota, 600), siguiente = tipo === 'visita' ? txt(b.siguiente, 300) : '', monto = entero(b.monto), foto = String(b.foto || '');
     if (tipo === 'visita' && b.para === 'evento') return mal('Coordinar un evento ya vendido no es visita de campo: es parte de atender esa venta.');

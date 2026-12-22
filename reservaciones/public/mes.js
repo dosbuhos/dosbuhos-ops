@@ -7,7 +7,8 @@ const mesTxt = (m) => `${MES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`, Mayu
 const dia = (f) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${Number(f.slice(8))}`;
 const ic = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IZQ = ic('M15 6l-6 6 6 6'), DER = ic('M9 6l6 6-6 6'), CERRAR = ic('M6 6l12 12M18 6L6 18', 22);
-const S = { abre: 'ventas', conducta: true, incidencias: 0, nota: '' }; let D = null;
+const S = { abre: 'ventas', conducta: true, incidencias: 0, nota: '' }; let D = null, H = null;
+const MARCA = `<svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 async function pedir(ruta, cuerpo) {
   const r = await fetch(`api/kpis${ruta}`, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }).catch(() => { throw new Error('No hay conexión. Intenta de nuevo.'); });
@@ -16,6 +17,8 @@ async function pedir(ruta, cuerpo) {
 }
 let tAviso; const avisar = (t) => { $('#aviso').textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => { $('#aviso').textContent = ''; }, 4000); };
 async function abrir(m, empujar) {
+  if (m === 'historial') return abrirHistorial(empujar);
+  H = null;
   try { D = await pedir(m ? `?m=${m}` : ''); if (empujar) history.pushState({}, '', `#${m}`); S.nota = D.nota || ''; S.conducta = D.hechos.conducta; S.incidencias = D.hechos.incidencias; pintar(); }
   catch (e) { $('#mes').innerHTML = `<main><p class="nota rojo" role="alert">${esc(e.message)}</p><button class="btn" data-otra>Intentar de nuevo</button></main>`; }
 }
@@ -114,11 +117,32 @@ function historia() {
 function pintar() {
   const { total, nivel } = revision(), c = D.comision, yo = !D.dueno;
   document.title = `${yo ? 'Mi mes' : `Mes de ${D.nombre.split(' ')[0]}`} · Pulso`;
-  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./"><svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulso</a><a class="volver" href="${yo ? './' : './#/mensajes/equipos'}">${yo ? 'Volver a mi lista' : 'Volver a Equipos'}</a></div></header>
+  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a><a class="volver" href="${yo ? './' : './#/mensajes/equipos'}">${yo ? 'Volver a mi lista' : 'Volver a Equipos'}</a></div></header>
   <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
     <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
     <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd>${D.hechos.canceladas ? `<small>Para los puntos se restan ${pesos(D.hechos.canceladas)} cancelados.</small>` : ''}</div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>
-  <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}<button class="btn" data-reglas>Reglas: qué cuenta y qué no</button>${escrito()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
+  <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}<button class="btn" data-reglas>Reglas: qué cuenta y qué no</button>${D.historial ? '<button class="btn" data-historial>Historial antes de Pulso</button>' : ''}${escrito()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
+}
+
+// ---- the months before Pulso: what was reported against what were new sales, with every doubt marked ----
+async function abrirHistorial(empujar) {
+  try { H = await pedir('/historial'); if (empujar) { history.pushState({}, '', '#historial'); scrollTo(0, 0); } pintarHistorial(); }
+  catch (e) { $('#mes').innerHTML = `<main><p class="nota rojo" role="alert">${esc(e.message)}</p><button class="btn" data-mes="${new Date(Date.now() - 216e5).toISOString().slice(0, 7)}">Ir al mes actual</button></main>`; }
+}
+function pintarHistorial() {
+  const M = H.meses, sum = (k) => M.reduce((t, x) => t + x[k], 0), tope = Math.max(...M.map((x) => Math.max(x.reportado, x.nuevas + x.dudas))), pc = (v) => `${((v / tope) * 100).toFixed(1)}%`, yo = !H.dueno;
+  const QUE = { si: 'Venta nueva', no: 'No cuenta', duda: 'Por confirmar' };
+  document.title = 'Historial · Pulso';
+  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./">${MARCA}Pulso</a><button class="volver" data-mes="${new Date(Date.now() - 216e5).toISOString().slice(0, 7)}">Volver al mes</button></div></header>
+  <div class="banda"><div><div><p class="previo">${yo ? 'Antes de Pulso' : `${esc(H.nombre)}, antes de Pulso`}</p><h1>${pesos(sum('nuevas'))} en ventas nuevas</h1><p class="dice">De ${mesTxt(M[0].mes)} a ${mesTxt(M[M.length - 1].mes)}. Es solo referencia: no lleva calificación ni cambia comisiones.</p></div>
+    <dl class="cifras"><div><dt>Reportado</dt><dd>${pesos(sum('reportado'))}</dd><small>Incluye pagos de eventos ya vendidos.</small></div><div><dt>Por confirmar *</dt><dd>${pesos(sum('dudas'))}</dd><small>No está sumado en las ventas nuevas.</small></div></dl></div></div>
+  <main class="previos"><aside>${yo ? '' : `<section class="visto"><div><h2>${H.visible ? 'Luis ya puede verlo' : 'Solo lo ves tú'}</h2><p class="sub">${H.visible ? 'Lo encuentra en su mes, como “Historial antes de Pulso”.' : 'Revisa lo marcado con * y luego muéstraselo.'}</p></div><button class="btn${H.visible ? '' : ' lleno'}" data-mostrar="${H.visible ? 0 : 1}">${H.visible ? 'Ocultárselo' : 'Mostrárselo a Luis'}</button></section>`}
+    <section><h2>* Cómo leer estos números</h2><ul class="lista">${H.notas.map((t) => li(t)).join('')}</ul></section>
+    <section><h2>Cómo mejorar</h2><ol class="pasos">${H.mejorar.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></section></aside>
+  <div><section><h2>Mes por mes</h2><p class="sub leyenda"><i class="rep"></i> Reportado <i class="nue"></i> Ventas nuevas <i class="dud"></i> Por confirmar</p><div class="caja">${M.map((x) => { const abre = S.hist === x.mes;
+    return `<div class="kpi"><button data-hist="${x.mes}" aria-expanded="${abre}"><span class="t"><b>${Mayus(mesTxt(x.mes).split(' ')[0])}${x.dudas || x.notas.length ? ' *' : ''}</b><span><b>${pesos(x.nuevas)}</b> <small>nuevas</small></span></span><span class="dos" aria-hidden="true"><i class="rep" style="width:${pc(x.reportado)}"></i><span><i class="nue" style="width:${pc(x.nuevas)}"></i><i class="dud" style="width:${pc(x.dudas)}"></i></span></span><span class="r"><span>Reportó ${pesos(x.reportado)}</span><span>${x.nuevas >= H.minimo ? 'Pasó' : 'No llegó a'} ${pesos(H.minimo)}</span></span></button>
+      ${abre ? `<div class="det">${x.notas.length ? `<ul class="asteriscos">${x.notas.map((t) => `<li>* ${esc(t)}</li>`).join('')}</ul>` : ''}<ul>${x.lineas.map((v) => li(`${v.cliente}${v.nota ? ' *' : ''}`, [v.detalle, v.nota].filter(Boolean).join('. '), `<span class="lado"><b>${pesos(v.monto)}</b><small class="${v.cuenta === 'duda' ? 'chip' : ''}">${QUE[v.cuenta]}</small>${H.dueno ? (v.cuenta === 'si' ? '' : `<button class="tx" data-linea="${v.id}" data-cuenta="si">Sí cuenta</button>`) + (v.cuenta === 'no' ? '' : `<button class="tx" data-linea="${v.id}" data-cuenta="no">No cuenta</button>`) : ''}</span>`, v.cuenta === 'no' ? 'fuera' : '')).join('')}</ul></div>` : ''}</div>`; }).join('')}</div></section>
+    ${H.retomar.length ? `<section><h2>Prospectos que quedaron abiertos</h2><p class="sub">En la hoja siguen sin respuesta. Hay que darlos de alta en el CRM y retomarlos, o cerrarlos con motivo.</p><ul class="lista">${H.retomar.map((v) => li(v.cliente, [v.detalle, v.nota].filter(Boolean).join('. '), v.monto ? `<b>${pesos(v.monto)}</b>` : '')).join('')}</ul></section>` : ''}</div></main>`;
 }
 
 // ---- the sheets ----
@@ -229,6 +253,9 @@ document.addEventListener('click', async (e) => {
   if ('cierra' in x) return $('#hoja').close();
   if ('otra' in x) return abrir(location.hash.slice(1));
   if (x.mes) return abrir(x.mes, true);
+  if ('historial' in x) return abrir('historial', true);
+  if (x.hist) { S.hist = S.hist === x.hist ? '' : x.hist; pintarHistorial(); return $(`[data-hist="${x.hist}"]`)?.focus(); }
+  if (x.linea || x.mostrar) { b.disabled = true; try { H = await pedir(x.linea ? '/historial/linea' : '/historial/mostrar', x.linea ? { id: Number(x.linea), cuenta: x.cuenta } : { si: x.mostrar === '1' }); pintarHistorial(); avisar(x.linea ? 'Guardado.' : x.mostrar === '1' ? 'Luis ya lo puede ver.' : 'Ya no lo ve.'); } catch (err) { b.disabled = false; avisar(err.message); } return; }
   if (x.kpi) { S.abre = S.abre === x.kpi ? '' : x.kpi; pintar(); return $(`[data-kpi="${x.kpi}"]`)?.focus(); }
   if ('reglas' in x) { $('#hoja').innerHTML = reglas(); $('#hoja').showModal(); $('#hoja').scrollTop = 0; return; }
   if (x.hoja === 'visita') return hojaVisita();
