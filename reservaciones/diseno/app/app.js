@@ -631,6 +631,11 @@ function conCRM(r) {
       </select></label>
     <span style="font: 400 14px/1.4 Archivo, system-ui, sans-serif; color: #69635a">La lista de seguimiento de cada quien, como la abre desde WhatsApp.</span>`;
   hoja.prepend(barra);
+  // Luis's month (mes.html, src/kpis.js): only who approves it gets an answer, so only they see the way in
+  if (r.yo && r.yo.admin) pedir('api/kpis/pendientes').then(({ meses }) => {
+    const a = document.createElement('a'), m = meses && meses[0]; a.href = m ? `mes#${m.mes}` : 'mes'; a.style.cssText = 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #0a6f7c; color: #0a6f7c; font: 650 15px/1.2 Archivo, system-ui, sans-serif; text-decoration: none';
+    a.textContent = m ? `Mes de Luis: ${MESES[Number(m.mes.slice(5)) - 1]} por aprobar` : 'Mes de Luis'; barra.querySelector('label').after(a);
+  }).catch(() => {});
   const sel = barra.querySelector('select');
   sel.addEventListener('change', () => { if (sel.value) window.open(sel.value, '_blank', 'noopener'); sel.value = ''; });
   // each person's row: their name opens nothing; "Abrir su CRM" under it does
@@ -721,6 +726,9 @@ function arreglarLista() {
   // the header's team key only reads in a list (the list is already one team or one person)
   for (const b of app.querySelectorAll('[role="group"][aria-label="Abiertas por equipo"] button')) { b.disabled = true; b.style.cursor = 'default'; }
   pedirQuien(true);
+  // the person's KPIs of the month, one tap from their list (mes.html)
+  if (LISTA.mes && !document.getElementById('mi-mes')) { const a = document.createElement('a'); a.id = 'mi-mes'; a.href = 'mes'; a.textContent = 'Ver mi mes: puntos, visitas y comisión';
+    a.style.cssText = 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid #0a6f7c; color: #0a6f7c; font: 650 15px/1.2 Archivo, system-ui, sans-serif; text-decoration: none; justify-content: center; margin: 10px 16px 0'; document.getElementById('quien-lista').after(a); }
 }
 /** "¿Quién eres?": the people of this list as buttons, or another name; kept on this phone. */
 function pedirQuien(suave = false) {

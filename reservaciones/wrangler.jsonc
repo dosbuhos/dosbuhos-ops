@@ -20,7 +20,9 @@
     // Growth Terminal's database, READ-ONLY use (src/manifiesto.js and src/ventas.js only SELECT): OpenTable reservations
     // (ot_reservations), Parrot's checks, items and payments (pos_*), the old point of sale's daily totals
     // (pos_daily_history) and Stripe prepayments (stripe_payments). Growth syncs them; its migrations stay in growth/.
-    { "binding": "GROWTH", "database_name": "growth", "database_id": "a55e5d23-3d7b-498c-aa66-e1145ae12bba" }
+    { "binding": "GROWTH", "database_name": "growth", "database_id": "a55e5d23-3d7b-498c-aa66-e1145ae12bba" },
+    // Velada's quotes, READ-ONLY use (src/kpis.js only SELECTs): what was sent and confirmed, and when (quote_hitos).
+    { "binding": "VELADA", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2" }
   ],
   // Guest names and contact details come from Klaviyo through the growth Worker, which holds the key
   // (growth/src/guests.ts): one page of reservation events at a time, read-only. The growth Worker has to be deployed first.
@@ -52,6 +54,8 @@
     "CHATBASE_AGENT_ID": "iM6CevefAzMzrebE3Ekam",
     // who may train Tito from Pulso (src/tito-entrenar.js): Eric only
     "TITO_ENTRENA": "cabosari@dosbuhos.com,emaycotte@gmail.com",
+    // who sees and approves Luis's KPIs (src/kpis.js): Eric only
+    "KPI_APROBAR": "cabosari@dosbuhos.com,emaycotte@gmail.com",
     // Model that grades conversations.
     "AI_MODEL": "claude-sonnet-5-5",
     // Team inboxes whose sent mail marks follow-ups "En contacto" (src/correo.js), every quarter hour: the shared ones and

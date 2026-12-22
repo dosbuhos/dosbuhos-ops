@@ -1,0 +1,69 @@
+/* The month's KPIs, in Pulso's look (dark header, beige ground). One column on the phone; from 1000 px, two. */
+@font-face { font-family: Archivo; src: url("n/fonts/archivo-latin-standard-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Bodoni Moda"; src: url("n/fonts/bodoni-moda-latin-standard-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+:root { color-scheme: light; --barra: #261f1a; --banda: #444340; --claro: #f1ecdf; --claro2: #c4bcaf; --fondo: #f6f4ee; --alto: #fdfcf9; --tinta: #1c1a18; --mut: #69635a; --raya: #dcd6c8; --borde: #a59e90; --acento: #0a6f7c; --dato: #00909e; --rojo: #a3301e; --ambar: #855600; --verde: #2a6a3c; }
+* { box-sizing: border-box; }
+html { background: var(--fondo); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--tinta); font: 400 15px/1.45 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; }
+a { color: var(--acento); } svg { flex: none; }
+:focus-visible { outline: 3px solid var(--dato); outline-offset: 2px; }
+.cargando { padding: 48px 16px; text-align: center; color: var(--mut); }
+.barra { background: var(--barra); color: var(--claro); }
+.barra > div { max-width: 1376px; margin: 0 auto; min-height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.marca { display: flex; align-items: center; gap: 8px; font: 500 21px/1 "Bodoni Moda", Georgia, serif; color: var(--claro); text-decoration: none; min-height: 44px; }
+.volver { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(241, 236, 223, .12); color: var(--claro); font-weight: 600; font-size: 14px; text-decoration: none; }
+.banda { background: var(--banda); color: var(--claro); }
+.banda > div { max-width: 1376px; margin: 0 auto; padding: 14px 16px 18px; }
+.meses { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.meses p { text-align: center; font-weight: 600; } .meses p span { display: block; font-size: 13px; font-weight: 400; color: var(--claro2); }
+.flecha { width: 44px; height: 44px; border: 0; border-radius: 9px; background: rgba(241, 236, 223, .12); color: var(--claro); display: grid; place-items: center; } .flecha:disabled { opacity: .3; cursor: default; }
+h1 { margin-top: 14px; font: 500 34px/1.1 "Bodoni Moda", Georgia, serif; }
+.dice { margin-top: 6px; line-height: 1.5; }
+.escala { position: relative; margin-top: 16px; padding-top: 9px; max-width: 600px; }
+.escala > div:first-child { display: flex; gap: 2px; height: 10px; }
+.escala i { position: absolute; top: 0; width: 4px; height: 28px; margin-left: -2px; border-radius: 2px; background: var(--claro); box-shadow: 0 0 0 2px var(--banda); }
+.marcas { position: relative; height: 18px; margin-top: 10px; font-size: 13px; color: var(--claro2); } .marcas span { position: absolute; transform: translateX(-50%); }
+.cifras { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid rgba(241, 236, 223, .2); display: grid; gap: 8px; }
+.cifras div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; } .cifras dt { font-size: 15px; } .cifras dd { margin: 0; font-size: 18px; font-weight: 700; } .cifras small { grid-column: 1 / -1; font-size: 13px; color: var(--claro2); }
+main { max-width: 1376px; margin: 0 auto; padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); display: grid; gap: 26px; align-items: start; }
+main > div, main > aside { display: grid; gap: 26px; min-width: 0; }
+section { min-width: 0; } h2 { font-size: 17px; line-height: 23px; } h2 + .sub { font-size: 13px; color: var(--mut); margin-top: 2px; }
+.caja { margin-top: 10px; background: var(--alto); border: 1px solid var(--raya); border-radius: 9px; }
+.caja > * + * { border-top: 1px solid var(--raya); }
+.nota { padding: 12px 14px; border-radius: 9px; line-height: 1.5; } .nota.ambar { background: #f7eedd; color: #5c3b00; } .nota.verde { background: #e2efe6; color: #1f5230; } .nota.rojo { background: #f7e4e0; color: #7d2416; }
+.suma { width: 100%; min-height: 52px; padding: 11px 14px; border: 0; background: none; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.caja > .suma + .suma { border-top: 1px solid var(--raya); }
+.suma small, .li small { display: block; font-size: 13px; line-height: 19px; color: var(--mut); } .suma > b { flex: none; font-size: 16px; color: var(--verde); }
+.btn { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--borde); background: none; color: var(--tinta); font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; text-align: center; }
+.btn.lleno { border-color: var(--acento); background: var(--acento); color: #fff; } .btn.linea { border-color: var(--acento); color: var(--acento); } .btn:disabled { opacity: .55; cursor: default; }
+.botones { display: grid; gap: 10px; margin-top: 12px; }
+.kpi > button { width: 100%; padding: 13px 14px; border: 0; background: none; text-align: left; display: grid; gap: 8px; }
+.kpi .t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 16px; } .kpi .t span { flex: none; } .kpi .t small { font-size: 14px; color: var(--mut); }
+.kpi .b { height: 6px; border-radius: 3px; background: #e6e1d5; } .kpi .b i { display: block; height: 6px; border-radius: 3px; background: var(--dato); }
+.kpi .r { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 19px; } .kpi .r span + span { flex: none; color: var(--mut); }
+.det { padding: 0 14px 12px; font-size: 14px; line-height: 20px; } .det .de { padding-top: 9px; border-top: 1px solid var(--raya); font-size: 13px; color: var(--mut); }
+.li { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 9px 0; border-top: 1px solid var(--raya); overflow-wrap: anywhere; } .li > :last-child:not(:first-child) { flex: none; } .li.fuera > span:first-child, .li.fuera > b { opacity: .55; text-decoration: line-through; }
+.lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; } .tx { min-height: 44px; padding: 0 0 0 12px; border: 0; background: none; color: var(--acento); font-weight: 650; font-size: 14px; } .tx.rojo { color: var(--rojo); }
+.lista { margin-top: 8px; border-bottom: 1px solid var(--raya); } .baja { color: var(--rojo); }
+.visto { padding: 16px; background: var(--alto); border: 1px solid var(--raya); border-radius: 9px; display: grid; gap: 14px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend, .campo > label { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; display: block; }
+.op { display: flex; gap: 8px; flex-wrap: wrap; } .op label { flex: 1 1 0; min-width: max-content; position: relative; } .op input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.op span { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 14px; border: 1.5px solid var(--borde); border-radius: 9px; font-weight: 600; } .op input:checked + span { border-color: var(--acento); background: #d9e9eb; color: #0a5a65; } .op input:focus-visible + span { outline: 3px solid var(--dato); outline-offset: 2px; }
+.campo input, .campo textarea { width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid var(--borde); border-radius: 9px; background: var(--alto); font-size: 16px; line-height: 22px; } .campo small, fieldset small { display: block; margin-top: 5px; font-size: 13px; color: var(--mut); }
+.barras { position: relative; display: flex; gap: 10px; height: 130px; margin-top: 10px; border-bottom: 1px solid var(--borde); align-items: flex-end; } .barras hr { position: absolute; left: 0; right: 0; margin: 0; border: 0; border-top: 1.5px dashed var(--mut); }
+.barras span { flex: 1; max-width: 56px; padding-top: 6px; border-radius: 4px 4px 0 0; background: #a9ced2; text-align: center; font-size: 14px; font-weight: 700; } .barras span:last-of-type { background: var(--acento); color: #fff; }
+.ejes { display: flex; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--mut); } .ejes span { flex: 1; max-width: 56px; text-align: center; }
+dialog { width: min(480px, 100vw); max-width: none; max-height: calc(100dvh - 24px); margin: auto auto 0; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); border: 0; border-radius: 16px 16px 0 0; background: var(--fondo); color: var(--tinta); overflow-y: auto; } dialog::backdrop { background: rgba(38, 31, 26, .6); }
+dialog form { display: grid; gap: 16px; } .cab { display: flex; align-items: center; justify-content: space-between; } .cab h2 { font: 500 26px/1.2 "Bodoni Moda", Georgia, serif; } .x { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; display: grid; place-items: center; }
+.error { color: var(--rojo); font-weight: 600; } .error:empty { display: none; }
+.pie { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 0 -16px; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); background: var(--fondo); margin-bottom: calc(-20px - env(safe-area-inset-bottom)); }
+dialog img { width: 100%; border-radius: 9px; display: block; }
+#aviso { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; padding: 13px 16px; border-radius: 9px; background: var(--barra); color: var(--claro); font-weight: 600; z-index: 5; } #aviso:empty { display: none; }
+@media (min-width: 700px) { dialog { margin: auto; border-radius: 16px; } }
+@media (min-width: 1000px) {
+  .barra > div { padding: 0 32px; } .banda > div { padding: 18px 32px 20px; display: grid; grid-template-columns: minmax(0, 600px) auto; justify-content: space-between; align-items: end; gap: 0 48px; } .meses { max-width: 350px; }
+  .cifras { border: 0; padding: 0; display: flex; gap: 36px; } .cifras div { display: block; } .cifras dt { font-size: 13px; color: var(--claro2); } .cifras dd { font-size: 22px; } .cifras small { display: block; max-width: 240px; }
+  main { padding: 24px 32px 56px; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; } main > aside { grid-column: 2; grid-row: 1; }
+}

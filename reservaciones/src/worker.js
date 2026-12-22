@@ -64,6 +64,7 @@
 //   GET  /api/flyer?llave=p:<id>|s:<clave>:<mes>  a program's flyers (src/flyer.js); /api/flyer/img?id=&n=, /api/flyer/final?id=
 //   POST /api/flyer/nuevo|imagen|maquetar|editar|revisar|cambiar   the long steps, streamed as JSON lines
 //   POST /api/flyer/guardar|version|descartar|aprobar             the team's edits, a version, approval (Eric or Diana)
+//   *    /api/kpis...                        the events seller's month: score, evidence, approval (src/kpis.js; owner only here)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
@@ -91,6 +92,7 @@ import { api as apiProgramas } from './programas.js';
 import { api as apiFlyer, puedeAprobar } from './flyer.js';
 import { api as apiPublicar, imagenPublica } from './publicar.js';
 import { api as apiTito } from './tito-entrenar.js';
+import { api as apiKpis, puedeAprobarKpis } from './kpis.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -145,6 +147,12 @@ async function api(request, env, ctx, url, yo) {
   // a program's flyer (src/flyer.js): the long steps answer as a stream of JSON lines, the pictures as JPEG
   // a finished flyer posted to the Page's Facebook and Instagram (src/publicar.js): managers, after reading it
   // training Tito from his graded chats (src/tito-entrenar.js): Eric proposes, reads, applies or undoes
+  // Luis's KPIs (src/kpis.js): only who approves them sees them here; he works his own from his link
+  if (p === '/kpis' || p.startsWith('/kpis/')) {
+    if (!puedeAprobarKpis(env, yo)) return mal('Los KPIs los ve solo Eric.', 403);
+    const r = await apiKpis(env, { metodo: M, ruta: p, url, cuerpo: M === 'POST' ? await request.json().catch(() => ({})) : {}, quien: { dueno: true, nombre: yo.nombre }, ahora });
+    return json(r.cuerpo, r.status || 200);
+  }
   if (p.startsWith('/tito/entrenar')) { const r = await apiTito(request, env, { ruta: p, yo, ahora }); if (r) return r; }
   if (p.startsWith('/flyer/publicar')) { const r = await apiPublicar(request, env, { ruta: p, url, yo, ahora }); if (r) return r; }
   if (p === '/flyer' || p.startsWith('/flyer/')) { const r = await apiFlyer(request, env, { ruta: p, url, yo, hoy, ahora }); if (r) return r; }

@@ -837,6 +837,28 @@ off the screen (`ajustarCifras` in `diseno/app/app.js`, for the kit's `heroe-n`,
 every render, on resize and once the fonts load). The phone audit (`SOLO=MOV` in `diseno/comparar/flujo.mjs`) now
 includes Ventas → Año with a year-sized total. The Parrot-gap warning shows on the day only, not on week, month or year.
 
+## Luis's KPIs: "Mi mes" (21 Dec 2026)
+
+Eric: "an online KPI tracker for Luis so that he doesn't submit it manually". One page, `public/mes.html` (`mes.js`, `mes.css`,
+hand-written, not generated), scored by `src/kpis.js`:
+
+- **Luis** opens it from his own list's link (`/s/<token>/mes`, button "Ver mi mes"). Only a link that is exactly his list
+  opens it: a team link or another person's goes back to the list.
+- **Eric** opens it at `/reservaciones/mes` (Mensajes → Equipos → "Mes de Luis", which says when a month waits for him).
+  Only the addresses in `KPI_APROBAR`; other admins get nothing.
+- **Scoring: Anexo B of his contract** (July 2026). Sales 55 % ($160,000 = 100 points, cap 140, nothing under $40,000), leads and
+  quotes 13 % (10 and 8, averaged), visits 11 % (4), replies within 24 h 9 %, report and CRM 8 % (half the report on time, half
+  two days with movement a week), conduct 4 %. Wine sold directly from $15,000: +5. Incidents: −10 each, up to −20.
+  Levels 96 / 80 / 64. A report turned in late is worth half (as his April report was scored).
+- **A sale** is a quote he prepared confirmed in Velada (`_calc.baseComision`: before IVA, no tip), or a deal marked Ganada in
+  his CRM whose value a person set (÷ 1.16). The same client in both counts once. A value that is only Claude's estimate
+  waits as "Falta el monto". Eric can take a sale out or add one while he reviews.
+- He logs only visits and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
+  changes in the CRM or Velada do not move it; "Reabrir" brings it back to live data.
+- December 2026 is a trial month; January 2027 is the first that counts (`DESDE`, `OFICIAL`).
+- Velada's dates come from `quote_hitos`, written by triggers in the cotizador database (its migration 0007).
+- Commission steps are copied from Velada's `luisTramos`: change both.
+
 ## Programas: what the guests bought (20 Dec 2026)
 
 A program sold under a Parrot name (`producto`) shows, for owners only, "Lo que compraron" in its sheet (`compras` in

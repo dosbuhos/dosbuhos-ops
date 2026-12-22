@@ -1,0 +1,166 @@
+// The month's KPIs: Luis's own page from his list's link, and Eric's review behind the Hub. The server computes every
+// point (src/kpis.js); this only draws it. One state: the month `D`, the KPI opened, the owner's marks before approving.
+const $ = (s, el = document) => el.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const pesos = (n) => `$${Math.round(n || 0).toLocaleString('en-US')}`, p1 = (n) => Number(n).toFixed(1), n1 = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const mesTxt = (m) => `${MES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`, Mayus = (s) => s[0].toUpperCase() + s.slice(1), corto = (f) => (f ? `${Number(f.slice(8))} ${MES[Number(f.slice(5, 7)) - 1].slice(0, 3)}` : '');
+const dia = (f) => `${DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]} ${Number(f.slice(8))}`;
+const ic = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IZQ = ic('M15 6l-6 6 6 6'), DER = ic('M9 6l6 6-6 6'), CERRAR = ic('M6 6l12 12M18 6L6 18', 22);
+const S = { abre: 'ventas', conducta: true, incidencias: 0, nota: '' }; let D = null;
+
+async function pedir(ruta, cuerpo) {
+  const r = await fetch(`api/kpis${ruta}`, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }).catch(() => { throw new Error('No hay conexión. Intenta de nuevo.'); });
+  if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('Tu sesión terminó. Vuelve a entrar a Pulso.');
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Algo falló. Intenta de nuevo.'); return j;
+}
+let tAviso; const avisar = (t) => { $('#aviso').textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => { $('#aviso').textContent = ''; }, 4000); };
+async function abrir(m, empujar) {
+  try { D = await pedir(m ? `?m=${m}` : ''); if (empujar) history.pushState({}, '', `#${m}`); S.nota = D.nota || ''; S.conducta = D.hechos.conducta; S.incidencias = D.hechos.incidencias; pintar(); }
+  catch (e) { $('#mes').innerHTML = `<main><p class="nota rojo" role="alert">${esc(e.message)}</p><button class="btn" data-otra>Intentar de nuevo</button></main>`; }
+}
+
+/** The total with the owner's marks applied, before it is saved. */
+function revision() {
+  const base = D.total - D.puntos.conducta + D.resta, total = Math.round((base + (S.conducta ? D.pesos.conducta : 0) - S.incidencias * 10) * 10) / 10;
+  return D.dueno && !D.aprobado ? { total, nivel: total >= 96 ? 'Sobresaliente' : total >= 80 ? 'Progresando' : total >= 64 ? 'En desarrollo' : 'Por debajo del estándar' } : { total: D.total, nivel: D.nivel };
+}
+const CORTES = [[64, 'En desarrollo'], [80, 'Progresando'], [96, 'Sobresaliente']];
+function dice(t, nivel) {
+  if (D.enCurso) { const s = CORTES.find(([c]) => t < c); return t >= 96 ? `${D.dueno ? 'Va' : 'Vas'} en <b>Sobresaliente</b>, que empieza en 96.` : `Faltan <b>${p1(s[0] - t)}</b> puntos para ${s[1]}, que empieza en ${s[0]}.`; }
+  return `<b>${nivel}.</b> ${t >= 80 ? '' : t >= 64 ? 'La guía pide un plan de mejora a 60 días.' : 'La guía pide una revisión formal.'}`;
+}
+function escala(t) {
+  const x = (v) => `${Math.min(99, Math.max(1, (v / 125) * 100)).toFixed(1)}%`;
+  return `<div class="escala" role="img" aria-label="${p1(t)} puntos. Menos de 64, por debajo; 64, en desarrollo; 80, progresando; 96, sobresaliente"><div>${[[64, '#e9a093'], [16, '#dfb463'], [16, '#a8cdb3'], [29, '#68b67f']].map(([w, c]) => `<span style="width:${(w / 125) * 100}%;background:${c}"></span>`).join('')}</div><i style="left:${x(t)}"></i><div class="marcas">${CORTES.map(([c]) => `<span style="left:${x(c)}">${c}</span>`).join('')}</div></div>`;
+}
+const estadoMes = () => (D.aprobado ? `aprobado el ${corto(D.aprobado)}` : D.entregado ? `entregado el ${corto(D.entregado)}` : D.enCurso ? (D.quedan ? `${D.quedan === 1 ? 'queda' : 'quedan'} ${n1(D.quedan, 'día', 'días')}` : 'último día') : 'sin entregar');
+
+// ---- each KPI: its line and where it comes from ----
+const li = (a, sub, b, clase = '') => `<li class="li ${clase}"><span>${esc(a)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${b || ''}</li>`, fecha = (f) => `<b>${corto(f)}</b>`;
+const nada = (t) => `<li class="li"><span>${t}</span></li>`;
+function kpis() {
+  const h = D.hechos, d = D.detalle, M = D.metas, editable = !D.aprobado, quitar = (r) => (editable ? `<span class="lado">${fecha(r.fecha)}<button class="tx rojo" data-quitar="${r.id}">Quitar</button></span>` : fecha(r.fecha));
+  return [
+    ['ventas', 'Ventas', `${pesos(h.ventas)} cerrados`, `meta ${pesos(M.ventas)}`,
+      (d.ventas.map((v) => li(v.cliente, [v.detalle, v.de, corto(v.fecha)].filter(Boolean).join(' · '), `<span class="lado"><b>${pesos(v.monto)}</b>${D.dueno && editable ? `<button class="tx" data-venta="${esc(v.ref)}" data-si="${v.fuera ? 1 : 0}">${v.ref.startsWith('aj:') ? 'Quitar' : v.fuera ? 'Sí cuenta' : 'No cuenta'}</button>` : ''}</span>`, v.fuera ? 'fuera' : '')).join('') || nada('Todavía no hay eventos cerrados.'))
+      + d.sinMonto.map((v) => li(v.cliente, 'Ganada, pero falta el monto real. Ponlo en su ficha para que cuente.', `<b class="baja">Falta el monto</b>`)).join(''),
+      'Cuentan los eventos confirmados en Velada y los marcados Ganada en el CRM. Sin IVA ni propina.', D.dueno && editable ? '<button class="btn" data-hoja="venta">Agregar una venta que falta</button>' : ''],
+    ['cotizaciones', 'Prospectos y cotizaciones', `${n1(h.prospectos, 'prospecto', 'prospectos')}, ${n1(h.cotizaciones, 'cotización', 'cotizaciones')}`, `meta ${M.prospectos} y ${M.cotizaciones}`,
+      d.cotizaciones.map((x) => li(x.cliente, `Cotización, ${x.de}`, fecha(x.fecha))).join('') + d.prospectos.map((x) => li(x.cliente, 'Primer contacto', fecha(x.fecha))).join('') || nada('Todavía nada este mes.'), 'Cuenta cada oportunidad que contactas por primera vez y cada propuesta enviada, en Velada o en el CRM.'],
+    ['visitas', 'Visitas de campo', n1(h.visitas, 'visita', 'visitas'), `meta ${M.visitas}`,
+      d.visitas.map((v) => li(`${v.quien}, ${v.clase.toLowerCase()}`, v.nota, quitar(v)) + (v.foto ? `<li><button class="tx" style="padding-left:0" data-foto="${v.id}">Ver foto de ${esc(v.quien)}</button></li>` : '')).join('') || nada('Todavía no hay visitas.'), D.dueno ? 'Las registra Luis cuando las hace.' : 'Las registras tú, con el botón de Registrar una visita.'],
+    ['respuesta', 'Tiempo de respuesta', h.consultas ? `${h.aTiempo} de ${h.consultas} en menos de 24 h` : 'Sin consultas nuevas', 'meta todas',
+      d.respuestas.filter((r) => !r.aTiempo).map((r) => li(r.cliente, '', `<b class="baja">${r.sin ? 'Sin respuesta, ' : ''}${r.horas < 72 ? `${r.horas} h` : `${Math.round(r.horas / 24)} días`}</b>`)).join('') || nada(h.consultas ? 'Todas a tiempo.' : 'Mientras no llegue una consulta, este punto va completo.'), 'Cuenta desde que llega la consulta hasta el primer contacto. Los correos se marcan solos; llamadas y WhatsApp, en el CRM.'],
+    ['reporte', 'Reporte y CRM al día', `${h.movimientos} de ${h.movimientosMeta} movimientos${h.reporte === 100 ? ', reporte a tiempo' : h.reporte ? ', reporte tarde' : ''}`, `meta ${M.porSemana} por semana`,
+      d.porSemana.map((s) => li(`Semana del ${corto(s.lunes)}`, '', `<b>${s.dias} de ${M.porSemana}</b>`)).join('') + li('Reporte', `Se entrega a más tardar el ${dia(D.limite)}`, `<b>${h.reporte === 100 ? 'A tiempo' : h.reporte ? 'Tarde' : 'Pendiente'}</b>`), 'La mitad es mover algo en el CRM dos días de cada semana; la otra mitad, entregar el reporte a tiempo.'],
+    ['conducta', 'Conducta y marca', (D.dueno && !D.aprobado ? S.conducta : h.conducta) ? 'Cumple' : 'No cumplió', 'lo confirma Eric', '', 'Gerencia lo confirma al cerrar el mes.'],
+  ];
+}
+function puntos() {
+  return `<section><h2>De dónde salen los puntos</h2><p class="sub">Toca uno para ver el detalle.</p><div class="caja">${kpis().map(([k, t, r, m, det, de, pie]) => {
+    const pts = k === 'conducta' && D.dueno && !D.aprobado ? (S.conducta ? D.pesos.conducta : 0) : D.puntos[k], abre = S.abre === k;
+    return `<div class="kpi"><button data-kpi="${k}" aria-expanded="${abre}"><span class="t"><b>${t}</b><span><b>${p1(pts)}</b> <small>de ${D.pesos[k]}</small></span></span><span class="b" aria-hidden="true"><i style="width:${Math.min(100, (pts / D.pesos[k]) * 100)}%"></i></span><span class="r"><span>${r}</span><span>${m}</span></span></button>${abre ? `<div class="det"><ul>${det}</ul><p class="de">${de}</p>${pie ? `<div class="botones">${pie}</div>` : ''}</div>` : ''}</div>`; }).join('')}</div>
+    ${vino()}</section>`;
+}
+function vino() {
+  const h = D.hechos, falta = D.metas.vino - h.vino, inc = D.dueno && !D.aprobado ? S.incidencias * 10 : D.resta;
+  return `<ul class="lista" style="border:0">${li('Bono por venta directa de vino', D.bono ? `${pesos(h.vino)} en botellas y club` : `Lleva ${pesos(h.vino)}; pide ${pesos(D.metas.vino)}`, `<b>${D.bono ? '+5.0' : '0.0'}</b>`)}${D.detalle.vinos.map((v) => li(v.quien, `${v.clase}, ${corto(v.fecha)}`, `<span class="lado"><b>${pesos(v.monto)}</b>${D.aprobado ? '' : `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>`}</span>`)).join('')}${inc ? li('Incidencias en eventos', '10 puntos cada una, hasta 20', `<b class="baja">−${p1(inc)}</b>`) : ''}</ul>`;
+}
+
+// ---- Luis: what still adds, and what he logs ----
+function suma() {
+  if (D.aprobado) return D.nota ? `<section><h2>Nota de Eric</h2><p class="caja" style="padding:14px;white-space:pre-wrap">${esc(D.nota)}</p></section>` : '';
+  const T = { ventas: (x) => [`Cerrar ${pesos(x.falta)} más en eventos`, `Llegas a ${pesos(x.meta)} en el mes`], vino: (x) => [`Vender ${pesos(x.falta)} más de vino`, `Llevas ${pesos(x.lleva)} en botellas y club; el bono pide ${pesos(D.metas.vino)}`], reporte: () => ['Entregar tu reporte', `Se arma solo. Entrégalo a más tardar el ${dia(D.limite)}`],
+    visita: (x) => ['Hacer una visita más', `Llevas ${x.lleva} de ${D.metas.visitas}`], cotizacion: (x) => ['Mandar una cotización más', `Llevas ${x.lleva} de ${D.metas.cotizaciones}`] };
+  const fs = D.faltan.filter((x) => D.enCurso || x.que === 'reporte').slice(0, 5);
+  return `<section><h2>${D.enCurso ? 'Lo que todavía te suma' : 'Para cerrar el mes'}</h2>${fs.length ? `<div class="caja">${fs.map((x) => { const [t, s] = T[x.que](x); return `<div class="suma"><span><b>${t}</b><small>${s}</small></span><b>+${p1(x.puntos)}</b></div>`; }).join('')}</div>` : '<p class="sub">Ya está todo. Falta el visto bueno de Eric.</p>'}
+    <div class="botones"><button class="btn lleno" data-hoja="visita">Registrar una visita</button><button class="btn linea" data-hoja="vino">Registrar una venta de vino</button>${D.puedeEntregar ? `<button class="btn" data-hoja="entregar">Entregar el reporte de ${MES[Number(D.mes.slice(5)) - 1]}</button>` : ''}</div></section>`;
+}
+// ---- Eric: the review ----
+function visto() {
+  if (D.aprobado) return `<section class="visto"><h2>${Mayus(mesTxt(D.mes))} está aprobado</h2><p>Quedó con <b>${p1(D.total)} puntos</b>. Luis ya lo ve en su mes.</p>${D.nota ? `<p style="white-space:pre-wrap">“${esc(D.nota)}”</p>` : ''}<button class="btn" data-reabrir>Reabrir para corregir</button></section>`;
+  if (D.prueba) return `<section class="nota ambar"><b>Mes de prueba.</b> Pulso empezó a contar el 21 de diciembre, así que faltan ventas y visitas de antes. Enero es el primer mes que se califica.</section>`;
+  if (D.enCurso) return `<section class="nota ambar"><b>El mes sigue en curso.</b> Lo apruebas cuando termine. Mientras, puedes revisar de dónde sale cada punto.</section>`;
+  const r = (n, v, t, on) => `<label><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
+  return `<section class="visto"><div><h2>Tu visto bueno</h2><p class="sub">Lo único que no cuenta Pulso.</p></div>${D.entregado ? '' : '<p class="nota ambar">Luis no ha entregado este reporte. Si lo apruebas así, pierde esos puntos.</p>'}
+    <fieldset><legend>Conducta y marca</legend><div class="op">${r('conducta', 1, 'Cumplió', S.conducta)}${r('conducta', 0, 'No cumplió', !S.conducta)}</div></fieldset>
+    <fieldset><legend>Incidencias en eventos</legend><div class="op">${[0, 1, 2].map((i) => r('incidencias', i, i === 2 ? '2 o más' : i, S.incidencias === i)).join('')}</div><small>Cada una resta 10 puntos, hasta 20.</small></fieldset>
+    <div class="campo"><label for="nota">Nota para Luis (opcional)</label><textarea id="nota" rows="3" maxlength="1000">${esc(S.nota)}</textarea><small>La lee junto con su calificación.</small></div>
+    <p class="error" role="alert"></p><button class="btn lleno" data-aprobar>Aprobar con ${p1(revision().total)} puntos</button></section>`;
+}
+function bajo() {
+  if (D.enCurso) return '';
+  const N = Object.fromEntries(kpis().map(([k, t, r]) => [k, [t, r]])), xs = Object.keys(D.pesos).filter((k) => k !== 'conducta').map((k) => [k, D.pesos[k] - D.puntos[k]]).filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]);
+  return xs.length ? `<section><h2>Qué ${D.dueno ? 'le' : 'te'} bajó puntos</h2><ul class="lista">${xs.map(([k, v]) => li(N[k][0], k === 'ventas' ? `${N[k][1]}. ${D.hechos.ventas >= D.metas.minimo ? 'Pasó' : 'No llegó a'} el mínimo de ${pesos(D.metas.minimo)}.` : N[k][1], `<b class="baja">−${p1(v)}</b>`)).join('')}</ul></section>` : '';
+}
+function historia() {
+  const xs = D.historia; if (xs.length < 2) return '';
+  const tope = Math.max(100, ...xs.map((x) => x.total)) * 1.05;
+  return `<section><h2>Meses aprobados</h2><div class="barras" role="img" aria-label="${xs.map((x) => `${mesTxt(x.mes)}: ${p1(x.total)}`).join('; ')}"><hr style="bottom:${(80 / tope) * 100}%">${xs.map((x) => `<span style="height:${Math.max(18, (x.total / tope) * 100)}%">${Math.round(x.total)}</span>`).join('')}</div><div class="ejes" aria-hidden="true">${xs.map((x) => `<span>${MES[Number(x.mes.slice(5)) - 1].slice(0, 3)}</span>`).join('')}</div><p class="sub">La línea marca 80, donde empieza Progresando.</p></section>`;
+}
+
+function pintar() {
+  const { total, nivel } = revision(), c = D.comision, yo = !D.dueno;
+  document.title = `${yo ? 'Mi mes' : `Mes de ${D.nombre.split(' ')[0]}`} · Pulso`;
+  $('#mes').innerHTML = `<header class="barra"><div><a class="marca" href="./"><svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulso</a><a class="volver" href="${yo ? './' : './#/mensajes/equipos'}">${yo ? 'Volver a mi lista' : 'Volver a Equipos'}</a></div></header>
+  <div class="banda"><div><div><div class="meses"><button class="flecha" aria-label="Mes anterior" data-mes="${D.anterior || ''}"${D.anterior ? '' : ' disabled'}>${IZQ}</button><p>${Mayus(mesTxt(D.mes))}<span>${yo ? '' : `${esc(D.nombre)}, `}${estadoMes()}</span></p><button class="flecha" aria-label="Mes siguiente" data-mes="${D.siguiente || ''}"${D.siguiente ? '' : ' disabled'}>${DER}</button></div>
+    <h1>${yo && D.enCurso ? 'Llevas ' : ''}${p1(total)} puntos</h1><p class="dice">${dice(total, nivel)}</p>${escala(total)}</div>
+    <dl class="cifras"><div><dt>Ventas cerradas</dt><dd>${pesos(D.hechos.ventas)}</dd></div><div><dt>${yo ? 'Tu comisión' : 'Comisión'}${D.aprobado ? '' : ', estimada'}</dt><dd>${pesos(c.monto)}</dd><small>${c.pct ? `${c.pct} % de las ventas sin IVA. Se paga cuando el cliente liquida.` : `Empieza al pasar de ${pesos(D.metas.minimo)} en el mes.`}</small></div></dl></div></div>
+  <main><aside>${yo ? (D.prueba ? '<p class="nota ambar"><b>Diciembre es de prueba.</b> Pulso empezó a contar el 21, así que faltan cosas de antes. Enero es el primer mes que se califica.</p>' : '') + (D.entregado && !D.aprobado ? '<p class="nota verde"><b>Reporte entregado.</b> Falta el visto bueno de Eric.</p>' : '') + suma() : visto()}${historia()}</aside><div>${puntos()}${bajo()}</div></main>`;
+}
+
+// ---- the sheets ----
+const campo = (id, t, html, pie = '') => `<div class="campo"><label for="${id}">${t}</label>${html}${pie ? `<small>${pie}</small>` : ''}</div>`;
+const HOJAS = {
+  visita: () => ['Registrar una visita', campo('quien', 'A quién visitaste', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
+    + `<fieldset><legend>Qué es</legend><div class="op">${D.clases.visita.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>`
+    + campo('fecha', 'Cuándo', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`) + campo('nota-v', 'Qué salió de la visita', '<textarea id="nota-v" name="nota" rows="3" maxlength="600" required></textarea>')
+    + campo('foto', 'Foto o tarjeta (opcional)', '<input id="foto" name="foto" type="file" accept="image/*">'), 'Guardar visita'],
+  vino: () => ['Registrar una venta de vino', campo('quien', 'A quién le vendiste', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
+    + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.vino.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>`
+    + campo('monto', 'Monto sin IVA', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>') + campo('fecha', 'Cuándo', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`), 'Guardar venta'],
+  venta: () => ['Agregar una venta que falta', campo('cliente', 'Cliente o evento', '<input id="cliente" name="cliente" maxlength="120" autocomplete="off" required>') + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>'), 'Agregar venta'],
+  entregar: () => [`Entregar ${MES[Number(D.mes.slice(5)) - 1]}`, `<p>Llevas <b>${p1(D.total)} puntos</b>. Revisa que tus visitas, tus ventas de vino y el CRM estén completos.</p><p>Lo que registres después todavía cuenta, hasta que Eric apruebe el mes.</p>`, 'Entregar mi reporte'],
+};
+function hoja(cual) {
+  const [t, html, boton] = HOJAS[cual](), h = $('#hoja');
+  h.innerHTML = `<form data-cual="${cual}" novalidate><div class="cab"><h2 id="hoja-t">${t}</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div>${html}<div class="pie"><p class="error" role="alert"></p><button class="btn lleno">${boton}</button></div></form>`;
+  h.showModal();
+}
+/** The photo, made small on the phone before it travels. */
+async function achicar(f) {
+  const i = await createImageBitmap(f).catch(() => { throw new Error('No se pudo leer la foto. Prueba con otra.'); }), k = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement('canvas');
+  c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+  for (const q of [0.75, 0.55, 0.35]) { const s = c.toDataURL('image/jpeg', q).split(',')[1]; if (s.length < 690_000) return s; }
+  throw new Error('La foto es muy grande. Prueba con otra.');
+}
+document.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, b = $('.pie .btn', f), err = $('.error', f), v = Object.fromEntries(new FormData(f)), cual = f.dataset.cual; err.textContent = ''; b.disabled = true;
+  try {
+    let r, dicho;
+    if (cual === 'visita' || cual === 'vino') { const foto = v.foto && v.foto.size ? await achicar(v.foto) : ''; r = await pedir('/registro', { ...v, foto, tipo: cual }); dicho = cual === 'visita' ? `Visita guardada. Son ${r.hechos.visitas} de ${r.metas.visitas}.` : `Venta guardada. Son ${pesos(r.hechos.vino)} de vino en el mes.`; }
+    else if (cual === 'venta') { r = await pedir('/venta', { ...v, m: D.mes }); dicho = 'Venta agregada.'; }
+    else { r = await pedir('/entregar', { m: D.mes }); dicho = 'Reporte entregado.'; }
+    D = r; $('#hoja').close(); pintar(); avisar(dicho);
+  } catch (x) { err.textContent = x.message; } finally { b.disabled = false; }
+});
+document.addEventListener('change', (e) => { const t = e.target; if (t.name === 'conducta' && t.closest('.visto')) S.conducta = t.value === '1'; else if (t.name === 'incidencias') S.incidencias = Number(t.value); else return;
+  const foco = `input[name="${t.name}"][value="${t.value}"]`; pintar(); $(foco)?.focus(); });
+document.addEventListener('input', (e) => { if (e.target.id === 'nota') S.nota = e.target.value; });
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) { if (e.target.id === 'hoja') e.target.close(); return; } const x = b.dataset;
+  if ('cierra' in x) return $('#hoja').close();
+  if ('otra' in x) return abrir(location.hash.slice(1));
+  if (x.mes) return abrir(x.mes, true);
+  if (x.kpi) { S.abre = S.abre === x.kpi ? '' : x.kpi; pintar(); return $(`[data-kpi="${x.kpi}"]`)?.focus(); }
+  if (x.hoja) return hoja(x.hoja);
+  const va = async (ruta, cuerpo, dicho) => { b.disabled = true; try { D = await pedir(ruta, cuerpo); pintar(); if (dicho) avisar(dicho); } catch (err) { b.disabled = false; avisar(err.message); } };
+  if (x.quitar) { if (b.dataset.seguro) return va('/registro/quitar', { id: Number(x.quitar) }, 'Quitado.'); b.dataset.seguro = '1'; b.textContent = '¿Quitar? Toca otra vez'; return; }
+  if (x.venta) return va('/venta/cuenta', { m: D.mes, ref: x.venta, si: x.si === '1' });
+  if (x.foto) { try { const { foto } = await pedir(`/foto?id=${x.foto}`); $('#hoja').innerHTML = `<div class="cab"><h2 id="hoja-t">Foto de la visita</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div><img alt="Foto de la visita" src="data:image/jpeg;base64,${foto}">`; $('#hoja').showModal(); } catch (err) { avisar(err.message); } return; }
+  if ('aprobar' in x) return va('/aprobar', { m: D.mes, conducta: S.conducta, incidencias: S.incidencias, nota: S.nota }, 'Mes aprobado.');
+  if ('reabrir' in x) return va('/reabrir', { m: D.mes }, 'Mes reabierto.');
+});
+addEventListener('popstate', () => abrir(location.hash.slice(1)));
+abrir(location.hash.slice(1));

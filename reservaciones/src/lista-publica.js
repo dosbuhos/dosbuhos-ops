@@ -10,6 +10,7 @@ import { enviarCorreo } from './enviar.js';
 import { enviarMeta } from './meta.js';
 import { fechaLocal } from './fechas.js';
 import { nombrePropio } from './texto.js';
+import { api as apiKpis, PERSONAS as CON_KPIS } from './kpis.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
 const enc = new TextEncoder();
@@ -338,12 +339,15 @@ function semanaVacia(ahora) {
 export function datosDeLista(filtro, token, ahora) {
   const gente = filtro.persona ? [filtro.persona] : filtro.equipo ? EQUIPOS[filtro.equipo].gente : [...new Set(Object.values(EQUIPOS).filter((e) => !areasDe(filtro) || e.areas.some((a) => areasDe(filtro).includes(a))).flatMap((e) => e.gente))];
   const exp = parseInt(String(token).split('.')[1], 36) * 1000;
-  return { titulo: filtro.persona ? `Lista de ${EQUIPO[filtro.persona]}` : tituloFiltro(filtro), equipo: filtro.equipo || '', persona: filtro.persona || '', gente: gente.filter((k) => k !== 'eric').map((k) => EQUIPO[k]), vence: exp ? fechaLocal(exp) : '' };
+  return { titulo: filtro.persona ? `Lista de ${EQUIPO[filtro.persona]}` : tituloFiltro(filtro), equipo: filtro.equipo || '', persona: filtro.persona || '', gente: gente.filter((k) => k !== 'eric').map((k) => EQUIPO[k]), vence: exp ? fechaLocal(exp) : '', mes: !!filtro.persona && !filtro.equipo && filtro.persona in CON_KPIS };
 }
 export async function listaApp(request, env, token, resto, ahora) {
   const filtro = await leerLista(env, token, ahora), url = new URL(request.url), M = request.method;
   // The page before the redesign is retired: a GET goes to the new list; a POST from an old open tab still saves.
   if (resto === 'antes') return M === 'POST' ? listaPublica(request, env, token, ahora) : new Response(null, { status: 302, headers: { location: './' } });
+  // the person's month (mes.html, src/kpis.js): only from a link that is exactly that person's list, never a team's
+  const persona = filtro && filtro.persona && !filtro.equipo && filtro.persona in CON_KPIS ? filtro.persona : '';
+  if (resto === 'mes' && !persona) return new Response(null, { status: 302, headers: { location: './' } });
   if (!resto.startsWith('api/')) {
     if (resto) return env.ASSETS.fetch(new Request(new URL(`/${resto}${url.search}`, url), request));               // the page's scripts, styles and fonts
     if (!filtro) return listaPublica(request, env, token, ahora);                                                    // "Esta liga ya no sirve"
@@ -355,6 +359,11 @@ export async function listaApp(request, env, token, resto, ahora) {
   }
   if (!filtro) return jsonR({ error: 'Esta liga ya no sirve. Pídele una nueva a quien te la mandó.' }, 410);
   const p = resto.slice(4), yo = { nombre: '', email: '', rol: 'Lista', ventas: true, gerencia: false, admin: false, lista: true };
+  if (p === 'kpis' || p.startsWith('kpis/')) {
+    if (!persona) return jsonR({ error: 'No existe' }, 404);
+    const r = await apiKpis(env, { metodo: M, ruta: `/${p}`, url, cuerpo: M === 'POST' ? await request.json().catch(() => ({})) : {}, quien: { persona }, ahora });
+    return jsonR(r.cuerpo, r.status || 200);
+  }
   if (M === 'GET' && p === 'semana') return jsonR({ ...semanaVacia(ahora), yo });
   if (M === 'GET' && p === 'conversaciones') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30, r = await reporte(env, dias, ahora, { dentro: (f) => dentroDe(filtro, f) });

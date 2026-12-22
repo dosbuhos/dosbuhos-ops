@@ -15,6 +15,7 @@ function abrir(dir) {
   return { db, d1: { prepare: (sql) => stmt(sql), batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; } } };
 }
 export const growth = () => abrir(new URL('../../growth/migrations/', import.meta.url));
+export const velada = () => abrir(new URL('../../cotizador/migrations/', import.meta.url));
 export const propia = () => abrir(new URL('../migrations/', import.meta.url));
 
 /** Local time in San Miguel (UTC-6) to epoch ms. */

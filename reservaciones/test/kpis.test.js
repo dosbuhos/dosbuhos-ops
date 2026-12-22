@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { propia, velada } from './d1.js';
+import { calcular, faltantes, comisionDe, ultimoHabil, semanasDe, mismoCliente, mesDe, api, puedeAprobarKpis } from '../src/kpis.js';
+import { firmarLista, listaApp } from '../src/lista-publica.js';
+
+const T = (f, h = '12:00') => Date.parse(`${f}T${h}:00-06:00`), utc = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+const LLENO = { ventas: 160_000, prospectos: 10, cotizaciones: 8, visitas: 4, aTiempo: 5, consultas: 5, movimientos: 8, movimientosMeta: 8, reporte: 100, vino: 0, conducta: true, incidencias: 0 };
+
+test('Anexo B: $160,000 with everything met is 100 points; the reference months land in their level', () => {
+  assert.equal(calcular(LLENO).total, 100); assert.equal(calcular(LLENO).nivel, 'Sobresaliente');
+  for (const [v, t] of [[224_000, 122], [500_000, 122], [120_000, 86.3], [80_000, 72.5], [40_000, 58.8], [39_999, 45]]) assert.equal(calcular({ ...LLENO, ventas: v }).total, t, String(v));
+  // the guide's worked example: $145,000, half the visits
+  const e = calcular({ ...LLENO, ventas: 145_000, visitas: 2 }); assert.equal(e.puntos.ventas, 50.1); assert.equal(e.total, 89.6); assert.equal(e.nivel, 'Progresando');
+  // two parts averaged: 12 leads (100) and 6 of 8 quotes (75) is 88 of 13 points
+  assert.equal(calcular({ ...LLENO, prospectos: 12, cotizaciones: 6 }).calif.cotizaciones, 88);
+});
+test('the wine bonus, the incidents and conduct', () => {
+  assert.equal(calcular({ ...LLENO, vino: 15_000 }).total, 105); assert.equal(calcular({ ...LLENO, vino: 14_999 }).total, 100);
+  assert.equal(calcular({ ...LLENO, incidencias: 1 }).total, 90); assert.equal(calcular({ ...LLENO, incidencias: 5 }).total, 80); assert.equal(calcular({ ...LLENO, conducta: false }).total, 96);
+});
+test('commission: nothing up to $80,000, then the rate of the whole month', () => {
+  for (const [v, p, m] of [[80_000, 0, 0], [80_001, 3, 2400.03], [150_000, 3, 4500], [210_000, 4, 8400], [250_001, 5, 12500.05]]) assert.deepEqual(comisionDe(v), { pct: p, monto: m });
+});
+test('what is left to gain is what the score would really move', () => {
+  const h = { ...LLENO, ventas: 0, visitas: 3, reporte: 0 }, f = faltantes(h), hoy = calcular(h).total;
+  assert.deepEqual(f.map((x) => x.que).sort(), ['reporte', 'ventas', 'vino', 'visita']);
+  assert.equal(f.find((x) => x.que === 'visita').puntos, Math.round((calcular({ ...h, visitas: 4 }).total - hoy) * 10) / 10); assert.ok(f[0].puntos >= f[1].puntos);
+});
+test('dates: the last business day, the weeks of a month; the same client written twice', () => {
+  assert.equal(ultimoHabil('2026-12'), '2026-12-31'); assert.equal(ultimoHabil('2027-01'), '2027-01-29'); assert.equal(ultimoHabil('2027-02'), '2027-02-26');
+  assert.deepEqual(semanasDe('2027-01'), ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']); assert.equal(semanasDe('2026-12').length, 5);
+  assert.ok(mismoCliente('Oliverio Fernández · BNI', 'oliverio fernandez')); assert.ok(!mismoCliente('Ana', 'Ana López')); assert.ok(!mismoCliente('María Ruiz', 'María Ruizesparza'));
+});
+
+/** A January with leads, deals and quotes. */
+async function enero() {
+  const a = propia(), v = velada(), env = { DB: a.d1, VELADA: v.d1, HUB_SECRET: 's', ASSETS: { fetch: async (r) => new Response(`asset ${new URL(r.url).pathname}`) } };
+  const conv = (id, f, o = {}) => a.db.prepare(`INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, area, asignado, nombre, pregunta, estado, valor, valor_fijo, tipo, ruta_en) VALUES (?, ?, 'Instagram', ?, ?, ?, ?, ?, 'Un evento', ?, ?, ?, ?, ?)`)
+    .run(id, o.canal ?? 'chat', f, f, o.area ?? 'eventos', o.de ?? 'luis', o.nombre ?? id, o.estado ?? '', o.valor ?? null, o.fijo ?? 0, o.tipo ?? '', o.ruta ?? null);
+  const h = (id, estado, f, quien = 'Luis Quezada (liga)') => a.db.prepare("INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, '', ?, ?)").run(id, estado, quien, f);
+  conv('Ana Ríos', T('2027-01-05'), { estado: 'ganada', valor: 116_000, fijo: 1 }); h('Ana Ríos', 'contactado', T('2027-01-05', '18:00')); h('Ana Ríos', 'propuesta', T('2027-01-07')); h('Ana Ríos', 'ganada', T('2027-01-13'));
+  conv('Beto Sanz', T('2027-01-06'), { estado: 'ganada', valor: 300_000 }); h('Beto Sanz', 'contactado', T('2027-01-09')); h('Beto Sanz', 'ganada', T('2027-01-20'));   // late reply; the value is only Claude's estimate
+  conv('Carla Díaz', T('2027-01-10')); conv('Recién Llegada', T('2027-01-31', '10:00')); conv('Spam', T('2027-01-10'), { estado: 'descartado' }); conv('De Melanie', T('2027-01-10'), { de: 'melanie' });
+  // Diana handed it over two days later: his clock starts there
+  conv('Pasada Tarde', T('2027-01-11'), { ruta: T('2027-01-13'), estado: 'contactado' }); h('Pasada Tarde', 'contactado', T('2027-01-13', '20:00'));
+  conv('Oliverio Fernandez', T('2027-01-02'), { estado: 'ganada', valor: 80_000, fijo: 1, canal: 'manual' }); h('Oliverio Fernandez', 'propuesta', T('2027-01-15')); h('Oliverio Fernandez', 'ganada', T('2027-01-16'));
+  const q = (id, por, cliente, neto) => v.db.prepare("INSERT INTO quotes (id, por, cliente, evento, pax, total, estado, data) VALUES (?, ?, ?, 'Cena', 40, 99999, 'borrador', ?)").run(id, por, cliente, JSON.stringify({ _calc: { baseComision: neto } }));
+  const pasa = (id, estado, f) => { v.db.prepare('UPDATE quotes SET estado = ? WHERE id = ?').run(estado, id); v.db.prepare('UPDATE quote_hitos SET en = ? WHERE quote_id = ? AND estado = ?').run(utc(f), id, estado); };
+  q('q1', 'Luis Alberto Quezada', 'Oliverio Fernández · BNI', 60_000); pasa('q1', 'enviada', T('2027-01-15')); pasa('q1', 'confirmada', T('2027-01-16'));
+  q('q2', 'Melanie', 'Otro Cliente', 500_000); pasa('q2', 'confirmada', T('2027-01-16'));
+  q('q3', 'Luis Quezada', 'Febrero SA', 90_000); pasa('q3', 'enviada', T('2027-01-28')); pasa('q3', 'confirmada', T('2027-02-01', '09:00'));
+  return { a, v, env };
+}
+
+test('a month from the CRM and Velada: no sale twice, no estimate as a sale, only this person and this month', async () => {
+  const { env } = await enero(), D = await mesDe(env, 'luis', '2027-01', T('2027-01-31', '20:00')), h = D.hechos;
+  assert.deepEqual(D.detalle.ventas.map((x) => [x.ref, x.monto]), [['ve:q1', 60_000], ['cr:Ana Ríos', 100_000]]); assert.equal(h.ventas, 160_000);
+  assert.deepEqual(D.detalle.sinMonto.map((x) => x.cliente), ['Beto Sanz']);
+  assert.deepEqual(D.detalle.prospectos.map((x) => x.cliente).sort(), ['Ana Ríos', 'Beto Sanz', 'Oliverio Fernandez', 'Pasada Tarde']);
+  assert.deepEqual(D.detalle.cotizaciones.map((x) => x.cliente).sort(), ['Ana Ríos', 'Febrero SA', 'Oliverio Fernández · BNI']);
+  // Beto (three days) and Carla (never) are late; the one from this morning is not judged yet
+  assert.equal(h.consultas, 4); assert.equal(h.aTiempo, 2); assert.deepEqual(D.detalle.respuestas.filter((x) => !x.aTiempo).map((x) => [x.cliente, x.sin]), [['Beto Sanz', false], ['Carla Díaz', true]]);
+  assert.deepEqual(D.detalle.porSemana.map((x) => x.dias), [2, 2, 1, 0]); assert.equal((await mesDe(env, 'luis', '2027-02', T('2027-02-03'))).hechos.ventas, 90_000);
+});
+
+test('Luis logs and turns in; only the owner approves, and an approved month no longer moves', async () => {
+  const { a, env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' };
+  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = { tipo: 'visita', quien: 'Hotel Rosa', clase: 'Hotel', fecha: '2027-01-20', nota: 'Quiere tarifas.' };
+  let r = await post('/registro', V, luis, T('2027-01-20')); assert.equal(r.cuerpo.hechos.visitas, 1);
+  assert.equal((await post('/registro', V, luis, T('2027-01-20') + 5000)).cuerpo.hechos.visitas, 1);                         // a double tap
+  assert.equal((await post('/registro', { ...V, fecha: '2027-01-25' }, luis, T('2027-01-20'))).status, 400);                 // tomorrow
+  assert.equal((await post('/registro', { tipo: 'vino', quien: 'Eva', monto: '$15,000', fecha: '2027-01-20' }, luis, T('2027-01-20'))).cuerpo.bono, 5);
+  assert.equal((await post('/entregar', { m: '2027-01' }, luis, T('2027-01-20'))).status, 400);
+  r = await post('/entregar', { m: '2027-01' }, luis, T('2027-01-29', '21:00')); assert.equal(r.cuerpo.hechos.reporte, 100); assert.equal(r.cuerpo.entregado, '2027-01-29');
+  for (const ruta of ['/aprobar', '/reabrir', '/venta', '/venta/cuenta']) assert.equal((await post(ruta, { m: '2027-01', cliente: 'X', monto: 1e6 }, luis, T('2027-02-01'))).status, 403, ruta);
+  assert.equal((await post('/aprobar', { m: '2027-01' }, eric, T('2027-01-31'))).status, 400); assert.equal((await post('/aprobar', { m: '2026-12' }, eric, T('2027-01-02'))).status, 400);
+  // the owner takes one sale out and adds one
+  assert.equal((await post('/venta/cuenta', { m: '2027-01', ref: 've:q1', si: false }, eric, T('2027-02-01'))).cuerpo.hechos.ventas, 100_000);
+  assert.equal((await post('/venta', { m: '2027-01', cliente: 'Beto Sanz', monto: '50,000' }, eric, T('2027-02-01'))).cuerpo.hechos.ventas, 150_000);
+  r = await post('/aprobar', { m: '2027-01', conducta: true, incidencias: 1, nota: 'Buen mes.' }, eric, T('2027-02-01')); const t = r.cuerpo.total; assert.equal(r.cuerpo.resta, 10); assert.equal(r.cuerpo.nota, 'Buen mes.');
+  a.db.exec("DELETE FROM conversaciones"); assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-02-09'))).total, t);
+  assert.equal((await post('/registro', V, luis, T('2027-02-02'))).status, 400); assert.equal((await post('/venta', { m: '2027-01', cliente: 'X', monto: 5 }, eric, T('2027-02-02'))).status, 400);
+  assert.equal((await post('/reabrir', { m: '2027-01' }, eric, T('2027-02-02'))).cuerpo.aprobado, null);
+});
+
+test('the note stays hidden from him until the month is approved, and a late report is worth half', async () => {
+  const { env } = await enero(), r = await api(env, { metodo: 'POST', ruta: '/kpis/entregar', url: new URL('https://x/'), cuerpo: { m: '2027-01' }, quien: { persona: 'luis' }, ahora: T('2027-02-01') });
+  assert.equal(r.cuerpo.hechos.reporte, 50); assert.equal(r.cuerpo.nota, ''); assert.equal(r.cuerpo.dueno, false);
+});
+
+test('only his own link opens his month: not the team\'s, not another person\'s', async () => {
+  const { env } = await enero(), ahora = T('2027-01-31'), pide = async (filtro, resto) => { const t = await firmarLista(env, filtro, ahora); return listaApp(new Request(`https://x/s/${t}/${resto}`), env, t, resto, ahora); };
+  assert.equal((await pide({ persona: 'luis' }, 'api/kpis')).status, 200); assert.equal(await (await pide({ persona: 'luis' }, 'mes')).text(), 'asset /mes');
+  for (const f of [{ equipo: 'eventos' }, { persona: 'melanie' }, 'eventos']) { assert.equal((await pide(f, 'api/kpis')).status, 404); assert.equal((await pide(f, 'mes')).status, 302); }
+  assert.equal((await listaApp(new Request('https://x/s/falso/api/kpis'), env, 'falso', 'api/kpis', ahora)).status, 410);
+  assert.ok(puedeAprobarKpis({ KPI_APROBAR: 'eric@x.com' }, { email: 'Eric@x.com' })); assert.ok(!puedeAprobarKpis({ KPI_APROBAR: 'eric@x.com' }, { email: 'melanie@x.com' })); assert.ok(!puedeAprobarKpis({}, { email: '' }));
+});
