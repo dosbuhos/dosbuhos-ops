@@ -21,8 +21,10 @@ var DAYS = 90;          // backfill window; overlap re-fetch captures Google's l
 var TERMS_DAYS = 28;
 // The campaign Claude runs on its own (the trial arm of the Google Ads experiment). Changes marked "operador" are
 // applied only inside this campaign, and its daily budget never goes above OPERATOR_MAX_DAILY (account currency).
-// Leave OPERATOR_CAMPAIGN_ID empty and every "operador" change is refused.
+// Without an id, the one campaign with exactly OPERATOR_CAMPAIGN_NAME is used; with none or several, every
+// "operador" change is refused.
 var OPERATOR_CAMPAIGN_ID = '';
+var OPERATOR_CAMPAIGN_NAME = 'MOFU_Conversiones_Search_DB+Tribalo [Claude]'; // used when the id above is empty
 var OPERATOR_MAX_DAILY = 100;
 
 function main() {
@@ -300,11 +302,20 @@ function applyOne(o) {
 // ---------- the campaign Claude runs on its own ----------
 // Everything here goes through AdsApp.mutate, which also reaches the trial campaign of an experiment. Each change is
 // checked against OPERATOR_CAMPAIGN_ID (the ad group's or keyword's own campaign, read from Google, not from the op).
+function operatorCampaign() {
+  if (OPERATOR_CAMPAIGN_ID) return OPERATOR_CAMPAIGN_ID;
+  if (!OPERATOR_CAMPAIGN_NAME) return '';
+  var r = AdsApp.search('SELECT campaign.id FROM campaign WHERE campaign.name = "' + OPERATOR_CAMPAIGN_NAME.replace(/"/g, '') + '" AND campaign.status != "REMOVED"'), ids = [];
+  while (r.hasNext()) ids.push(String(r.next().campaign.id));
+  return ids.length === 1 ? ids[0] : '';
+}
+
 function applyOperator(o) {
-  if (!OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'No hay campaña asignada al operador en este script' };
+  var own = operatorCampaign();
+  if (!own) return { status: 'failed', detail: 'No hay campaña asignada al operador en este script' };
   var camp = String(o.campaign_id || '');
   if (o.ad_group_id) camp = campaignOfAdGroup(o.ad_group_id);
-  if (camp !== OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'Fuera de la campaña del operador (' + camp + '); no se aplicó' };
+  if (camp !== own) return { status: 'failed', detail: 'Fuera de la campaña del operador (' + camp + '); no se aplicó' };
   var cid = customerId();
   if (o.kind === 'set_budget') {
     var to = Number(o.to_micros);
@@ -331,7 +342,7 @@ function applyOperator(o) {
     var ar = AdsApp.search('SELECT ad_group_ad.resource_name, campaign.id FROM ad_group_ad WHERE ad_group_ad.ad.id = ' + Number(o.ad_id));
     if (!ar.hasNext()) return { status: 'failed', detail: 'No existe el anuncio ' + o.ad_id };
     var row = ar.next();
-    if (String(row.campaign.id) !== OPERATOR_CAMPAIGN_ID) return { status: 'failed', detail: 'El anuncio no es de la campaña del operador' };
+    if (String(row.campaign.id) !== own) return { status: 'failed', detail: 'El anuncio no es de la campaña del operador' };
     return mutated(AdsApp.mutate({ adGroupAdOperation: { update: { resourceName: row.adGroupAd.resourceName, status: o.kind === 'pause_ad' ? 'PAUSED' : 'ENABLED' }, updateMask: 'status' } }),
       o.kind === 'pause_ad' ? 'Anuncio pausado' : 'Anuncio reactivado');
   }

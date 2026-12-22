@@ -17,7 +17,7 @@ interface Fake {
   campaignNegatives?: { text: string; matchType: string; removed?: boolean }[];
 }
 
-function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[] } = {}) {
+function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[]; noOperatorName?: boolean } = {}) {
   const posts: { url: string; body: any }[] = [], created: string[] = [], logs: string[] = [], queries: string[] = [];
   const iter = <T,>(list: T[]) => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++]! }; };
   const fmt = (d: Date, _tz: string, f: string) => { const local = new Date(d.getTime() - 6 * 3600_000).toISOString(); return f === 'yyyy-MM-dd' ? local.slice(0, 10) : `${local.slice(0, 10)} ${local.slice(11, 19)}`; };
@@ -46,7 +46,8 @@ function run(fake: Fake, opts: { operatorCampaign?: string; mutateLog?: any[] } 
   } };
   const Utilities = { formatDate: fmt, parseDate: (s: string) => new Date(`${s.replace(' ', 'T')}-06:00`) };
   const Logger = { log: (m: unknown) => { logs.push(String(m)); } };
-  const src = opts.operatorCampaign ? SOURCE.replace("var OPERATOR_CAMPAIGN_ID = '';", `var OPERATOR_CAMPAIGN_ID = '${opts.operatorCampaign}';`) : SOURCE;
+  const base = opts.noOperatorName ? SOURCE.replace(/var OPERATOR_CAMPAIGN_NAME = '[^']*';/, "var OPERATOR_CAMPAIGN_NAME = '';") : SOURCE;
+  const src = opts.operatorCampaign ? base.replace("var OPERATOR_CAMPAIGN_ID = '';", `var OPERATOR_CAMPAIGN_ID = '${opts.operatorCampaign}';`) : base;
   new Function('AdsApp', 'UrlFetchApp', 'Utilities', 'Logger', `${src}\nmain();`)(AdsApp, UrlFetchApp, Utilities, Logger);
   const feed = posts.find(p => p.url.endsWith('/api/feed/google-ads'))!;
   const results = posts.find(p => p.url.endsWith('/ops') && p.body)?.body?.results as { id: string; status: string; detail: string }[] | undefined;
@@ -154,7 +155,7 @@ describe('the Google Ads Script, run against a stand-in account', () => {
       { id: 'b', origin: 'operador', kind: 'set_budget', campaign_id: '111', to_micros: 150_000_000 },
       { id: 'c', origin: 'operador', kind: 'add_negative_phrase', campaign_id: '999', text: 'querétaro' },
     ];
-    const none = run({ rows, ops }, { mutateLog: [] });
+    const none = run({ rows, ops }, { mutateLog: [], noOperatorName: true });
     expect(none.results!.map(r => r.status)).toEqual(['failed', 'failed', 'failed']);
     const log: any[] = [];
     const { results } = run({ rows, ops }, { operatorCampaign: '111', mutateLog: log });
@@ -163,6 +164,9 @@ describe('the Google Ads Script, run against a stand-in account', () => {
     expect(results![2]!.detail).toMatch(/Fuera/);
     expect(log).toHaveLength(1);
     expect(log[0].adGroupCriterionOperation.create.keyword).toEqual({ text: 'tour viñedo san miguel', matchType: 'PHRASE' });
+    // Without an id the script finds its campaign by its exact name (here the stand-in returns campaign 111).
+    const byName = run({ rows, ops: ops.slice(0, 1) }, { mutateLog: [] });
+    expect(byName.results!.map(r => r.status)).toEqual(['applied']);
   });
 
   it('adds an approved keyword to any campaign, as phrase or exact', () => {
