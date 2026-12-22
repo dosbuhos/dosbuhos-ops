@@ -353,3 +353,17 @@ test('el gasto de un evento suma sus facturas y no las de la operación', () => 
   assert.deepEqual(porEvento, { 'Posada Quince': 15400 });
   assert.equal(facturas.filter((f) => !f.destino).length, 1);
 });
+
+test('los nombres de empresa se leen como nombres propios, no como frase', async () => {
+  const { legibleEmpresa, legible } = await import('../public/texto.js');
+  assert.equal(legibleEmpresa('FREIXENET DE MEXICO'), 'Freixenet de Mexico');
+  assert.equal(legibleEmpresa('LACTEOS FLOHER'), 'Lacteos Floher');
+  assert.equal(legibleEmpresa('COMERCIAL CITY FRESKO'), 'Comercial City Fresko');
+  assert.equal(legibleEmpresa('ANDRES ARANDA LAVALLE'), 'Andres Aranda Lavalle');
+  // las formas societarias no se agachan
+  assert.equal(legibleEmpresa('TONELERIA NACIONAL SA DE CV'), 'Toneleria Nacional SA de CV');
+  // un nombre ya escrito con cuidado se deja en paz
+  assert.equal(legibleEmpresa('Costco de México'), 'Costco de México');
+  // y los artículos siguen en minúscula de oración, que para eso es legible()
+  assert.equal(legible('BOT. VINO ROSADO SIN ETIQUETA'), 'Bot. vino rosado sin etiqueta');
+});

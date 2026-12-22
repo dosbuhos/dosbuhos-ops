@@ -1,7 +1,7 @@
 // Requisa — phone app. Four tabs: what needs me, the requisiciones, what things cost, what looks wrong.
 // Everything renders from one state object; no framework, no build step (house rule).
 
-import { legible } from './texto.js';
+import { legible, legibleEmpresa } from './texto.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const api = async (ruta, opc) => {
@@ -87,7 +87,7 @@ async function vistaInicio() {
     api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null),
     api('destino').catch(() => null),
   ]);
-  S.porMarcar = dest ? dest.pendientes.length : 0;
+  S.porMarcar = dest ? dest.enVentana : 0;
   pintaTabs();
 
   // Una tarjeta por cosa que una persona puede hacer hoy. Si no hay nada que hacer, no hay
@@ -275,7 +275,7 @@ function filaPorMarcar(f) {
   <div class="pm" data-uuid="${esc(f.uuid)}">
     <div class="pm-cab">
       <div class="pm-quien">
-        <b>${esc(legible(f.emisor_nombre) || 'Sin nombre')}</b>
+        <b>${esc(legibleEmpresa(f.emisor_nombre) || 'Sin nombre')}</b>
         <span class="note">${fecha(f.fecha)}${f.folio ? ` · ${esc(f.serie || '')}${esc(f.folio)}` : ''}</span>
       </div>
       <div class="pm-monto tnum">${money(f.total)}</div>
