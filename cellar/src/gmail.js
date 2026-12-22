@@ -74,6 +74,18 @@ export async function gmailThread(env, mailbox, id) {
     adjuntos: JSON.stringify(m.payload || {}).match(/"filename":"[^"]+"/g)?.map((s) => s.slice(12, -1)) || [], texto: plain(m.payload).slice(0, 4000) }));
 }
 
+// The XML, PDF and zip files of one message: [{ nombre, bytes }]. Up to 10 files of 6 MB.
+export async function gmailAdjuntos(env, mailbox, id) {
+  if (!okBox(mailbox) || !/^[0-9a-f]+$/.test(String(id))) throw new Error('Bad request');
+  const m = await get(env, mailbox, '/messages/' + id + '?format=full'), partes = [];
+  const anda = (p) => { if (p.filename && /\.(xml|pdf|zip)$/i.test(p.filename) && p.body && (p.body.size || 0) < 6e6) partes.push(p); (p.parts || []).forEach(anda); };
+  anda(m.payload || {});
+  return Promise.all(partes.slice(0, 10).map(async (p) => {
+    const d = p.body.data || (await get(env, mailbox, '/messages/' + id + '/attachments/' + p.body.attachmentId)).data || '';
+    return { nombre: p.filename, bytes: Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)) };
+  }));
+}
+
 // UTF-8 text to base64, in chunks so a long email does not overflow the argument list.
 const b64Text = (s) => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b); };
 // Sends one HTML email from SEND_FROM. Recipients must be dosbuhos.com addresses.

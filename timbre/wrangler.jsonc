@@ -11,7 +11,9 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/b/*"] },
   // Tickets and online purchases, their history, what we learned about each portal, and the settings.
   "d1_databases": [
-    { "binding": "DB", "database_name": "timbre", "database_id": "05bc183e-7abe-435f-9dbe-14451da7c7f0", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "timbre", "database_id": "05bc183e-7abe-435f-9dbe-14451da7c7f0", "migrations_dir": "migrations" },
+    // Requisa's base of CFDIs from the accountants: only SELECTed, to see which card charges already have a factura.
+    { "binding": "REQUISA", "database_name": "requisa", "database_id": "9ffee56f-be1e-459a-8f81-856bd3abdae4" }
   ],
   // Ticket photos, the XML and PDF of each factura, and the last screen the robot saw.
   "r2_buckets": [{ "binding": "ARCHIVO", "bucket_name": "timbre-archivo" }],
@@ -19,8 +21,11 @@
   "browser": { "binding": "BROWSER" },
   // One run per ticket: read it, try the portal, wait and retry, save the files (src/flujo.js).
   "workflows": [{ "name": "timbre-factura", "binding": "FLUJO", "class_name": "FacturaFlujo" }],
-  // Sends the roll-up through the cellar Worker, which holds the Google service account. dosbuhos.com addresses only.
-  "services": [{ "binding": "MAIL", "service": "cellar", "entrypoint": "GmailSend" }],
+  // CORREO reads the facturas that reach facturacion@dosbuhos.com (that mailbox only, read-only). MAIL sends the roll-up through the cellar Worker, which holds the Google service account. dosbuhos.com addresses only.
+  "services": [
+    { "binding": "MAIL", "service": "cellar", "entrypoint": "GmailSend" },
+    { "binding": "CORREO", "service": "cellar", "entrypoint": "FacturasCorreo" }
+  ],
   "secrets_store_secrets": [
     // The Hub's session secret: checks that requests really come from the Hub, and signs the roll-up link.
     { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" },

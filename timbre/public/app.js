@@ -56,7 +56,7 @@ function gastos() {
   const filas = Object.entries(g).sort((x, y) => y[1].v - x[1].v), max = Math.max(1, ...filas.map(([, x]) => x.v)), N = Object.fromEntries(S.d.categorias);
   return cab + `<div class="centro sep"><span class="gran">${pesos(tot)}</span>${suma(ot).map((s) => `<p class="note">y ${s}</p>`).join('')}</div>${nec.length ? `<div class="avance" role="img" aria-label="${pct}% con factura"><i style="width:${pct}%"></i></div><p class="note">${fac.length} de ${nec.length} compras ya tienen factura${nec.length > fac.length ? `. Faltan ${suma(nec.filter((t) => t.estado !== 'facturado')).join(' y ') || nec.length - fac.length}` : ''}.</p>` : ''}</section>
   <section class="card lista">${filas.map(([k, x]) => `<button class="cat" data-cat="${k}" aria-expanded="${S.cat === k}"><span>${esc(N[k] || 'Otros')}<em>${x.v ? pesos(x.v) : suma(x.o).join(' ')}</em></span>${x.v ? `<i style="width:${x.v / max * 100}%"></i>` : ''}<small>${x.n === 1 ? '1 compra' : `${x.n} compras`}${x.v && x.o.length ? `, además ${suma(x.o).join(' y ')}` : ''}</small></button>${S.cat === k ? ts.filter((t) => (t.categoria || 'otros') === k).map(compra).join('') : ''}`).join('')}</section>
-  <a class="btn ancho" href="api/gastos.csv?mes=${S.mes}" download>Descargar el mes para Excel</a>`;
+  <a class="btn ancho" href="api/gastos.csv?mes=${S.mes}" download>Descargar el mes para Excel</a>${S.d.yo.admin ? '<button class="btn ancho" data-tarjetas>Revisar una tarjeta</button>' : ''}`;
 }
 
 function pinta() {
@@ -87,7 +87,7 @@ async function sube(x) {
 }
 
 // ---------- sheets ----------
-function hoja(titulo, html) { const d = $('#dlg'); d.innerHTML = `<div class="cuerpo"><div class="agarre"></div><div class="hoja-cab"><h2 id="dlg-t" tabindex="-1" autofocus>${titulo}</h2><button class="ico" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>${html}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; }
+function hoja(titulo, html) { const d = $('#dlg'); d.dataset.vista = ''; d.innerHTML = `<div class="cuerpo"><div class="agarre"></div><div class="hoja-cab"><h2 id="dlg-t" tabindex="-1" autofocus>${titulo}</h2><button class="ico" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>${html}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; }
 const opciones = (l, v) => l.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
 async function abre(id) {
   let t; try { t = await pide(`api/tickets/${id}`); } catch (e) { return toast(e.message, 'mal'); } S.abierto = t; const m = t.estado === 'manual', us = t.canal === 'eeuu';
@@ -132,6 +132,23 @@ function pagar(q) {
   const f = $('#f-paga'), s = () => { const x = [...f.querySelectorAll('[name=id]:checked')].map((i) => ts.find((t) => t.id === +i.value)); $('#p-suma').innerHTML = (suma(x).length ? suma(x) : ['$0.00']).map((v) => `<div class="gran">${v}</div>`).join(''); f.querySelector('.pri').disabled = !x.length; }; f.addEventListener('change', s); s();
 }
 
+// ---------- the card audit ----------
+const rango = (e) => (e.desde ? `${dia(e.desde)} al ${dia(e.hasta)}` : '');
+async function tarjetas() {
+  let r; try { r = await pide('api/tarjetas'); } catch (e) { return toast(e.message, 'mal'); } S.abierto = null;
+  hoja('Tarjetas', `<p class="note">Sube el estado de cuenta y Timbre dice qué compras no tienen factura. El archivo se borra al terminar de leerlo; quedan las compras.</p><label class="foto-campo">${ico('gastos', 'i')}<span>Subir un estado de cuenta<i>PDF o CSV, un mes a la vez</i></span><input type="file" data-estado accept=".pdf,.csv,application/pdf,text/csv"></label>
+    <div class="lista-h">${r.estados.map((e) => `<button class="compra" data-estado-id="${e.id}" ${e.estado === 'leyendo' ? 'disabled' : ''}><b>${esc(e.nombre || 'Estado de cuenta')}${e.tarjeta ? ` ···${esc(e.tarjeta)}` : ''}</b>${rango(e) ? `<span class="meta">${rango(e)}</span>` : ''}${e.estado === 'leyendo' ? `<span class="est gris gira">${ico('gira')}<span>Leyendo, tarda unos minutos</span></span>` : e.estado === 'error' ? `<span class="est rojo">${ico('alerta')}<span>${esc(e.error)}</span></span>` : e.faltan ? `<span class="est rojo">${ico('alerta')}<span>${e.faltan === 1 ? 'A 1 compra le falta factura' : `A ${e.faltan} compras les falta factura`}</span></span>` : `<span class="est verde">${ico('ok')}<span>Nada por pedir</span></span>`}</button>`).join('')}</div>`);
+  $('#dlg').dataset.vista = 'tarjetas'; clearTimeout(tarjetas.t); if (r.estados.some((e) => e.estado === 'leyendo')) tarjetas.t = setTimeout(() => { if ($('#dlg').open && $('#dlg').dataset.vista === 'tarjetas') tarjetas(); }, 6000);
+}
+async function tarjeta(id) {
+  let e; try { e = await pide(`api/tarjetas/${id}`); } catch (x) { return toast(x.message, 'mal'); } S.tarjeta = id; const g = (k) => e.cargos.filter((c) => c.estado === k), F = g('falta'), uno = (c, x = '') => `<div class="cargo"><b>${esc(c.comercio)}</b><span class="note">${pesos(c.monto, c.moneda)}, ${dia(c.fecha)}</span>${x}</div>`;
+  const sec = (t, l, f) => (l.length ? `<details><summary>${t} (${l.length})</summary><div>${l.map(f).join('')}</div></details>` : '');
+  hoja(`${esc(e.nombre || 'Tarjeta')}${e.tarjeta ? ` ···${esc(e.tarjeta)}` : ''}`, `<p class="note">${rango(e)}, ${e.cargos.length} compras</p>${e.error ? `<div class="bloque-rojo"><b>${esc(e.error)}</b></div>` : ''}
+    ${F.length ? `<form id="f-cargos" class="pila"><div><span class="note">Sin factura</span>${suma(F.map((c) => ({ ...c, total: c.monto }))).map((s) => `<div class="gran">${s}</div>`).join('')}</div><div>${F.map((c) => `<label class="check" style="padding:10px 0"><input type="checkbox" name="id" value="${c.id}" checked><span><b>${esc(c.comercio)}</b><span class="note">${pesos(c.monto, c.moneda)}, ${dia(c.fecha)}</span></span></label>`).join('')}</div><button class="btn pri grande">Pasar a pendientes</button><button type="button" class="btn ancho" data-no-lleva>Las marcadas no llevan factura</button></form>` : `<span class="est verde">${ico('ok')}<span>Todas las compras tienen factura o ya están pedidas</span></span>`}
+    ${sec('Ya están en Timbre, falta la factura', g('pedida'), (c) => uno(c, `<button class="btn ancho" data-abre="${c.ticket_id}">Abrir ${esc(c.factura)}</button>`))}${sec('Con factura', g('ok'), (c) => uno(c, `<span class="note">${esc(c.factura)}</span>`))}${sec('No llevan factura', g('no_lleva'), (c) => uno(c, c.ticket_id ? '' : `<button class="btn ancho" data-lleva="${c.id}">Sí lleva</button>`))}
+    <button class="btn" data-tarjetas>Ver todas las tarjetas</button><button class="btn peligro" data-borra-estado>Borrar esta revisión</button>`); $('#dlg').dataset.vista = 'tarjeta';
+}
+
 const seguro = async (b, fn) => { if (b) b.disabled = true; try { await fn(); } catch (e) { toast(e.message, 'mal'); } finally { if (b) b.disabled = false; } };
 const cierra = () => { $('#dlg').close(); S.abierto = null; };
 document.addEventListener('click', (e) => {
@@ -139,6 +156,11 @@ document.addEventListener('click', (e) => {
   if (e.target === $('#dlg') || q('[data-cerrar]')) return cierra();
   if (q('#cuenta') || q('[data-ajustes]')) return ajustes();
   if (q('[data-recarga]')) return carga();
+  if (q('[data-tarjetas]')) return tarjetas();
+  if ((b = q('[data-estado-id]'))) return tarjeta(+b.dataset.estadoId);
+  if ((b = q('[data-no-lleva]'))) return seguro(b, async () => { for (const i of new FormData($('#f-cargos')).getAll('id')) await manda(`api/cargos/${i}`, { lleva: false }); toast('Guardado', 'ok'); await tarjeta(S.tarjeta); });
+  if ((b = q('[data-lleva]'))) return seguro(b, async () => { await manda(`api/cargos/${b.dataset.lleva}`, { lleva: true }); await tarjeta(S.tarjeta); });
+  if ((b = q('[data-borra-estado]'))) { if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = 'Toca otra vez para borrar'; return; } return seguro(b, async () => { await manda(`api/tarjetas/${S.tarjeta}`, null, 'DELETE'); toast('Borrado', 'ok'); await tarjetas(); }); }
   if (q('#fab')) { if (S.vista === 'linea') return nuevaCompra(); return hoja(S.vista === 'reembolsos' ? 'Recibo de Estados Unidos' : 'Nuevo ticket', `<p class="note">${S.vista === 'reembolsos' ? 'Que se vean el total y la propina.' : 'Estíralo y que salga completo, con el QR.'}</p><button class="btn pri grande" data-camara>Tomar la foto</button><button class="btn" data-galeria>Elegir de mis fotos</button>`); }
   if (q('[data-camara]')) { cierra(); return $('#camara').click(); } if (q('[data-galeria]')) { cierra(); return $('#galeria').click(); }
   if ((b = q('[data-otra]'))) return sube(S.subiendo.find((x) => x.id === +b.dataset.otra));
@@ -158,16 +180,18 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length) toma(f, S.vista === 'reembolsos'); }
+  if (t.dataset.estado !== undefined && t.files[0]) return seguro(t, async () => { await pide('api/tarjetas', { method: 'POST', body: t.files[0] }); toast('Recibido. Se está leyendo.', 'ok'); await tarjetas(); });
   if (t.dataset.archivo !== undefined) { const f = [...t.files], id = S.abierto.id; seguro(t, async () => { let r; for (const x of f.sort((a) => (/\.pdf$/i.test(a.name) ? -1 : 1))) r = await pide(`api/tickets/${id}/archivo`, { method: 'POST', body: x }); toast(r.falta || 'Factura guardada', r.falta ? '' : 'ok'); await carga(); await abre(id); }); }
-  if (t.name === 'tipo' && t.form?.id === 'f-linea') { const v = t.value === 'vuelo'; $('#pas').hidden = !v; $('#otra').hidden = v; $('#l-cod').textContent = v ? 'Clave de reservación' : 'Número de pedido'; }
+  if (t.name === 'tipo' && t.form?.getAttribute('id') === 'f-linea') { const v = t.value === 'vuelo'; $('#pas').hidden = !v; $('#otra').hidden = v; $('#l-cod').textContent = v ? 'Clave de reservación' : 'Número de pedido'; }
 });
 document.addEventListener('submit', (e) => {
-  e.preventDefault(); const f = e.target, b = f.querySelector('.pri'), v = Object.fromEntries(new FormData(f));
+  e.preventDefault(); const f = e.target, quien = f.getAttribute('id'), b = f.querySelector('.pri'), v = Object.fromEntries(new FormData(f));
   seguro(b, async () => {
-    if (f.id === 'f-ticket') { const id = S.abierto.id, ds = [...f.querySelectorAll('[data-dato]')]; if (ds.length) v.datos = Object.fromEntries(ds.map((i) => [i.dataset.dato, i.value])); if (f.reembolso) v.reembolso = f.reembolso.checked; await manda(`api/tickets/${id}`, v, 'PUT'); toast('Guardado', 'ok'); await carga(); await abre(id); }
-    if (f.id === 'f-linea') { await manda('api/linea', v); cierra(); toast('Compra agregada', 'ok'); await carga(); }
-    if (f.id === 'f-aj') { await manda('api/ajustes', v, 'PUT'); cierra(); toast('Guardado', 'ok'); await carga(); }
-    if (f.id === 'f-paga') { const r = await manda('api/reembolsos', { ids: new FormData(f).getAll('id').map(Number), como: v.como, en: v.en, ref: v.ref }); cierra(); toast(r.cuantos === 1 ? 'Reembolso registrado' : `${r.cuantos} reembolsos registrados`, 'ok'); await carga(); }
+    if (quien === 'f-ticket') { const id = S.abierto.id, ds = [...f.querySelectorAll('[data-dato]')]; if (ds.length) v.datos = Object.fromEntries(ds.map((i) => [i.dataset.dato, i.value])); if (f.reembolso) v.reembolso = f.reembolso.checked; await manda(`api/tickets/${id}`, v, 'PUT'); toast('Guardado', 'ok'); await carga(); await abre(id); }
+    if (quien === 'f-cargos') { const ids = new FormData(f).getAll('id').map(Number); if (!ids.length) throw new Error('Marca al menos una.'); const r = await manda(`api/tarjetas/${S.tarjeta}/pedir`, { ids }); toast(r.cuantos === 1 ? '1 compra pasó a En línea' : `${r.cuantos} compras pasaron a En línea`, 'ok'); await carga(); await tarjeta(S.tarjeta); }
+    if (quien === 'f-linea') { await manda('api/linea', v); cierra(); toast('Compra agregada', 'ok'); await carga(); }
+    if (quien === 'f-aj') { await manda('api/ajustes', v, 'PUT'); cierra(); toast('Guardado', 'ok'); await carga(); }
+    if (quien === 'f-paga') { const r = await manda('api/reembolsos', { ids: new FormData(f).getAll('id').map(Number), como: v.como, en: v.en, ref: v.ref }); cierra(); toast(r.cuantos === 1 ? 'Reembolso registrado' : `${r.cuantos} reembolsos registrados`, 'ok'); await carga(); }
   });
 });
 const ruta = () => { const h = location.hash.slice(1); S.vista = ['fisicas', 'linea', 'reembolsos', 'gastos'].includes(h) ? h : 'fisicas'; pinta(); scrollTo(0, 0); };

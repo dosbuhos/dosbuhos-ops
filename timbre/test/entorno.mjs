@@ -40,5 +40,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       { ...f, canal: 'eeuu', estado: 'recibo', comercio: 'FedEx Office', fecha: d(15), total: 41.2, moneda: 'USD', nombre: 'Eric', categoria: 'oficina', reembolso: 'pagado', a_quien: 'Eric', pagado_en: d(6), pagado_como: 'transferencia', pagado_ref: 'SPEI 4410' },
     ]);
   }
+  if (process.env.VACIO !== '1') { for (const [n, k, e] of [['BBVA Azul', '1234', 'listo'], ['Chase', '', 'leyendo']]) await env.DB.prepare('INSERT INTO estados_cuenta (nombre, tarjeta, desde, hasta, estado, subido) VALUES (?,?,?,?,?,1)').bind(n, k, d(30), d(1), e).run();
+    for (const [f, c, m, es] of [[2, 'Gasolinera El Mirador', 950, 'falta'], [12, 'Luka Pokes', 375, 'falta'], [9, 'OXXO San Miguel de Allende', 188.5, 'falta'], [14, 'Home Depot Querétaro', 2140, 'falta'], [5, 'HEB San Antonio', 96, 'no_lleva']]) await env.DB.prepare('INSERT INTO cargos (estado_id, fecha, comercio, monto, estado) VALUES (1,?,?,?,?)').bind(d(f), c, m, es).run(); }
   createServer(async (q, s) => { const c = []; for await (const x of q) c.push(x); const r = await worker.fetch(new Request('http://localhost:8799' + q.url, { method: q.method, headers: q.headers, ...(c.length ? { body: Buffer.concat(c) } : {}) }), env); s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); }).listen(8799, async () => { const { liga } = await import('../src/resumen.js'); console.log(await liga(env)); });
 }

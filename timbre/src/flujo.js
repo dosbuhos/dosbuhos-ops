@@ -4,13 +4,17 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import puppeteer from '@cloudflare/puppeteer';
 import { withHubSecret } from './hub-secret.js';
 import { leer, intentar, aManual, dondePedir } from './proceso.js';
-import { one, cambia } from './comun.js';
+import { leeEstado } from './tarjetas.js';
+import { one, run, cambia } from './comun.js';
 
 const ESPERAS = ['20 minutes', '5 hours', '20 hours'], UNA = { retries: { limit: 1, delay: '30 seconds' }, timeout: '4 minutes' };
 
 export class FacturaFlujo extends WorkflowEntrypoint {
   async run(event, step) {
     const env = await withHubSecret(this.env), { id, corrida } = event.payload;
+    // A card statement (src/tarjetas.js).
+    if (event.payload.estado_cuenta) { const e = event.payload.estado_cuenta; try { await step.do('estado de cuenta', { retries: { limit: 1, delay: '20 seconds' }, timeout: '6 minutes' }, async () => { await leeEstado(env, e); return 1; }); }
+      catch (x) { await step.do('fallo', async () => { const r = await one(env, 'SELECT archivo_key FROM estados_cuenta WHERE id=?', e); if (r?.archivo_key) await env.ARCHIVO.delete(r.archivo_key); await run(env, "UPDATE estados_cuenta SET estado='error', error=?, archivo_key='' WHERE id=?", String(x.message || x).slice(0, 200), e); return 1; }); } return; }
     // A newer run (someone pressed Intentar otra vez), or a person already closed it: this one stops.
     const vigente = async () => { const t = await one(env, 'SELECT corrida, estado FROM tickets WHERE id=?', id); return !!t && t.corrida === corrida && !['facturado', 'sin_factura', 'duplicado', 'pedida', 'recibo', 'espera'].includes(t.estado); };
     try {

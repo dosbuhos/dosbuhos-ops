@@ -61,7 +61,7 @@ export async function paginaResumen(request, env, url) {
   if (que === 'marca' && request.method === 'POST') {
     const b = await request.json().catch(() => ({}));
     const m = { pedida: ['pedida', 'Ya la pidió.'], no_dan: ['sin_factura', 'El comercio no la da.'], falta: ['manual', 'Sigue sin pedirse.'] }[b.que]; if (!m) return json({ error: 'No se entendió.' }, 400);
-    await cambia(env, t.id, { estado: m[0], ...(b.nota ? { nota: [t.nota, String(b.nota).slice(0, 300)].filter(Boolean).join(' · ') } : {}) }); await anota(env, t.id, m[1] + (b.nota ? ` "${String(b.nota).slice(0, 200)}"` : ''), quien); return json({ ok: true, estado: m[0] });
+    await cambia(env, t.id, { estado: m[0], ...(m[0] === 'pedida' ? { pedida_en: Date.now() } : {}), ...(b.nota ? { nota: [t.nota, String(b.nota).slice(0, 300)].filter(Boolean).join(' · ') } : {}) }); await anota(env, t.id, m[1] + (b.nota ? ` "${String(b.nota).slice(0, 200)}"` : ''), quien); return json({ ok: true, estado: m[0] });
   }
   if (que === 'archivo' && request.method === 'POST') return recibeArchivo(request, env, t, quien);
   return json({ error: 'No existe.' }, 404);

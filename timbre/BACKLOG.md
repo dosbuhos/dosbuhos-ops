@@ -1,6 +1,5 @@
 # Pendientes de Timbre
-- **Auditoría con Claude**: subir el estado de cuenta de cada tarjeta y cruzarlo con lo que hay en Timbre y en Requisa; lo que no tenga factura
-  entra solo a pendientes, con su fecha límite. Que nadie tenga que perseguirlo.
+- Conectarlo al Hub: binding `TIMBRE` en `hub/wrangler.jsonc` y la fila en `apps`. Solo después de crear el Worker `timbre`, o falla el deploy del Hub.
 - Vuelos de Viva pendientes: a mano, cuando Eric diga.
 - Aerolíneas de Estados Unidos: solo dan recibo; contabilidad decide cómo entran.
-- Si el XML llega al correo de facturación en vez de bajarse del portal, tomarlo de ahí solo.
+- Revisar con el SAT que cada XML siga vigente (no cancelado).

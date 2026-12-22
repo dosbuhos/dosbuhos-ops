@@ -6,6 +6,9 @@ import { urlSegura, limiteDe, atajo } from '../src/comun.js';
 import { liga, mandaResumen } from '../src/resumen.js';
 import { leer, dondePedir, guardaXML } from '../src/proceso.js';
 
+import { pareja, revisaCorreo, sinRespuesta } from '../src/correo.js';
+import { fila as renglon, leeEstado, cruza } from '../src/tarjetas.js';
+
 const U = 'http://localhost:8799';
 const pide = async (env, ruta, method = 'GET', body, tipo = 'application/json') => { const r = await worker.fetch(new Request(ruta.startsWith('http') ? ruta : U + '/api' + ruta, { method, ...(body === undefined ? {} : { headers: { 'content-type': tipo }, body: tipo === 'application/json' ? JSON.stringify(body) : body }) }), env); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j }; };
 const fila = (env, id) => env.DB.prepare('SELECT * FROM tickets WHERE id=?').bind(id).first();
@@ -52,3 +55,31 @@ test('el resumen: sale, no se repite, y su página marca y paga', async () => {
   assert.equal((await pide(env, l.slice(0, -1) + (l.endsWith('0') ? '1' : '0') + '/datos')).s, 403);
 });
 test('el CSV no lleva fórmulas', async () => { const env = entorno(); await siembra(env, [{ estado: 'manual', comercio: '=HYPERLINK("x")', fecha: '2026-12-02', total: 1 }]); assert.ok((await pide(env, '/gastos.csv?mes=2026-12')).j.includes(`"'=HYPERLINK`)); });
+
+test('la factura del correo busca su compra, y ante la duda no toca nada', () => {
+  const f = { total: 116, moneda: 'MXN', fecha: '2026-12-10', emisor_rfc: 'AAA010101AAA', emisor_nombre: 'CONCESIONARIA VUELA COMPANIA DE AVIACION' }, t = (o) => ({ id: 1, total: 116, moneda: 'MXN', fecha: '2026-12-09', estado: 'manual', comercio: 'Volaris', rfc_emisor: '', creado: 0, ...o });
+  assert.equal(pareja(f, [t()])?.id, 1); assert.equal(pareja(f, [t(), t({ id: 2 })]), null, 'dos iguales'); assert.equal(pareja(f, [t({ comercio: 'Pemex' })]), null, 'otro nombre y nadie la ha pedido');
+  assert.equal(pareja(f, [t({ comercio: 'Pemex', estado: 'pedida' })])?.id, 1); assert.equal(pareja(f, [t({ rfc_emisor: 'BBB010101BBB' })]), null); assert.equal(pareja(f, [t({ fecha: '2026-12-20' })]), null, 'factura anterior a la compra'); assert.equal(pareja(f, [t({ moneda: 'USD' })]), null);
+});
+test('revisa el correo: guarda XML y PDF, y no vuelve a leer lo visto', async () => {
+  let leidos = 0; const CORREO = { list: async () => ({ mensajes: [{ id: 'a1', ms: Date.now() }], siguiente: null }), adjuntos: async () => { leidos++; return [{ nombre: 'f.xml', bytes: xml() }, { nombre: 'f.pdf', bytes: new TextEncoder().encode('%PDF-1.4 ' + 'x'.repeat(100)) }]; } };
+  const env = entorno({ CORREO }); await siembra(env, [{ estado: 'pedida', comercio: 'La Tienda', fecha: '2026-12-09', total: 116 }]);
+  assert.deepEqual(await revisaCorreo(env), { nuevos: 1, casados: 1 }); const t = await fila(env, 1); assert.equal(t.estado, 'facturado'); assert.ok(t.pdf_key); const n = leidos; assert.deepEqual(await revisaCorreo(env), { nuevos: 0, casados: 0 }); assert.equal(leidos, n);
+});
+test('lo pedido que no llega en 5 días vuelve a rojo', async () => {
+  const env = entorno(), D = 864e5; await siembra(env, [{ estado: 'pedida', comercio: 'A', pedida_en: Date.now() - 6 * D }, { estado: 'pedida', comercio: 'B', pedida_en: Date.now() - 2 * D, creado: Date.now() - 30 * D }]);
+  assert.equal(await sinRespuesta(env), 1); assert.equal((await fila(env, 1)).estado, 'manual'); assert.equal((await fila(env, 2)).estado, 'pedida');
+});
+test('una fila del estado de cuenta: nunca guarda números largos', () => { assert.deepEqual(renglon('2026-12-01|OXXO 4152313412341234|1,250.50|MXN|MX|comidas'), { fecha: '2026-12-01', comercio: 'OXXO', monto: 1250.5, moneda: 'MXN', mx: true, categoria: 'comidas' }); assert.equal(renglon('Saldo anterior|x|-5|MXN|MX'), null); });
+test('la auditoría de una tarjeta', async () => {
+  const env = entorno(); env.REQUISA = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ uuid: 'Q1', emisor_nombre: 'FERRETERIA EL TORNILLO SA', fecha: '2026-12-06', total: 330, moneda: 'MXN' }] }) }) }) };
+  await siembra(env, [{ estado: 'facturado', comercio: 'Luka Pokes', fecha: '2026-12-09', total: 375, uuid: 'u1' }, { estado: 'manual', comercio: 'Pemex', fecha: '2026-12-02', total: 900 }, { canal: 'linea', estado: 'espera', comercio: 'Volaris', fecha: '2026-12-13', total: 18000 }]);
+  await env.ARCHIVO.put('estados/x', new TextEncoder().encode('fecha,comercio,monto\n'), { httpMetadata: { contentType: 'text/csv' } }); await env.DB.prepare("INSERT INTO estados_cuenta (archivo_key, subido) VALUES ('estados/x', 1)").run();
+  const filas = ['2026-12-10|LUKA POKES QRO|375.00|MXN|MX|comidas', '2026-12-02|GASOLINERA|900|MXN|MX|gasolina', '2026-12-05|FERRETERIA TORNILLO|330.00|MXN|MX|mantenimiento', '2026-12-07|OXXO|88.50|MXN|MX|comidas', '2026-12-07|OXXO|88.50|MXN|MX|comidas', '2026-12-08|HEB SAN ANTONIO|40|MXN|US|comidas', '2026-12-13|VOLARIS|1000|USD|MX|vuelos'];
+  await leeEstado(env, 1, async () => ({ content: [{ type: 'tool_use', name: 'cargos', input: { banco: 'BBVA', tarjeta: '4152313412341234', filas } }] }));
+  const d = (await pide(env, '/tarjetas/1')).j; assert.equal(d.tarjeta, '1234'); assert.deepEqual(d.cargos.map((c) => [c.comercio.split(' ')[0], c.estado]), [['GASOLINERA', 'pedida'], ['FERRETERIA', 'ok'], ['OXXO', 'falta'], ['OXXO', 'falta'], ['HEB', 'no_lleva'], ['LUKA', 'ok'], ['VOLARIS', 'pedida']]); assert.equal(env.r2.has('estados/x'), false, 'el archivo se borra');
+  const ids = d.cargos.filter((c) => c.estado === 'falta').map((c) => c.id); assert.equal((await pide(env, '/tarjetas/1/pedir', 'POST', { ids })).j.cuantos, 2); assert.equal((await pide(env, '/tarjetas/1/pedir', 'POST', { ids })).j.cuantos, 0); await cruza(env, 1);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) n FROM cargos WHERE estado='falta'").first()).n, 0); assert.equal((await env.DB.prepare('SELECT COUNT(DISTINCT ticket_id) n FROM cargos WHERE ticket_id IS NOT NULL').first()).n, 5);
+});
+test('las tarjetas solo las ve un administrador', async () => { const env = entorno({ ENVIRONMENT: '', DEV_USER: '', HUB_SECRET: 'k' }), u = btoa(JSON.stringify({ email: 'x@dosbuhos.com', name: 'X' })), ts = String(Math.floor(Date.now() / 1000)), k = await crypto.subtle.importKey('raw', new TextEncoder().encode('k'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${ts}.${JSON.stringify({ email: 'x@dosbuhos.com', name: 'X' })}`))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), H = { 'X-DB-User': u, 'X-DB-Ts': ts, 'X-DB-Sig': sig };
+  assert.equal((await worker.fetch(new Request(U + '/api/estado', { headers: H }), env)).status, 200); for (const p of ['/tarjetas', '/tarjetas/1']) assert.equal((await worker.fetch(new Request(U + '/api' + p, { headers: H }), env)).status, 403); });

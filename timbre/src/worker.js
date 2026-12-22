@@ -3,6 +3,8 @@
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido } from './comun.js';
+import { revisaCorreo, sinRespuesta } from './correo.js';
+import { cruza, pideCargos } from './tarjetas.js';
 import { mandaResumen, paginaResumen, recibeArchivo, paga } from './resumen.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -77,7 +79,7 @@ async function api(request, env, yo, url) {
     if (m === 'POST' && a === 'marca') {
       const { que } = await request.json().catch(() => ({})), e = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] }[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
       if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: 'pendiente', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
-      await cambia(env, t.id, { estado: e[0], ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
+      await cambia(env, t.id, { estado: e[0], ...(que === 'pedida' ? { pedida_en: Date.now() } : {}), ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
     }
   }
   // Paying people back: several receipts settled with one transfer or check.
@@ -92,6 +94,24 @@ async function api(request, env, yo, url) {
     const c = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?\d/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
     const f = (await all(env, "SELECT * FROM tickets WHERE substr(fecha,1,7)=? AND estado<>'duplicado' ORDER BY fecha, id", mes)).map((t) => [t.folio, t.fecha, t.comercio, t.rfc_emisor, nom[t.categoria] || '', t.total, t.iva, t.moneda, { linea: 'En línea', eeuu: 'Estados Unidos' }[t.canal] || 'Físico', t.nombre, t.tarjeta, t.estado === 'facturado' ? 'Sí' : t.canal === 'eeuu' ? 'No aplica' : 'No', t.uuid, { pendiente: 'Pendiente', pagado: 'Pagado' }[t.reembolso] || '', t.reembolso ? t.a_quien : '', t.pagado_en, [t.pagado_como, t.pagado_ref].filter(Boolean).join(' '), t.nota].map(c).join(','));
     return new Response('\ufeff' + [['Folio', 'Fecha', 'Comercio', 'RFC', 'Categoría', 'Total', 'IVA', 'Moneda', 'Tipo', 'Quién', 'Tarjeta', 'Facturado', 'UUID', 'Reembolso', 'A quién', 'Pagado el', 'Cómo', 'Nota'].map(c).join(','), ...f].join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="gastos ${mes}.csv"` } });
+  }
+  // The card audit: administrators only, a statement shows everything somebody bought.
+  if (/^\/(tarjetas|cargos)(\/|$)/.test(p)) {
+    if (!yo.admin) return mal('Solo un administrador revisa las tarjetas.', 403);
+    if (p === '/tarjetas' && m === 'GET') return json({ estados: await all(env, "SELECT e.id, e.nombre, e.tarjeta, e.desde, e.hasta, e.estado, e.error, COUNT(c.id) AS cargos, SUM(c.estado='falta') AS faltan FROM estados_cuenta e LEFT JOIN cargos c ON c.estado_id=e.id GROUP BY e.id ORDER BY e.hasta DESC, e.id DESC LIMIT 60") });
+    if (p === '/tarjetas' && m === 'POST') {
+      const b = await request.arrayBuffer(), u = new Uint8Array(b), pdf = new TextDecoder('latin1').decode(u.subarray(0, 5)) === '%PDF-'; if (u.length > 1.5e7) return mal('El archivo pesa demasiado. Súbelo por mes.', 413);
+      if (!pdf && (u.length < 30 || u.subarray(0, 2000).includes(0))) return mal('Sube el estado de cuenta en PDF o CSV.', 415);
+      const ahora = Date.now(), key = `estados/${ahora}-${crypto.randomUUID().slice(0, 8)}`; await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: pdf ? 'application/pdf' : 'text/csv' } });
+      const e = await one(env, 'INSERT INTO estados_cuenta (nombre, archivo_key, subido, subido_por) VALUES (?,?,?,?) RETURNING id', txt(url.searchParams.get('nombre'), 60), key, ahora, yo.nombre); await env.FLUJO.create({ id: `e${e.id}-${ahora.toString(36)}`, params: { estado_cuenta: e.id } }); return json({ id: e.id }, 201);
+    }
+    if ((r = p.match(/^\/cargos\/(\d+)$/)) && m === 'POST') { const { lleva } = await request.json().catch(() => ({})); await run(env, 'UPDATE cargos SET estado=?, a_mano=? WHERE id=? AND ticket_id IS NULL', lleva ? 'falta' : 'no_lleva', lleva ? 0 : 1, Number(r[1])); return json({ ok: true }); }
+    if ((r = p.match(/^\/tarjetas\/(\d+)(\/pedir)?$/))) {
+      const e = await one(env, 'SELECT * FROM estados_cuenta WHERE id=?', Number(r[1])); if (!e) return mal('Ese estado de cuenta ya no está.', 404);
+      if (r[2] && m === 'POST') { const b = await request.json().catch(() => ({})); return json({ ok: true, cuantos: await pideCargos(env, e, (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Number.isInteger).slice(0, 300), yo) }); }
+      if (m === 'DELETE') { if (e.archivo_key) await env.ARCHIVO.delete(e.archivo_key); await run(env, 'DELETE FROM cargos WHERE estado_id=?', e.id); await run(env, 'DELETE FROM estados_cuenta WHERE id=?', e.id); return json({ ok: true }); }
+      if (m === 'GET') { if (e.estado === 'listo') await cruza(env, e.id); const { archivo_key, ...v } = e; return json({ ...v, cargos: await all(env, 'SELECT id, fecha, comercio, monto, moneda, estado, a_mano, ticket_id, factura FROM cargos WHERE estado_id=? ORDER BY fecha, id', e.id) }); }
+    }
   }
   if (p === '/ajustes' && m === 'PUT') {
     if (!yo.admin) return mal('Solo un administrador cambia los ajustes.', 403);
@@ -118,7 +138,9 @@ export default {
   },
   async scheduled(event, rawEnv) {
     const env = await withHubSecret(rawEnv);
-    if (event.cron === '0 15 * * *') { const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
+    if (event.cron === '0 15 * * *') { await sinRespuesta(env).catch((e) => console.log('timbre sinRespuesta', String(e))); const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
+    // Facturas that arrived by email since the last look.
+    await revisaCorreo(env).then((r) => (r.nuevos || r.casados) && console.log('timbre correo', JSON.stringify(r))).catch((e) => console.log('timbre correo', String(e).slice(0, 300)));
     // Purchases the weekly email check left as 'nuevo'. Two at a time: each one opens a browser.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 2")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }
     // A run that died without a word (no movement in two days) goes to a person instead of waiting forever.

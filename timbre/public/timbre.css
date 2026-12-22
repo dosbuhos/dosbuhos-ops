@@ -46,3 +46,7 @@ details > summary { min-height: 48px; display: flex; align-items: center; justif
 a.btn { text-decoration: none; }
 .guion { border-left: 0; padding: 0; margin: 0; }
 @media (min-width: 700px) { dialog .cuerpo { padding-top: 20px; } }
+.lista-h { margin: 0 -16px; } .cargo { display: grid; gap: 3px; } .cargo + .cargo { border-top: 1px solid var(--rule); padding-top: 12px; }
+/* A popover, so a message shows above an open sheet too. */
+.toast { margin: 0; top: auto; right: auto; border: 0; }
+.est { display: flex; gap: 7px; align-items: flex-start; font-weight: 600; line-height: 1.4; }

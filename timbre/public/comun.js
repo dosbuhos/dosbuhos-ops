@@ -5,7 +5,7 @@ export const pesos = (n, m = 'MXN') => (n == null ? 'Sin monto' : `$${Number(n).
 export const dia = (f, largo = false) => (f ? new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: largo ? 'long' : 'short', timeZone: 'UTC' }).replace('.', '') : 'Sin fecha');
 export const faltan = (f, hoy) => Math.round((Date.parse(f + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 86400000);
 export const plazo = (f, hoy) => { if (!f) return ''; const d = faltan(f, hoy); return d < 0 ? `El plazo pasó el ${dia(f)}` : d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`; };
-export function toast(msg, clase = '') { const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, clase === 'mal' ? 6000 : 3200); }
+export function toast(msg, clase = '') { const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + clase; t.hidden = false; try { t.hidePopover(); t.showPopover(); } catch { /* old phone: shows under the sheet */ } clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, clase === 'mal' ? 6000 : 3200); }
 export async function pide(ruta, opc = {}) {
   let r; try { r = await fetch(ruta, opc); } catch { throw new Error('Sin conexión. Revisa la señal e intenta otra vez.'); }
   const d = await r.json().catch(() => ({ error: r.status === 401 ? 'Tu sesión terminó. Vuelve a entrar.' : 'El servidor no contestó bien. Intenta otra vez.' }));
