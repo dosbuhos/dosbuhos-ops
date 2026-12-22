@@ -241,3 +241,21 @@ test('lo que se contesta mientras se lee la foto no se pierde', async () => {
   let t = await lee(1, { pago: 'empresa' }, { pais: 'US', moneda: 'USD' }); assert.deepEqual([t.canal, t.estado, t.pago, t.reembolso], ['eeuu', 'recibo', 'empresa', '']);
   t = await lee(2, { pago: 'persona', personal: true, plazo: '48' }, { total: 97 }); assert.deepEqual([t.estado, t.personal, t.reembolso, t.plazo, t.vence > 0], ['sin_factura', 1, '', '48', true]);
 });
+
+test('pedirla por correo: sale de facturación con el ticket y la constancia, una sola vez, y sola cuando no hay otra', async () => {
+  const { pideSolo, contestaron } = await import('../src/pide.js'); let lista = []; const env = entorno({ CORREO: { list: async () => ({ mensajes: lista }), adjuntos: async () => [] } }), f = { canal: 'fisico', estado: 'manual', comercio: 'Maison Kayser', fecha: '2026-12-22', total: 574, correo_vendedor: 'facturas@ejemplo.com', foto_key: 'f.jpg', fotos: '["f.jpg.1"]', datos: '{"Referencia":"2022"}' };
+  await siembra(env, [{ ...f, motivo: 'error' }, { ...f, motivo: 'captcha' }, { ...f, motivo: 'directo', correo_vendedor: '', comercio: 'Sin correo' }]); for (const k of ['f.jpg', 'f.jpg.1']) await env.ARCHIVO.put(k, new Uint8Array(900), { httpMetadata: { contentType: 'image/jpeg' } }); await env.ARCHIVO.put('empresa/constancia.pdf', new Uint8Array(50), {});
+  const toca = (id) => worker.fetch(new Request(`${U}/api/tickets/${id}/correo`, { method: 'POST', body: '{}' }), env);
+  assert.equal(await pideSolo(env, 1), false); const r = await toca(1); assert.deepEqual(await r.json(), { ok: true, para: 'facturas@ejemplo.com', constancia: true });
+  const [para, asunto, texto, adj] = env.pedidos[0]; assert.equal(para, 'facturas@ejemplo.com'); assert.match(asunto, /^Solicitud de factura, Maison Kayser, 22 de diciembre de 2026/); assert.match(texto, /RFC: EKU9003173C9/); assert.match(texto, /Referencia: 2022/); assert.deepEqual(adj.map((a) => a.nombre), ['Ticket T-0001.jpg', 'Ticket T-0001 foto 2.jpg', 'Constancia de situacion fiscal.pdf']);
+  assert.equal((await toca(1)).status, 400); assert.equal(env.pedidos.length, 1); let t = await fila(env, 1); assert.deepEqual([t.estado, t.correo_hilo], ['pedida', 'h1']);
+  assert.equal(await pideSolo(env, 2), true); assert.equal(await pideSolo(env, 2), false); assert.equal(await pideSolo(env, 3), false); assert.equal((await toca(3)).status, 400);
+  const m = Date.now() + 1000; lista = [{ id: '1', hilo: 'h1', ms: m, de: 'x@ejemplo.com', asunto: 'Re', extracto: 'Me falta el uso de CFDI' }, { id: '2', hilo: 'h2', ms: m, de: 'mailer-daemon@googlemail.com', asunto: 'Delivery', extracto: 'Address not found' }];
+  assert.equal(await contestaron(env), 2); assert.equal(await contestaron(env), 0); t = await fila(env, 1); assert.deepEqual([t.estado, t.motivo], ['manual', 'contesto']); assert.match(t.motivo_texto, /Me falta el uso/); assert.equal((await fila(env, 2)).correo_vendedor, '');
+  env.PIDE.pide = async () => { throw new Error('caído'); }; await env.DB.prepare('UPDATE tickets SET correo_en=1 WHERE id=1').run(); assert.equal((await toca(1)).status, 400); t = await fila(env, 1); assert.deepEqual([t.correo_en, t.estado], [1, 'manual']);
+});
+test('el QR es una encuesta: se marca, se va al portal bueno, y el siguiente ticket ya no pasa por ahí', async () => {
+  const env = entorno(), qr = 'http://s.maison-kayser.com.mx/1'; await siembra(env, [{ canal: 'fisico', estado: 'tramite', comercio: 'Maison Kayser', fecha: '2026-12-22', total: 574, qr, url: qr }, { canal: 'fisico', estado: 'leyendo', comercio: 'Maison Kayser', fecha: '2026-12-23', total: 80, qr: qr + '2' }]);
+  await env.DB.prepare("INSERT INTO portales (host, comercio, url, notas, exitos, fallos, actualizado, no_sirve) VALUES ('s.maison-kayser.com.mx','','','',0,1,1,1)").run();
+  for (const id of [1, 2]) { assert.equal(await dondePedir(env, id), true); assert.equal((await fila(env, id)).url, 'https://www.maison-kayser.com.mx/general-4'); }
+});

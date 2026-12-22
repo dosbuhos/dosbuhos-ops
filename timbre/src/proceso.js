@@ -82,7 +82,9 @@ export async function dondePedir(env, id) {
   // Plenty of vendors have no portal: a person said so on this ticket, or on an earlier one from the same place.
   const antes = await deAntes(env, t), whats = t.whatsapp || antes.whatsapp || '', correo = t.correo_vendedor || antes.correo || c?.correo || '', suyo = { whatsapp: whats, correo_vendedor: correo };
   if (t.a_mano === 1 || (antes.a_mano === 1 && t.a_mano !== -1 && !urlSegura(t.qr) && !t.url)) { await cambia(env, id, { ...suyo, a_mano: 1 }); await aManual(env, id, 'directo', comoPedir({ ...t, ...suyo })); return false; }
-  let url = urlSegura(t.qr) || t.url || c?.url || '', de = urlSegura(t.qr) ? 'del QR' : 'del ticket';
+  // Addresses that turned out to be something else (a survey behind the QR) are skipped, here and on that vendor's next tickets.
+  const sirve = async (u) => (u && !(await one(env, 'SELECT host FROM portales WHERE host=? AND no_sirve=1', new URL(u).hostname)) ? u : ''), qr = await sirve(urlSegura(t.qr));
+  let url = qr || await sirve(t.url) || c?.url || '', de = qr ? 'del QR' : 'del ticket';
   if (!url && t.rfc_emisor) url = (await one(env, "SELECT p.url FROM portales p JOIN tickets k ON k.url LIKE '%' || p.host || '%' WHERE k.rfc_emisor=? AND p.exitos>0 LIMIT 1", t.rfc_emisor))?.url || '';
   if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'por búsqueda'; }
   if (!url) { await cambia(env, id, suyo); await aManual(env, id, 'sin_portal', comoPedir({ ...t, ...suyo })); return false; }
@@ -126,6 +128,12 @@ export async function intentar(env, id, browser, { ultimo = false, decide = deci
     host, t.comercio, new URL(t.url).origin + '/', leccion, bien ? 1 : 0, bien ? 0 : 1, Date.now());
   if (r.pdf) await guardaPDF(env, t, r.pdf);
   if (r.xml) { const mal = await guardaXML(env, t, r.xml); if (mal) await aManual(env, id, 'distinta', mal); return 'fin'; }
+  if (r.resultado === 'alto' && r.motivo === 'otra_pagina') {
+    await run(env, 'UPDATE portales SET no_sirve=1 WHERE host=? AND exitos=0', host); await anota(env, id, `${host} no es para facturar: ${r.texto}`);
+    // Once per ticket: look for the right one and go there now.
+    if (!ultimo && !(await one(env, "SELECT id FROM historial WHERE ticket_id=? AND texto='Se busca el portal correcto.' LIMIT 1", id))) { await anota(env, id, 'Se busca el portal correcto.'); if (await dondePedir(env, id)) return 'ya'; return 'fin'; }
+    await aManual(env, id, 'sin_portal', comoPedir(t)); return 'fin';
+  }
   if (r.resultado === 'alto') { await aManual(env, id, r.motivo, r.texto); return 'fin'; }
   if (r.resultado === 'listo') {
     if (ultimo) { await aManual(env, id, 'sin_archivo', `Se pidió; el XML debe llegar a ${fiscal.correo}. Súbelo aquí.`); return 'fin'; }

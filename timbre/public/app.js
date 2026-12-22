@@ -1,9 +1,9 @@
 // Timbre. One list of expenses (Gastos), what needs a person (Por resolver), who owes whom (Reembolsos) and the month
 // (Resumen). Lists show, the sheet edits; one tap changes what changes most. No framework, no build step.
-import { $, esc, pesos, dia, plazo, toast, pide, manda, copiables, paresFiscales, pedirDirecto, pideContacto, NOMBRE, PLAZOS } from './comun.js';
+import { $, esc, pesos, dia, plazo, toast, pide, manda, pideCorreo, copiables, paresFiscales, pedirDirecto, pideContacto, NOMBRE, PLAZOS } from './comun.js';
 import { VACIO, ORDEN, FACTURA, factura, filtra, agrupa, suma, cuantosFiltros, fechaDe, mesMas, enPeriodo } from './datos.js';
 import { cambios, conRed, sinSenal, porEnviar, envia, vacia, descarta, aplica, aplicaA, inicia as iniciaCambios } from './cambios.js';
-import { cola, inicia, agrega, reintenta, quita, otrasFotos, acerca, responde } from './fotos.js';
+import { cola, inicia, agrega, reintenta, quita, otrasFotos, acerca, borradores, une, sinFoto, suelta } from './fotos.js';
 
 const guardado = (() => { try { return JSON.parse(sessionStorage.getItem('timbre') || '{}'); } catch { return {}; } })();
 const S = { d: null, vista: 'gastos', periodo: guardado.periodo || '', f: { ...VACIO, ...guardado.f }, orden: guardado.orden || 'fecha', sub: {}, sel: null, abierto: null, ids: [], tope: 80 };
@@ -11,6 +11,7 @@ const S = { d: null, vista: 'gastos', periodo: guardado.periodo || '', f: { ...V
 const mq = matchMedia('(min-width: 1000px)'), ancho = () => mq.matches;
 const recuerda = () => { try { sessionStorage.setItem('timbre', JSON.stringify({ periodo: S.periodo, f: S.f, orden: S.orden })); } catch { /* private window */ } };
 const I = {
+  mas: '<path d="M12 5v14M5 12h14"/>',
   gastos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>', resolver: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>', camara: '<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
   reembolsos: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>', resumen: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>', busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>', orden: '<path d="M8 4v16M8 20l-3.5-3.5M8 20l3.5-3.5M16 20V4M16 4l-3.5 3.5M16 4l3.5 3.5"/>',
   ok: '<path d="M20 6.5L9.5 17 4 11.5"/>', alerta: '<path d="M12 8v5M12 16.5v.1"/><circle cx="12" cy="12" r="9"/>', gira: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', persona: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4 4-6 7.5-6s6.500 2 7.500 6"/>', pdf: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 16.500h4"/>', baja: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/>', tarjeta: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10.500h18"/>',
@@ -124,7 +125,7 @@ function aviso() {
     + (l.length ? `<div class="lista-g">${l.map((x) => `<div class="gasto sube"><span class="mini">${ico('gastos')}</span><span class="g-c"><b>${esc(que(x))}</b><span class="g-3 gris">Se agrega al volver la señal</span></span></div>`).join('')}</div>` : '')
     + mal.map((x) => `<div class="bloque-rojo"><b>No se guardó: ${esc(que(x))}</b><span>${esc(x.error)}</span><button class="btn sep" data-descarta="${x.n}">Entendido</button></div>`).join('');
 }
-const subiendo = () => (cola.length ? `<div class="lista-g">${cola.map((x) => `<div class="gasto sube"><span class="mini">${x.url ? `<img src="${x.url}" alt="">` : ico('pdf')}</span><span class="g-c"><b>${x.error ? 'No se subió' : x.espera ? 'Ticket guardado' : 'Subiendo'}</b><span class="g-3 ${x.error ? 'rojo' : 'gris'}">${esc(x.error || x.paso)}</span>${x.error ? `<span class="dos"><button class="btn sm" data-otra="${x.id}">Reintentar</button><button class="btn sm" data-tira="${x.id}">Quitar</button></span>` : ''}</span></div>`).join('')}</div>` : '');
+const subiendo = () => (cola.some((x) => !x.borrador) ? `<div class="lista-g">${cola.filter((x) => !x.borrador).map((x) => `<div class="gasto sube"><span class="mini">${x.url ? `<img src="${x.url}" alt="">` : ico('pdf')}</span><span class="g-c"><b>${x.error ? 'No se subió' : x.espera ? 'Ticket guardado' : 'Subiendo'}</b><span class="g-3 ${x.error ? 'rojo' : 'gris'}">${esc(x.error || x.paso)}</span>${x.error ? `<span class="dos"><button class="btn sm" data-otra="${x.id}">Reintentar</button><button class="btn sm" data-tira="${x.id}">Quitar</button></span>` : ''}</span></div>`).join('')}</div>` : '');
 
 function tabs() {
   const n = { resolver: pendientes().length, reembolsos: ts().filter((t) => t.reembolso === 'pendiente').length }, a = (k, t, rojo) => `<a href="#${k}" ${S.vista === k ? 'aria-current="page"' : ''}><span class="tab-i">${ico(k)}${n[k] ? `<em class="${rojo ? 'rojo' : ''}">${n[k]}</em>` : ''}</span>${t}</a>`;
@@ -224,7 +225,7 @@ function periodos() {
   const h = S.d.hoy.slice(0, 7), a = h.slice(0, 4); hoja('Fechas', `<div class="menu">${[[h, 'Este mes'], [mesMas(h, -1), 'El mes pasado'], [a, 'Este año'], [String(a - 1), 'El año pasado'], ['todo', 'Todas las fechas']].map(([k, t]) => `<button data-per="${k}" aria-pressed="${k === S.periodo}">${t}${k === S.periodo ? ico('ok') : ''}</button>`).join('')}</div><form id="f-per" class="pila"><label>Desde<input type="date" name="a" value="${S.periodo.includes('_') ? S.periodo.split('_')[0] : ''}"></label><label>Hasta<input type="date" name="b" value="${S.periodo.includes('_') ? S.periodo.split('_')[1] : ''}"></label><button class="btn pri ancho">Ver esas fechas</button></form>`);
 }
 const urge = () => hoja('Ticket urgente', `<p class="note">¿Cuánto tiempo da el comercio? Si Timbre no puede pedirla, le avisa a ${esc(S.d.brenda)} en ese momento. El próximo ticket de ahí ya queda marcado.</p>${PLAZOS.slice(1).map(([k, t]) => `<button class="btn grande ancho" data-urge-de="${k}">${t}</button>`).join('')}`);
-const otras = () => hoja('Agregar', `<div class="menu"><button data-galeria>${ico('gastos')}<span>Fotos o PDF<small>Varios a la vez, cada uno es un gasto</small></span></button><button data-largo>${ico('pdf')}<span>Varias fotos del mismo ticket<small>Uno largo, o con acercamientos: queda como un solo gasto</small></span></button><button data-urge>${ico('reloj')}<span>Ticket urgente<small>El comercio da pocas horas para facturar, por ejemplo 48</small></span></button><button data-mano>${ico('camara')}<span>Ticket que se pide a mano<small>No trae QR ni página: se pide por WhatsApp o correo</small></span></button><button data-linea>${ico('vuelos')}<span>Compra en línea o vuelo<small>Escribe los datos y Timbre pide la factura</small></span></button></div>`);
+const otras = () => hoja('Agregar', `<div class="menu"><button data-galeria>${ico('gastos')}<span>Fotos o PDF<small>Varios a la vez, o varias fotos de un mismo ticket</small></span></button><button data-urge>${ico('reloj')}<span>Ticket urgente<small>El comercio da pocas horas para facturar, por ejemplo 48</small></span></button><button data-mano>${ico('camara')}<span>Ticket que se pide a mano<small>No trae QR ni página: se pide por WhatsApp o correo</small></span></button><button data-linea>${ico('vuelos')}<span>Compra en línea o vuelo<small>Escribe los datos y Timbre pide la factura</small></span></button></div>`);
 function nuevaCompra() {
   hoja('Compra en línea', `<form id="f-linea" class="pila"><label>Qué compraste<select name="tipo"><option value="vuelo">Un vuelo</option><option value="">Otra cosa</option></select></label><label>Comercio o aerolínea<input name="comercio" required maxlength="120" list="aer"></label><datalist id="aer"><option>Volaris</option><option>Viva Aerobus</option><option>Aeroméxico</option><option>Amazon México</option><option>Mercado Libre</option></datalist>
     <label>Fecha de compra<input name="fecha" type="date" required max="${S.d.hoy}" value="${S.d.hoy}"></label><label>Total<input name="total" inputmode="decimal"></label><label>Moneda<select name="moneda"><option>MXN</option><option>USD</option></select></label><label><span id="l-cod">Clave de reservación</span><input name="codigo" autocapitalize="characters" autocomplete="off"></label>
@@ -261,18 +262,24 @@ async function tarjeta(id) {
 }
 
 // ---------- what happens on each tap ----------
-/** Asked once, while it uploads: with this answered nobody has to open the expense again. */
-function pregunta(ids, otro) {
-  if (!ids.length) return; S.recien = { ids, otro }; const n = ids.length;
-  hoja(n > 1 ? `¿Con qué se pagaron estos ${n}?` : '¿Con qué se pagó?', `<div class="pila pago-q"><button class="btn pri grande ancho" data-pago-q="empresa">Dinero de la empresa<small data-nota-e hidden>Se lo devuelves a la empresa</small></button><button class="btn pri grande ancho" data-pago-q="persona">Mi dinero<small data-nota-q>La empresa te lo reembolsa</small></button></div>
-    <div class="campos"><p class="note">Si aplica, marca esto primero:</p><label class="check"><input type="checkbox" data-per-q><span>Es un gasto personal, no de la empresa</span></label><label>Tiempo que da el comercio para facturar<select data-plazo-q>${opciones(PLAZOS, S.plazo || 'no')}</select></label></div>`);
+/** The tray: what was just taken, a + for more photos of the same ticket, and how it was paid. Answering sends it. */
+function pregunta() {
+  const r = S.recien; if (!r) return; const xs = borradores(r.ids), n = xs.length; if (!n) { S.recien = null; return cierra(); }
+  for (const u of r.urls || []) URL.revokeObjectURL(u); r.urls = []; const ver = (b) => { const u = URL.createObjectURL(b); r.urls.push(u); return u; };
+  const uno = n === 1, pdf = uno && xs[0].tipo !== 'foto', fotos = xs.flatMap((x) => [x.blob, ...x.mas].map((b, k) => [x, b, k])), junta = n > 1 && n < 8 && xs.every((x) => x.tipo === 'foto');
+  hoja(uno ? 'Ticket nuevo' : `${n} gastos nuevos`, `<div class="tira">${fotos.map(([x, b, k], i) => `<span class="t-foto">${x.tipo === 'foto' ? `<img src="${ver(b)}" alt="Foto ${i + 1}">` : `<i>${ico('pdf')}</i>`}<button data-quita-f="${x.id}" data-n="${k}" aria-label="Quitar la foto ${i + 1}">${ico('x')}</button></span>`).join('')}${uno && !pdf && fotos.length < 7 ? `<button class="t-mas" data-otra-f>${ico('mas')}<span>Otra foto</span></button>` : ''}</div>
+    ${uno && !pdf ? '<p class="note">Si es largo o algo no se ve bien, agrega más fotos del mismo ticket.</p>' : ''}${junta ? '<button class="btn ancho" data-junta>Son fotos del mismo ticket</button>' : ''}
+    <h3 class="h2s">${uno ? '¿Con qué se pagó?' : '¿Con qué se pagaron?'}</h3><div class="pila pago-q"><button class="btn pri grande ancho" data-pago-q="empresa">Dinero de la empresa<small data-nota-e ${r.per ? '' : 'hidden'}>Se lo devuelves a la empresa</small></button><button class="btn pri grande ancho" data-pago-q="persona">Mi dinero<small data-nota-q>${r.per ? 'No hay nada que reembolsar' : 'La empresa te lo reembolsa'}</small></button></div>
+    <details class="mas-q" ${r.per || r.plazo !== 'no' ? 'open' : ''}><summary>Es personal o urgente</summary><div class="campos"><p class="note">Márcalo antes de contestar.</p><label class="check"><input type="checkbox" data-per-q ${r.per ? 'checked' : ''}><span>Es un gasto personal, no de la empresa</span></label><label>Tiempo que da el comercio para facturar<select data-plazo-q>${opciones(PLAZOS, r.plazo)}</select></label></div></details>`, { quieta: true });
 }
 async function contesta(pago) {
-  const { ids, otro } = S.recien || {}; if (!ids) return cierra(); const per = $('[data-per-q]').checked, plazo = $('[data-plazo-q]').value, b = { pago, ...(per ? { personal: true } : {}), ...(plazo !== (S.plazo || 'no') ? { plazo } : {}) }; S.recien = null; cierra();
-  toast('Guardado', 'ok', otro && ids.length === 1 && ['Foto de cerca', () => deCerca(ids[0])], otro && ['Otro ticket', otroTicket]);
-  try { for (const id of ids) await responde(id, b); if (!cola.length) await carga(); } catch (e) { toast(e.message, 'mal'); }
+  const r = S.recien; if (!r) return cierra(); S.recien = null; for (const u of r.urls || []) URL.revokeObjectURL(u); cierra();
+  await suelta(r.ids, pago ? { pago, ...(r.per ? { personal: true } : {}), ...(r.plazo !== r.de ? { plazo: r.plazo } : {}) } : null);
+  toast(r.ids.length > 1 ? `${r.ids.length} gastos guardados` : 'Ticket guardado', 'ok', r.otro && ['Otro ticket', otroTicket]);
 }
-const deCerca = (id) => { S.cercaDe = id; $('#camara').click(); }, otroTicket = () => { S.cercaDe = S.plazo = ''; $('#camara').click(); };
+/** New files: straight to the tray. What was in it before goes out as it is. */
+async function recibe(f, otro) { if (S.recien) await contesta(''); const ids = await agrega(f, { mano: S.mano, plazo: S.plazo }), de = S.plazo || 'no'; S.recien = { ids, otro, de, plazo: de, per: false }; pregunta(); }
+const otroTicket = () => { S.cercaDe = S.plazo = ''; $('#camara').click(); };
 const seguro = async (b, fn) => { if (b) b.disabled = true; try { await fn(); } catch (e) { toast(e.message, 'mal'); } finally { if (b) b.disabled = false; } };
 let porBorrar = null;
 /** Gone from the screen at once, from the server six seconds later: time to say Deshacer. */
@@ -292,9 +299,12 @@ document.addEventListener('click', (e) => {
   if (q('#panel [data-cerrar]')) { S.sinPanel = true; S.abierto = null; return pinta(); }
   if (e.target === $('#dlg') || q('[data-cerrar]')) return cierra();
   if (q('#visor')) return $('#visor').close();
+  const qf = q('[data-quita-f]'); if (qf) return void sinFoto(qf.dataset.quitaF, +qf.dataset.n).then(() => { S.recien.ids = borradores(S.recien.ids).map((x) => x.id); pregunta(); });
+  if (q('[data-otra-f]')) { S.cercaDe = S.recien.ids[0]; return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); } if (q('[data-junta]')) return void une(S.recien.ids).then((ids) => { S.recien.ids = ids; pregunta(); });
+  const pc = q('[data-pide-correo]'); if (pc) return void pideCorreo(pc, `api/tickets/${pc.dataset.pideCorreo}/correo`).then(async (ok) => { if (ok) { await carga(); await abre(+pc.dataset.pideCorreo, true); } });
   const pq = q('[data-pago-q]'); if (pq) return contesta(pq.dataset.pagoQ);
-  if (q('[data-camara],#mas')) S.cercaDe = ''; if (q('[data-camara],#mas')) S.plazo = ''; if (q('[data-urge]')) return urge(); const ud = q('[data-urge-de]'); if (ud) { S.plazo = ud.dataset.urgeDe; S.mano = S.junta = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); } if (q('[data-camara]')) { S.mano = S.junta = false; return $('#camara').click(); } if (q('[data-mano]')) { S.mano = true; S.junta = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); }
-  if (q('#mas')) return otras(); if (q('[data-largo]')) { S.mano = false; S.junta = true; cierra(); return $('#galeria').click(); } if (q('[data-galeria]')) { S.mano = S.junta = false; cierra(); return $('#galeria').click(); } if (q('[data-linea]')) return nuevaCompra();
+  if (q('[data-camara],#mas')) S.cercaDe = ''; if (q('[data-camara],#mas')) S.plazo = ''; if (q('[data-urge]')) return urge(); const ud = q('[data-urge-de]'); if (ud) { S.plazo = ud.dataset.urgeDe; S.mano = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); } if (q('[data-camara]')) { S.mano = false; return $('#camara').click(); } if (q('[data-mano]')) { S.mano = true; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); }
+  if (q('#mas')) return otras(); if (q('[data-galeria]')) { S.mano = false; cierra(); return $('#galeria').click(); } if (q('[data-linea]')) return nuevaCompra();
   if (q('#cuenta') || q('[data-ajustes]')) return S.d && ajustes();
   if (q('[data-recarga]')) return carga(); if ((b = q('[data-descarta]'))) return descarta(b.dataset.descarta);
   if ((b = q('[data-otra]'))) return reintenta(b.dataset.otra); if ((b = q('[data-tira]'))) return quita(b.dataset.tira);
@@ -322,7 +332,7 @@ document.addEventListener('click', (e) => {
   if ((b = q('[data-pago]'))) { const t = S.abierto; return seguro(b, () => pon({ pago: b.dataset.pago }, 'Guardado', { pago: t.pago })); }
   if ((b = q('[data-visor]'))) { const v = $('#visor'); v.innerHTML = `<img src="api/tickets/${id}/${b.dataset.visor}" alt="Foto del ticket"><button class="ico" aria-label="Cerrar">${ico('x')}</button>`; return v.showModal(); }
   if (q('[data-correo]')) return void setTimeout(() => toast('Cuando lo mandes, marca “Ya la pedí”.'), 400);
-  if ((b = q('[data-marca]'))) return seguro(b, async () => { const r = await envia(`api/tickets/${id}/marca`, { que: b.dataset.marca }); if (b.dataset.marca === 'directo') { await hecho(r); await abre(id); return toast('Queda para pedirse a mano. Timbre lo recuerda para este comercio.', 'ok'); } cierra(); toast(luego(r, 'Guardado'), 'ok'); await hecho(r); });
+  if ((b = q('[data-marca]'))) return seguro(b, async () => { const r = await envia(`api/tickets/${id}/marca`, { que: b.dataset.marca }); if (b.dataset.marca === 'directo') { await hecho(r); await abre(id); return toast(r?.correo ? `Timbre ya la pidió por correo a ${r.correo}.` : 'Queda para pedirse a mano. Timbre lo recuerda para este comercio.', 'ok'); } cierra(); toast(luego(r, 'Guardado'), 'ok'); await hecho(r); });
   if ((b = q('[data-reintentar]'))) return seguro(b, async () => { const r = await envia(`api/tickets/${id}/reintentar`); cierra(); toast(luego(r, 'Timbre lo intenta otra vez'), 'ok'); await hecho(r); });
   if ((b = q('[data-despagar]'))) return seguro(b, async () => { const r = await envia('api/reembolsos', { ids: [id], deshacer: true }); toast(luego(r, 'Volvió a pendiente'), 'ok'); await hecho(r); await abre(id, true); });
   if (q('[data-borrar]')) return borra([id]);
@@ -336,9 +346,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'q') { clearTimeout(filtro.t); filtro.t = setTimeout(() => filtro({ q: t.value }), 160); } if (t.dataset.monto) { S.f[t.dataset.monto] = t.value.replace(/[^\d.]/g, ''); pinta(); const n = filtra(ts(), S.f, S.periodo, N()).length; $('#dlg .pie .pri').textContent = n === 1 ? 'Ver 1 gasto' : `Ver ${n} gastos`; } });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length && S.cercaDe) { const id = S.cercaDe; S.cercaDe = ''; return void acerca(id, f).then((r) => { toast(r ? luego(r, 'Foto de cerca agregada').replace(/\. Se envía.*/, '') : 'Ese ticket ya no está.', r ? 'ok' : 'mal', ['Otra de cerca', () => deCerca(id)], ['Otro ticket', otroTicket]); }).catch((e) => toast(e.message, 'mal')); } if (f.length) { S.f = { ...VACIO, quien: [], cat: [], fac: [] }; if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(S.junta ? f.filter((x) => x.type !== 'application/pdf') : f, { mano: S.mano, junta: S.junta, plazo: S.plazo }).then((ids) => pregunta(ids, t.id === 'camara')); } return; }
+  if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length && S.cercaDe) { const id = S.cercaDe; S.cercaDe = ''; return void acerca(id, f).then(pregunta).catch((e) => toast(e.message, 'mal')); } if (f.length) { S.f = { ...VACIO, quien: [], cat: [], fac: [] }; if (S.vista !== 'gastos') location.hash = 'gastos'; recibe(f, t.id === 'camara'); } return; }
   if (t.dataset.cat !== undefined) { const a = S.abierto.categoria; return seguro(t, () => pon({ categoria: t.value }, 'Categoría cambiada. Se usará también la próxima vez.', { categoria: a })); }
-  if (t.dataset.perQ !== undefined) { $('[data-nota-q]').textContent = t.checked ? 'No hay nada que reembolsar' : 'La empresa te lo reembolsa'; $('[data-nota-e]').hidden = !t.checked; return; }
+  if (t.dataset.plazoQ !== undefined) { S.recien.plazo = t.value; return; } if (t.dataset.perQ !== undefined) { S.recien.per = t.checked; $('[data-nota-q]').textContent = t.checked ? 'No hay nada que reembolsar' : 'La empresa te lo reembolsa'; $('[data-nota-e]').hidden = !t.checked; return; }
   if (t.dataset.plazo !== undefined) { const v = t.value === '+' ? (prompt('¿Cuántas horas da el comercio?') || '').replace(/\D/g, '') : t.value, a = S.abierto.plazo || 'no'; if (!v) return ficha(true); return seguro(t, () => pon({ plazo: v }, v === 'no' ? 'Plazo normal' : 'Marcado como urgente', { plazo: a })); }
   if (t.dataset.aquien !== undefined) { const v = t.value === '+' ? prompt('¿Cómo se llama?') : t.value; if (!v) return ficha(true); return seguro(t, () => pon({ a_quien: v })); }
   if (t.dataset.nota !== undefined) { const id = S.abierto.id; return seguro(null, async () => { const r = await envia(`api/tickets/${id}`, { nota: t.value }, 'PUT'); if (S.abierto?.id === id) S.abierto.nota = t.value; toast(luego(r, 'Nota guardada'), 'ok'); hecho(r); }); }
@@ -362,10 +372,10 @@ document.addEventListener('submit', (e) => {
     if (quien === 'f-cargos') { if (!sel.length) throw new Error('Marca al menos una.'); const r = await manda(`api/tarjetas/${S.tarjeta}/pedir`, { ids: sel }); toast(r.cuantos === 1 ? '1 compra pasó a Por resolver' : `${r.cuantos} compras pasaron a Por resolver`, 'ok'); await carga(); await tarjeta(S.tarjeta); }
   });
 });
-$('#dlg').addEventListener('close', () => { if (!ancho()) S.abierto = null; S.parte = 0; });
+$('#dlg').addEventListener('close', () => { if (S.recien && S.recien.ids) contesta(''); if (!ancho()) S.abierto = null; S.parte = 0; });
 mq.addEventListener('change', () => { if ($('#dlg').open) $('#dlg').close(); S.abierto = null; pinta(); });
 // On a computer a photo or a PDF can be dropped anywhere.
-for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; S.plazo = ''; agrega(f).then((ids) => pregunta(ids, false)); } else toast('Suelta una foto o un PDF.', 'mal'); } });
+for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; S.plazo = ''; S.mano = false; recibe(f, false); } else toast('Suelta una foto o un PDF.', 'mal'); } });
 document.addEventListener('keydown', (e) => { const lado = ancho() && !$('#dlg').open && !$('#panel').hidden; if (S.abierto && ($('#dlg').open || lado) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && (lado || /L|R/.test(e.key[5]))) { e.preventDefault(); $(`[data-va="${/Left|Up/.test(e.key) ? -1 : 1}"]:not([disabled])`)?.click(); setTimeout(() => $('#main .tr[aria-current]')?.scrollIntoView({ block: 'nearest' }), 250); } if (e.key === 'Escape' && S.dd) { S.dd = ''; pinta(); } if (e.key === '/' && !$('#dlg').open && document.activeElement === document.body && $('#q')) { e.preventDefault(); $('#q').focus(); } });
 const ruta = () => { const h = location.hash.slice(1); S.vista = P[h] ? h : 'gastos'; S.sel = null; S.tope = 80; S.dd = ''; pinta(); scrollTo(0, 0); $('#main').scrollTop = 0; };
 addEventListener('hashchange', ruta); ruta(); carga().then(() => { iniciaCambios({ pinta: () => { if (S.d) { rehaz(); if (!$('#dlg').open) pinta(); } }, ticket: (id) => (S.abierto?.id === id ? S.abierto : S.d?.tickets.find((t) => t.id === id)), enviado: async (n) => { await carga(); toast(n === 1 ? 'Se envió 1 cambio' : `Se enviaron ${n} cambios`, 'ok'); } }); return inicia(() => S.d && pinta(), async () => { await carga(); }); });

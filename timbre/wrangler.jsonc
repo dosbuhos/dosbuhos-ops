@@ -24,6 +24,8 @@
   // CORREO reads the facturas that reach facturacion@dosbuhos.com (that mailbox only, read-only). MAIL sends the roll-up through the cellar Worker, which holds the Google service account. dosbuhos.com addresses only.
   "services": [
     { "binding": "MAIL", "service": "cellar", "entrypoint": "GmailSend" },
+    // PIDE asks vendors for the factura by email, always from facturacion@dosbuhos.com (src/pide.js).
+    { "binding": "PIDE", "service": "cellar", "entrypoint": "FacturasPide" },
     { "binding": "CORREO", "service": "cellar", "entrypoint": "FacturasCorreo" }
   ],
   "secrets_store_secrets": [

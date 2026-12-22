@@ -18,6 +18,8 @@ export const CONOCIDOS = [
   { re: /viva\s*aerobus|vivaaerobus|aeroenlaces/i, url: 'https://facturacion.vivaaerobus.com/', dias: 30, correo: 'facturacion.electronica@vivaaerobus.com', captcha: true },
   { re: /volaris|concesionaria vuela/i, url: 'https://factura.volaris.com/', dias: 30, captcha: true },
   { re: /corntech|luka pokes/i, dias: 7 },
+  // The QR on its tickets is a survey; this page asks for the branch and opens that branch's portal.
+  { re: /maison\s*-?kayser/i, url: 'https://www.maison-kayser.com.mx/general-4', correo: 'facturas@maison-kayser.com.mx' },
   // Asked for inside the buyer's own account, so the robot never tries. What Amazon itself sells it invoices alone; other sellers have to be asked.
   { re: /\bamazon\b/i, cuenta: 'Amazon' }, { re: /mercado\s*libre/i, cuenta: 'Mercado Libre' },
 ];
@@ -62,7 +64,7 @@ export const fiscales = (aj) => Object.fromEntries(FISCALES.map((k) => [k, aj['f
 export async function anota(env, id, texto, quien = 'Timbre') {
   await run(env, 'INSERT INTO historial (ticket_id, en, quien, texto) VALUES (?,?,?,?)', id, Date.now(), quien, String(texto).slice(0, 600));
 }
-const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'sat_estado', 'fotos', 'releer', 'dudas', 'escrito', 'revisar', 'revisiones', 'plazo', 'vence', 'hora', 'avisos_u', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
+const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'whatsapp', 'a_mano', 'sat_estado', 'fotos', 'releer', 'dudas', 'escrito', 'revisar', 'revisiones', 'correo_hilo', 'plazo', 'vence', 'hora', 'avisos_u', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
 export async function cambia(env, id, campos) {
   const ks = Object.keys(campos).filter((k) => COLUMNAS.has(k)); if (!ks.length) return;
   await run(env, `UPDATE tickets SET ${ks.map((k) => k + '=?').join(', ')}, actualizado=? WHERE id=?`, ...ks.map((k) => campos[k] ?? null), Date.now(), id);
@@ -95,7 +97,7 @@ export function whatsapp(s) {
   return d.length === 10 ? '52' + d : d.length >= 11 && d.length <= 15 ? d : '';
 }
 const verTel = (d) => (/^52\d{10}$/.test(d) ? d.slice(2).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') : '+' + d);
-const CORREO = /^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/;
+export const CORREO = /^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/;
 /** How this vendor is asked, in words. */
 export const comoPedir = (t) => (t.whatsapp ? `Se pide por WhatsApp al ${verTel(t.whatsapp)}.` : t.correo_vendedor ? `Se pide por correo a ${t.correo_vendedor}.` : t.telefono ? `Se pide directo al comercio, tel. ${t.telefono}.` : 'Se pide directo al comercio.');
 /** The vendor's WhatsApp, email and phone as somebody typed them: { error } or the fields to save. */
@@ -114,4 +116,4 @@ export async function deAntes(env, t) {
   return { a_mano: (await q('a_mano', '0')) || 0, whatsapp: (await q('whatsapp', "''")) || '', correo: (await q('correo_vendedor', "''")) || '' };
 }
 export const MOTIVOS = { directo: 'Se pide directo al comercio', foto: 'Falta una foto de cerca', todavia: 'El portal todavía no tiene el ticket', cuenta: 'Se pide desde la cuenta donde se compró', lista: 'La factura ya está lista en la cuenta, falta bajarla', cancelada: 'El comercio canceló la factura en el SAT', captcha: 'El portal pide comprobar que es una persona', login: 'El portal pide usuario y contraseña', vencido: 'El portal dice que ya pasó el plazo', datos: 'Falta un dato o el portal no reconoce el ticket',
-  sin_portal: 'El ticket no trae página para facturar', sin_archivo: 'Se pidió, pero no llegó el XML', error: 'El portal falló varias veces', no_llego: 'Se pidió y no ha llegado', sin_ticket: 'Salió en el estado de cuenta sin factura. Falta el ticket, o pedirla al comercio.', distinta: 'La factura salió con otros datos' };
+  contesto: 'El comercio contestó el correo', sin_portal: 'El ticket no trae página para facturar', sin_archivo: 'Se pidió, pero no llegó el XML', error: 'El portal falló varias veces', no_llego: 'Se pidió y no ha llegado', sin_ticket: 'Salió en el estado de cuenta sin factura. Falta el ticket, o pedirla al comercio.', distinta: 'La factura salió con otros datos' };

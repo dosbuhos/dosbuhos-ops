@@ -11,14 +11,22 @@ async function guarda(que, x) { const d = await base(); if (!d) return null; ret
 
 export async function inicia(pinta, llego) {
   avisa = pinta; alLlegar = llego; addEventListener('online', () => vacia());
-  for (const x of (await guarda('getAll')) || []) cola.push({ ...x, mas: [...(x.mas || []), ...(x.luego || [])].slice(0, 6), luego: [], url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal', espera: true }); if (cola.length) vacia();
+  for (const x of (await guarda('getAll')) || []) cola.push({ ...x, mas: [...(x.mas || []), ...(x.luego || [])].slice(0, 6), luego: [], borrador: false, url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal', espera: true }); if (cola.length) vacia();
 }
-/** `mano`: whoever took it already knows this vendor has no portal. `junta`: all the photos are one long ticket. */
-export async function agrega(files, { mano = false, junta = false, plazo = '' } = {}) {
-  const mas = junta ? files.slice(1, 7) : [];
-  const ids = []; for (const f of junta ? files.slice(0, 1) : files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano, plazo, mas }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); ids.push(x.id); }
-  avisa(); vacia(); return ids;
+/** Each file waits as a draft (safe on the phone, not sent) until `suelta`: that is when more photos can still be added.
+    `mano`: whoever took it already knows this vendor has no portal. `junta`: all the photos are one long ticket. */
+export async function agrega(files, { mano = false, plazo = '' } = {}) {
+  const ids = []; for (const f of files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano, plazo, mas: [], borrador: true }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); ids.push(x.id); }
+  avisa(); return ids;
 }
+/** The drafts of the tray, in the order they were taken. */
+export const borradores = (ids) => ids.map((id) => cola.find((x) => x.id === id)).filter(Boolean);
+/** Several drafts turn out to be one ticket. */
+export async function une(ids) { const [a, ...o] = borradores(ids); if (!a) return []; a.mas = [...a.mas, ...o.flatMap((x) => [x.blob, ...x.mas])].slice(0, 6); await anotada(a); for (const x of o) { if (x.url) URL.revokeObjectURL(x.url); await quita(x.id); } return [a.id]; }
+/** Takes one photo out of a draft; without the last one, there is no ticket. */
+export async function sinFoto(id, n) { const x = cola.find((y) => y.id === id); if (!x) return; if (n > 0) x.mas.splice(n - 1, 1); else if (x.mas.length) { x.blob = x.mas.shift(); if (x.url) URL.revokeObjectURL(x.url); x.url = URL.createObjectURL(x.blob); } else return quita(id); return anotada(x); }
+/** Off they go, with what was answered. */
+export async function suelta(ids, b = null) { for (const x of borradores(ids)) { x.borrador = false; if (b) x.dice = { ...x.dice, ...b }; await anotada(x); } avisa(); vacia(); }
 const subidos = new Map();   // phone id → server id, of what went up since the app opened
 /** A close-up of a ticket just taken, wherever it is by now: still here, on its way or already up. */
 export async function acerca(id, files) {
@@ -27,11 +35,6 @@ export async function acerca(id, files) {
 }
 const anotada = (x) => { const { url, paso, espera, sale, error, ...g } = x; return guarda('put', g); };
 const dice = (id, b) => envia(`api/tickets/${id}`, b, 'PUT', { titulo: 'Con qué se pagó' });
-/** What was answered right after the photo (who paid, personal, deadline): it waits for the photo to be up. */
-export async function responde(id, b) {
-  const x = cola.find((y) => y.id === id); if (!x) return subidos.has(id) ? dice(subidos.get(id), b) : null;
-  x.dice = { ...x.dice, ...b }; await anotada(x);
-}
 const abreFoto = (b) => createImageBitmap(b, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
 /** One more photo for a ticket that is already up. */
 export async function otraFoto(id, f, sigue = false) { return envia(`api/tickets/${id}/foto${sigue ? '?sigue=1' : ''}`, await lienzo(await abreFoto(f), 2400, 0.84), 'POST', { tipo: 'image/jpeg', titulo: 'Otra foto del ticket' }); }
@@ -40,7 +43,7 @@ export async function otrasFotos(id, fs) { let r; for (const [i, f] of fs.entrie
 export async function quita(id) { const i = cola.findIndex((x) => x.id === id); if (i >= 0) cola.splice(i, 1); await guarda('delete', id); avisa(); }
 export async function vacia() {
   if (corre) return; corre = true;
-  try { let x; while ((x = cola.findLast ? cola.findLast((y) => !y.error) : [...cola].reverse().find((y) => !y.error))) if (!(await sube(x))) break; } finally { corre = false; avisa(); }
+  try { let x; while ((x = cola.findLast ? cola.findLast((y) => !y.error && !y.borrador) : [...cola].reverse().find((y) => !y.error && !y.borrador))) if (!(await sube(x))) break; } finally { corre = false; avisa(); }
 }
 export function reintenta(id) { const x = cola.find((y) => y.id === id); if (x) { x.error = ''; vacia(); } }
 const lienzo = (img, max, q) => { const e = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return new Promise((r) => c.toBlob(r, 'image/jpeg', q)); };

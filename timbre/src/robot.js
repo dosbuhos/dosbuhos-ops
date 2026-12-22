@@ -66,7 +66,7 @@ export const HERRAMIENTA = { name: 'paso', description: 'El siguiente paso en el
   campos: { type: 'array', description: 'Para llenar: uno o varios campos a la vez', items: { type: 'object', required: ['i', 'valor'], properties: { marco: { type: 'integer' }, i: { type: 'integer' }, valor: { type: 'string' } } } },
   valor: { type: 'string', description: 'Para elegir: el texto de la opción' }, x: { type: 'integer' }, y: { type: 'integer' }, url: { type: 'string' },
   tecla: { type: 'string', enum: ['Enter', 'Tab', 'Escape', 'ArrowDown'] },
-  motivo: { type: 'string', enum: ['captcha', 'login', 'vencido', 'datos', 'todavia', 'error'], description: 'Solo para detener' },
+  motivo: { type: 'string', enum: ['captcha', 'login', 'vencido', 'datos', 'otra_pagina', 'todavia', 'error'], description: 'Solo para detener' },
   leccion: { type: 'string', description: 'Al terminar o detener: qué hacer la próxima vez en este portal, sin datos del ticket' } } } };
 
 export const SISTEMA = `Pides la factura (CFDI) de una compra de la empresa en el portal del vendedor, un paso a la vez, con la herramienta paso.
@@ -82,6 +82,7 @@ Reglas:
 - Si ya estaba facturado, busca cómo descargarla. Si está a nombre de otro, detener con motivo datos.
 - terminar cuando ya tengas el XML, o cuando el portal confirme que la factura se generó y no haya forma de descargarla ahí.
 - Si el portal no encuentra el ticket (no registrado, no existe en la base de datos, todavía no disponible, espere 24 o 72 horas) y los datos son los del ticket, detener con motivo todavia: muchos comercios suben sus ventas días después y se intenta otra vez cada día. En porque di en una frase corta qué contestó el portal.
+- Si la página no es para facturar (una encuesta, un menú, una promoción) y no lleva a ninguna que lo sea, detener con motivo otra_pagina de inmediato. Si pide elegir sucursal, usa la del ticket.
 - Si el portal está caído, en mantenimiento o da un error suyo, detener con motivo error.
 - En leccion pon solo cómo se usa el portal, nunca que no se vuelva a intentar.
 - Si el portal dice que ya no se puede facturar por la fecha, detener con motivo vencido.`;

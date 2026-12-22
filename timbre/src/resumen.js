@@ -2,6 +2,7 @@
 // the page it links to, where she says what happened with each one. The link is signed and good for 21 days; it opens without the Hub.
 import { all, one, run, COMO, hoy, ajustes, fiscales, firma, montoReembolso, debe, cambia, anota, datosDe, MOTIVOS, contacto, fotosDe, masDias, plazoDe, conPlazo } from './comun.js';
 import { guardaXML, guardaPDF } from './proceso.js';
+import { pidePorCorreo } from './pide.js';
 import { clasifica } from './robot.js';
 
 const DIA = 86_400_000;
@@ -73,6 +74,7 @@ export async function mandaResumen(env, { ya = false, ahora = Date.now() } = {})
 
 /** The PDF itself, or 404 when nobody uploaded it. */
 export async function constancia(env) { const o = await env.ARCHIVO.get('empresa/constancia.pdf'); return o ? new Response(o.body, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="Constancia de situacion fiscal.pdf"', 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff' } }) : json({ error: 'Todavía no se sube la constancia en Ajustes.' }, 404); }
+const pideCorreo = async (env, id, quien) => { const r = await pidePorCorreo(env, id, quien); return json(r, r.error ? 400 : 200); };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 /** /b/<token>… : the page, its data, the photos, and what she marks. */
 export async function paginaResumen(request, env, url) {
@@ -81,12 +83,13 @@ export async function paginaResumen(request, env, url) {
   if (!que) { const r = await env.ASSETS.fetch(new Request(new URL('/lista.html', url))); return new Response(r.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } }); }
   if (!ok) return json({ error: 'La liga ya venció. Usa la del correo más reciente.' }, 403);
   const aj = await ajustes(env), quien = aj.brenda_nombre || 'Brenda';
-  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, constancia: !!aj.constancia, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, vence: t.vence, plazo: t.plazo, reintenta: reintenta(t), motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.a_mano === 1 ? '' : t.url, correo: t.correo_vendedor, telefono: t.telefono, whatsapp: t.whatsapp, datos: datosDe(t), foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', fotos: fotosDe(t).length })), reembolsos: (await porPagar(env)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', fotos: fotosDe(t).length })) });
+  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, constancia: !!aj.constancia, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, vence: t.vence, plazo: t.plazo, reintenta: reintenta(t), motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.a_mano === 1 ? '' : t.url, correo: t.correo_vendedor, correo_en: t.correo_en, telefono: t.telefono, whatsapp: t.whatsapp, datos: datosDe(t), foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', fotos: fotosDe(t).length })), reembolsos: (await porPagar(env)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', fotos: fotosDe(t).length })) });
   if (que === 'constancia') return constancia(env);
   if (que === 'paga' && request.method === 'POST') { const b = await request.json().catch(() => ({})), debidos = new Set((await porPagar(env)).map((t) => t.id)), r = await paga(env, [...new Set((b.ids || []).map(Number))].filter((i) => debidos.has(i)).slice(0, 80), b, quien); return json(r, r.error ? 400 : 200); }
   const t = await one(env, "SELECT * FROM tickets WHERE id=? AND personal=0 AND (estado IN ('manual','pedida') OR (reembolso='pendiente' AND pago='persona'))", Number(id)); if (!t) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
   if (que === 'foto' && t.foto_key) { const o = await env.ARCHIVO.get(fotosDe(t)[Number(url.searchParams.get('n')) || 0] || t.foto_key); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } }) : json({ error: 'Sin foto' }, 404); }
   if (!['manual', 'pedida'].includes(t.estado)) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
+  if (que === 'correo' && request.method === 'POST') return pideCorreo(env, t.id, quien);
   if (que === 'marca' && request.method === 'POST') {
     const b = await request.json().catch(() => ({}));
     if (b.que === 'plazo') { const p = plazoDe(b.plazo); if (!p) return json({ error: 'Elige un plazo.' }, 400); await cambia(env, t.id, { ...conPlazo(t, p), avisos_u: 1 }); await anota(env, t.id, p === 'no' ? 'Plazo normal para facturar.' : `Plazo corto: ${p === 'hoy' ? 'el mismo día' : `${p} horas`}.`, quien); return json({ ok: true }); }

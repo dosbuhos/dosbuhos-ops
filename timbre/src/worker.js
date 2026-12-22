@@ -9,6 +9,7 @@ import { numero, reparto, MARCAS } from '../public/reglas.js';
 import { revisaContabilidad } from './contabilidad.js';
 import { revisaSAT } from './sat.js';
 import { cruza, pideCargos } from './tarjetas.js';
+import { pidePorCorreo, pideSolo, contestaron } from './pide.js';
 import { mandaResumen, avisaUrgentes, paginaResumen, constancia, recibeArchivo, paga } from './resumen.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -33,7 +34,7 @@ const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, 
 const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 async function borra(env, t) { for (const k of fotosDe(t).slice(1)) await env.ARCHIVO.delete(k); for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
 /** Everything the sheet shows of one expense, but its history. */
-const detalle = (yo, t) => ({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, fotos: fotosDe(t).length, sat: t.sat_estado, sat_visto: t.sat_visto, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key });
+const detalle = (yo, t) => ({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, correo_en: t.correo_en, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, fotos: fotosDe(t).length, sat: t.sat_estado, sat_visto: t.sat_visto, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key });
 /** Business, personal or a part of each, and who paid: from those two answers comes who owes whom. Returns an error or ''. */
 async function reparte(env, t, b, yo) {
   const { error, c, sigue } = reparto(t, b, yo.nombre); if (error) return error; if (c.motivo === 'personal') c.corrida = t.corrida + 1;
@@ -135,6 +136,7 @@ async function api(request, env, yo, url) {
     }
     if (!a && m === 'DELETE') { if (!suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede borrarlo.', 403); await borra(env, t); return json({ ok: true }); }
     if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '', dudas: '[]', ...(t.a_mano === 1 ? { a_mano: -1 } : {}) }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
+    if (m === 'POST' && a === 'correo') { const r = await pidePorCorreo(env, t.id, yo.nombre); return json(r, r.error ? 400 : 200); }
     if (m === 'POST' && a === 'archivo') return recibeArchivo(request, env, t, yo.nombre);
     if (m === 'POST' && a === 'marca') {
       const { que } = await request.json().catch(() => ({}));
@@ -142,7 +144,7 @@ async function api(request, env, yo, url) {
       if (que === 'directo') {
         if (t.canal === 'eeuu' || t.personal || ['facturado', 'duplicado', 'recibo'].includes(t.estado)) return mal('No se puede cambiar así.');
         const antes = await deAntes(env, t), k = { a_mano: 1, whatsapp: t.whatsapp || antes.whatsapp || '', correo_vendedor: t.correo_vendedor || antes.correo || '' }, leyendo = ['nuevo', 'leyendo'].includes(t.estado);
-        await cambia(env, t.id, leyendo ? { a_mano: 1 } : { ...k, estado: 'manual', motivo: 'directo', motivo_texto: comoPedir({ ...t, ...k }), corrida: t.corrida + 1 }); await anota(env, t.id, 'Se pide a mano, directo al comercio.', yo.nombre); return json({ ok: true, estado: leyendo ? t.estado : 'manual' });
+        await cambia(env, t.id, leyendo ? { a_mano: 1 } : { ...k, estado: 'manual', motivo: 'directo', motivo_texto: comoPedir({ ...t, ...k }), corrida: t.corrida + 1 }); await anota(env, t.id, 'Se pide a mano, directo al comercio.', yo.nombre); const solo = !leyendo && await pideSolo(env, t.id); return json({ ok: true, estado: leyendo ? t.estado : solo ? 'pedida' : 'manual', ...(solo ? { correo: k.correo_vendedor } : {}) });
       }
       const e = MARCAS[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
       if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: reembolsoDe({ ...t, pago: t.pago || 'persona' }), pago: t.pago || 'persona', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
@@ -221,6 +223,7 @@ export default {
     if (event.cron === '0 15 * * *') { await revisaContabilidad(env).then((n) => n && console.log('timbre contabilidad', n)).catch((e) => console.log('timbre contabilidad', String(e).slice(0, 300))); await sinRespuesta(env).catch((e) => console.log('timbre sinRespuesta', String(e))); const r = await mandaResumen(env).catch((e) => ({ error: String(e) })); console.log('timbre resumen', JSON.stringify(r)); return; }
     // Facturas that arrived by email since the last look.
     await revisaCorreo(env).then((r) => (r.nuevos || r.casados) && console.log('timbre correo', JSON.stringify(r))).catch((e) => console.log('timbre correo', String(e).slice(0, 300)));
+    await contestaron(env).then((n) => n && console.log('timbre contestaron', n)).catch((e) => console.log('timbre contestaron', String(e).slice(0, 300)));
     // Purchases the weekly email check left as 'nuevo'. A few at a time: some open a browser.
     for (const t of await all(env, "SELECT id FROM tickets WHERE estado='nuevo' AND canal='linea' ORDER BY id LIMIT 5")) { await cambia(env, t.id, { estado: 'tramite' }); await arranca(env, t.id); }
     // Photos whose other half never arrived: read what there is.

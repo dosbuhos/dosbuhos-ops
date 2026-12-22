@@ -39,8 +39,9 @@ export function whatsVendedor(t, f) {
 /** Every way to ask this vendor directly, best one first. */
 export const pedirDirecto = (t, f, pri = true) => { const l = [];
   if (t.whatsapp || !t.correo) l.push([whatsVendedor(t, f), t.whatsapp ? 'Pedirla por WhatsApp' : 'Escribirle por WhatsApp']);
-  if (t.correo) l.push([correoVendedor(t, f), 'Pedirla por correo']); if (t.telefono) l.push([`tel:${t.telefono.replace(/[^\d+]/g, '')}`, `Llamar al ${t.telefono}`]);
-  return l.map(([u, x], i) => `<a class="btn ${pri && !i ? 'pri' : ''} grande ancho" href="${esc(u)}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener" data-correo'}>${esc(x)}</a>`).join('') + (t.foto && t.foto !== 'pdf' && puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.fotoUrl)}" data-cuantas="${t.fotos || 1}">Mandar la foto del ticket</button>` : '') + (t.constancia ? puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.constancia)}" data-pdf>Mandar la constancia</button>` : `<a class="btn grande ancho" href="${esc(t.constancia)}" download="Constancia de situacion fiscal.pdf">Descargar la constancia</a>` : ''); };
+  if (t.telefono) l.push([`tel:${t.telefono.replace(/[^\d+]/g, '')}`, `Llamar al ${t.telefono}`]);
+  return (t.correo ? `<button type="button" class="btn ${pri ? 'pri' : ''} grande ancho con-nota" data-pide-correo="${t.id}">${t.correo_en ? 'Volver a pedirla por correo' : 'Pedirla por correo'}<small>Timbre escribe a ${esc(t.correo)}</small></button>` : '')
+    + l.map(([u, x], i) => `<a class="btn ${pri && !i && !t.correo ? 'pri' : ''} grande ancho" href="${esc(u)}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener" data-correo'}>${esc(x)}</a>`).join('') + (t.foto && t.foto !== 'pdf' && puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.fotoUrl)}" data-cuantas="${t.fotos || 1}">Mandar la foto del ticket</button>` : '') + (t.constancia ? puedeMandar ? `<button type="button" class="btn grande ancho" data-manda="${esc(t.constancia)}" data-pdf>Mandar la constancia</button>` : `<a class="btn grande ancho" href="${esc(t.constancia)}" download="Constancia de situacion fiscal.pdf">Descargar la constancia</a>` : ''); };
 export const pideContacto = (t) => `<form class="pila" data-contacto="${t.id}"><p class="note">Si sabes a quién se le pide, guárdalo. Timbre lo usa también la próxima vez.</p><label>WhatsApp del comercio<input name="whatsapp" inputmode="tel" autocomplete="off" placeholder="415 123 4567"></label><label>Correo del comercio<input name="correo_vendedor" type="email" autocomplete="off"></label><button class="btn ancho">Guardar contacto</button></form>`;
 // wa.me carries text only, so on a phone the photo goes through the share sheet.
 const puedeMandar = (() => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; } })();
@@ -48,9 +49,8 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-manda]'); if (!b) return; b.disabled = true;
   try { const pdf = 'pdf' in b.dataset, files = await Promise.all(Array.from({ length: Number(b.dataset.cuantas) || 1 }, async (_, i) => { const r = await fetch(b.dataset.manda + (i ? `?n=${i}` : '')); if (!r.ok) throw new Error(); const x = await r.blob(); return new File([x], pdf ? 'Constancia de situacion fiscal.pdf' : `ticket${i ? ' ' + (i + 1) : ''}.jpg`, { type: x.type || 'image/jpeg' }); })); await navigator.share({ files }); } catch (x) { if (x?.name !== 'AbortError') toast('No se pudo mandar. Intenta otra vez.', 'mal'); } finally { b.disabled = false; }
 });
-/** A ready email to the vendor, opened in Gmail for the person to review and send. */
-export function correoVendedor(t, f) {
-  const d = Object.entries(t.datos || {}).map(([k, v]) => `${k}: ${v}`);
-  const cuerpo = ['Buen día:', '', 'Les pido por favor la factura (CFDI 4.0) de esta compra:', '', `Fecha: ${dia(t.fecha, true)}${t.fecha ? ' de ' + t.fecha.slice(0, 4) : ''}`, `Total: ${pesos(t.total, t.moneda)}`, ...d, '', 'Datos para facturar:', ...paresFiscales(f).filter(([k, v]) => v && PARA_FACTURAR.includes(k)).map(([k, v]) => `${k}: ${v}`), '', 'Necesitamos el XML y el PDF. Muchas gracias.'].join('\n');
-  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(t.correo_vendedor || t.correo)}&su=${encodeURIComponent(`Solicitud de factura · ${t.comercio}${t.fecha ? ' · ' + t.fecha : ''}`)}&body=${encodeURIComponent(cuerpo)}`;
+/** One tap: the server writes to the vendor from facturacion@, with the ticket and the constancia. */
+export async function pideCorreo(b, ruta) {
+  b.disabled = true; const antes = b.innerHTML; b.textContent = 'Mandando el correo';
+  try { const r = await manda(ruta, {}); toast(`Correo enviado a ${r.para}. La respuesta llega a facturacion@.`, 'ok'); return true; } catch (e) { toast(e.message, 'mal'); b.disabled = false; b.innerHTML = antes; return false; }
 }
