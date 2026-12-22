@@ -36,13 +36,14 @@ export async function repetido(env, t) {
 }
 
 export async function leer(env, id) {
-  const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!t) return false;
+  let t = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!t) return false;
   if (t.foto_key && (!t.comercio || t.releer)) {
     await cambia(env, id, { estado: 'leyendo' });
     const hojas = []; for (const k of fotosDe(t)) { const o = await env.ARCHIVO.get(k); if (o) hojas.push({ bytes: new Uint8Array(await o.arrayBuffer()), tipo: o.httpMetadata?.contentType || 'image/jpeg' }); } if (!hojas.length) throw new Error('No está la foto.');
-    const d = await leeTicket(env, hojas, hoy()), escrito = new Set(lista(t.escrito));
+    const d = await leeTicket(env, hojas, hoy());
     // Another photo came in while this one was being read: the run that came with it reads them all.
-    if ((await one(env, 'SELECT fotos FROM tickets WHERE id=?', id))?.fotos !== t.fotos) return false;
+    // And whoever uploaded it answers how it was paid meanwhile: that is taken from the ticket as it is now.
+    const ya = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!ya || ya.fotos !== t.fotos) return false; t = ya; const escrito = new Set(lista(t.escrito));
     const { es_ticket, dias, horas, pais, dudas: vistas, ...campos } = d, dudas = vistas.filter((x) => !escrito.has(x) && !escrito.has('datos.' + x));
     // Abroad there is no factura to ask for, only money to pay back to whoever paid.
     if (pais !== 'MX' && t.canal === 'fisico' && es_ticket) { campos.canal = 'eeuu'; if (!t.pago && !t.personal) Object.assign(campos, { pago: 'persona', reembolso: 'pendiente', a_quien: t.a_quien || t.nombre }); t.canal = 'eeuu'; }

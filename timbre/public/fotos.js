@@ -16,14 +16,21 @@ export async function inicia(pinta, llego) {
 /** `mano`: whoever took it already knows this vendor has no portal. `junta`: all the photos are one long ticket. */
 export async function agrega(files, { mano = false, junta = false, plazo = '' } = {}) {
   const mas = junta ? files.slice(1, 7) : [];
-  let ultimo = ''; for (const f of junta ? files.slice(0, 1) : files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano, plazo, mas }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); ultimo = x.id; }
-  avisa(); vacia(); return ultimo;
+  const ids = []; for (const f of junta ? files.slice(0, 1) : files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now(), mano, plazo, mas }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); ids.push(x.id); }
+  avisa(); vacia(); return ids;
 }
 const subidos = new Map();   // phone id → server id, of what went up since the app opened
 /** A close-up of a ticket just taken, wherever it is by now: still here, on its way or already up. */
 export async function acerca(id, files) {
   const x = cola.find((y) => y.id === id); if (!x) return subidos.has(id) ? otrasFotos(subidos.get(id), files) : null;
-  if (x.sale) (x.luego ||= []).push(...files); else x.mas = [...(x.mas || []), ...files].slice(0, 6); const { url, paso, espera, sale, error, ...g } = x; await guarda('put', g); avisa(); return { despues: true };
+  if (x.sale) (x.luego ||= []).push(...files); else x.mas = [...(x.mas || []), ...files].slice(0, 6); await anotada(x); avisa(); return { despues: true };
+}
+const anotada = (x) => { const { url, paso, espera, sale, error, ...g } = x; return guarda('put', g); };
+const dice = (id, b) => envia(`api/tickets/${id}`, b, 'PUT', { titulo: 'Con qué se pagó' });
+/** What was answered right after the photo (who paid, personal, deadline): it waits for the photo to be up. */
+export async function responde(id, b) {
+  const x = cola.find((y) => y.id === id); if (!x) return subidos.has(id) ? dice(subidos.get(id), b) : null;
+  x.dice = { ...x.dice, ...b }; await anotada(x);
 }
 const abreFoto = (b) => createImageBitmap(b, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
 /** One more photo for a ticket that is already up. */
@@ -50,6 +57,6 @@ async function sube(x) {
     x.sale = true; paso('Subiendo'); const t = await pide(`api/tickets?${new URLSearchParams({ id: x.id, qr: qr || '', ...(x.mano ? { mano: 1 } : {}), ...(x.plazo ? { plazo: x.plazo } : {}), ...(x.mas?.length ? { parte: 1 } : {}) })}`, { method: 'POST', headers: { 'content-type': tipo }, body: b });
     for (const [i, f] of (x.mas || []).entries()) { paso(`Subiendo la foto ${i + 2} de ${x.mas.length + 1}`); await pide(`api/tickets/${t.id}/foto?n=${i + 1}${i === x.mas.length - 1 ? '&fin=1' : ''}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await lienzo(await abreFoto(f), 2400, 0.84) }); }
     if (mini) await pide(`api/tickets/${t.id}/mini`, { method: 'PUT', body: mini }).catch(() => {});
-    if (x.url) URL.revokeObjectURL(x.url); subidos.set(x.id, t.id); const l = x.luego || []; await quita(x.id); if (l.length) await otrasFotos(t.id, l); await alLlegar(t); return true;
+    if (x.url) URL.revokeObjectURL(x.url); subidos.set(x.id, t.id); const l = x.luego || []; await quita(x.id); if (x.dice) await dice(t.id, x.dice).catch(() => {}); if (l.length) await otrasFotos(t.id, l); await alLlegar(t); return true;
   } catch (e) { x.sale = false; if (x.luego?.length) { x.mas = [...(x.mas || []), ...x.luego].slice(0, 6); x.luego = []; } if (e.sinRed || e.sesion || !navigator.onLine) { x.espera = true; paso('Guardado en el teléfono. Se sube solo cuando haya señal.'); setTimeout(vacia, 30_000); return false; } x.error = e.message; avisa(); return true; }
 }

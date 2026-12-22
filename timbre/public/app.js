@@ -3,7 +3,7 @@
 import { $, esc, pesos, dia, plazo, toast, pide, manda, copiables, paresFiscales, pedirDirecto, pideContacto, NOMBRE, PLAZOS } from './comun.js';
 import { VACIO, ORDEN, FACTURA, factura, filtra, agrupa, suma, cuantosFiltros, fechaDe, mesMas, enPeriodo } from './datos.js';
 import { cambios, conRed, sinSenal, porEnviar, envia, vacia, descarta, aplica, aplicaA, inicia as iniciaCambios } from './cambios.js';
-import { cola, inicia, agrega, reintenta, quita, otrasFotos, acerca } from './fotos.js';
+import { cola, inicia, agrega, reintenta, quita, otrasFotos, acerca, responde } from './fotos.js';
 
 const guardado = (() => { try { return JSON.parse(sessionStorage.getItem('timbre') || '{}'); } catch { return {}; } })();
 const S = { d: null, vista: 'gastos', periodo: guardado.periodo || '', f: { ...VACIO, ...guardado.f }, orden: guardado.orden || 'fecha', sub: {}, sel: null, abierto: null, ids: [], tope: 80 };
@@ -261,6 +261,17 @@ async function tarjeta(id) {
 }
 
 // ---------- what happens on each tap ----------
+/** Asked once, while it uploads: with this answered nobody has to open the expense again. */
+function pregunta(ids, otro) {
+  if (!ids.length) return; S.recien = { ids, otro }; const n = ids.length;
+  hoja(n > 1 ? `¿Con qué se pagaron estos ${n}?` : '¿Con qué se pagó?', `<div class="pila pago-q"><button class="btn pri grande ancho" data-pago-q="empresa">Dinero de la empresa<small data-nota-e hidden>Se lo devuelves a la empresa</small></button><button class="btn pri grande ancho" data-pago-q="persona">Mi dinero<small data-nota-q>La empresa te lo reembolsa</small></button></div>
+    <div class="campos"><p class="note">Si aplica, marca esto primero:</p><label class="check"><input type="checkbox" data-per-q><span>Es un gasto personal, no de la empresa</span></label><label>Tiempo que da el comercio para facturar<select data-plazo-q>${opciones(PLAZOS, S.plazo || 'no')}</select></label></div>`);
+}
+async function contesta(pago) {
+  const { ids, otro } = S.recien || {}; if (!ids) return cierra(); const per = $('[data-per-q]').checked, plazo = $('[data-plazo-q]').value, b = { pago, ...(per ? { personal: true } : {}), ...(plazo !== (S.plazo || 'no') ? { plazo } : {}) }; S.recien = null; cierra();
+  toast('Guardado', 'ok', otro && ids.length === 1 && ['Foto de cerca', () => deCerca(ids[0])], otro && ['Otro ticket', otroTicket]);
+  try { for (const id of ids) await responde(id, b); if (!cola.length) await carga(); } catch (e) { toast(e.message, 'mal'); }
+}
 const deCerca = (id) => { S.cercaDe = id; $('#camara').click(); }, otroTicket = () => { S.cercaDe = S.plazo = ''; $('#camara').click(); };
 const seguro = async (b, fn) => { if (b) b.disabled = true; try { await fn(); } catch (e) { toast(e.message, 'mal'); } finally { if (b) b.disabled = false; } };
 let porBorrar = null;
@@ -281,6 +292,7 @@ document.addEventListener('click', (e) => {
   if (q('#panel [data-cerrar]')) { S.sinPanel = true; S.abierto = null; return pinta(); }
   if (e.target === $('#dlg') || q('[data-cerrar]')) return cierra();
   if (q('#visor')) return $('#visor').close();
+  const pq = q('[data-pago-q]'); if (pq) return contesta(pq.dataset.pagoQ);
   if (q('[data-camara],#mas')) S.cercaDe = ''; if (q('[data-camara],#mas')) S.plazo = ''; if (q('[data-urge]')) return urge(); const ud = q('[data-urge-de]'); if (ud) { S.plazo = ud.dataset.urgeDe; S.mano = S.junta = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); } if (q('[data-camara]')) { S.mano = S.junta = false; return $('#camara').click(); } if (q('[data-mano]')) { S.mano = true; S.junta = false; cierra(); return (matchMedia('(pointer: coarse)').matches ? $('#camara') : $('#galeria')).click(); }
   if (q('#mas')) return otras(); if (q('[data-largo]')) { S.mano = false; S.junta = true; cierra(); return $('#galeria').click(); } if (q('[data-galeria]')) { S.mano = S.junta = false; cierra(); return $('#galeria').click(); } if (q('[data-linea]')) return nuevaCompra();
   if (q('#cuenta') || q('[data-ajustes]')) return S.d && ajustes();
@@ -324,8 +336,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'q') { clearTimeout(filtro.t); filtro.t = setTimeout(() => filtro({ q: t.value }), 160); } if (t.dataset.monto) { S.f[t.dataset.monto] = t.value.replace(/[^\d.]/g, ''); pinta(); const n = filtra(ts(), S.f, S.periodo, N()).length; $('#dlg .pie .pri').textContent = n === 1 ? 'Ver 1 gasto' : `Ver ${n} gastos`; } });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length && S.cercaDe) { const id = S.cercaDe; S.cercaDe = ''; return void acerca(id, f).then((r) => { toast(r ? luego(r, 'Foto de cerca agregada').replace(/\. Se envía.*/, '') : 'Ese ticket ya no está.', r ? 'ok' : 'mal', ['Otra de cerca', () => deCerca(id)], ['Otro ticket', otroTicket]); }).catch((e) => toast(e.message, 'mal')); } if (f.length) { S.f = { ...VACIO, quien: [], cat: [], fac: [] }; if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(S.junta ? f.filter((x) => x.type !== 'application/pdf') : f, { mano: S.mano, junta: S.junta, plazo: S.plazo }).then((id) => { if (t.id === 'camara') toast('Guardado', 'ok', ['Foto de cerca', () => deCerca(id)], ['Otro ticket', otroTicket]); }); } return; }
+  if (t.id === 'camara' || t.id === 'galeria') { const f = [...t.files]; t.value = ''; if (f.length && S.cercaDe) { const id = S.cercaDe; S.cercaDe = ''; return void acerca(id, f).then((r) => { toast(r ? luego(r, 'Foto de cerca agregada').replace(/\. Se envía.*/, '') : 'Ese ticket ya no está.', r ? 'ok' : 'mal', ['Otra de cerca', () => deCerca(id)], ['Otro ticket', otroTicket]); }).catch((e) => toast(e.message, 'mal')); } if (f.length) { S.f = { ...VACIO, quien: [], cat: [], fac: [] }; if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(S.junta ? f.filter((x) => x.type !== 'application/pdf') : f, { mano: S.mano, junta: S.junta, plazo: S.plazo }).then((ids) => pregunta(ids, t.id === 'camara')); } return; }
   if (t.dataset.cat !== undefined) { const a = S.abierto.categoria; return seguro(t, () => pon({ categoria: t.value }, 'Categoría cambiada. Se usará también la próxima vez.', { categoria: a })); }
+  if (t.dataset.perQ !== undefined) { $('[data-nota-q]').textContent = t.checked ? 'No hay nada que reembolsar' : 'La empresa te lo reembolsa'; $('[data-nota-e]').hidden = !t.checked; return; }
   if (t.dataset.plazo !== undefined) { const v = t.value === '+' ? (prompt('¿Cuántas horas da el comercio?') || '').replace(/\D/g, '') : t.value, a = S.abierto.plazo || 'no'; if (!v) return ficha(true); return seguro(t, () => pon({ plazo: v }, v === 'no' ? 'Plazo normal' : 'Marcado como urgente', { plazo: a })); }
   if (t.dataset.aquien !== undefined) { const v = t.value === '+' ? prompt('¿Cómo se llama?') : t.value; if (!v) return ficha(true); return seguro(t, () => pon({ a_quien: v })); }
   if (t.dataset.nota !== undefined) { const id = S.abierto.id; return seguro(null, async () => { const r = await envia(`api/tickets/${id}`, { nota: t.value }, 'PUT'); if (S.abierto?.id === id) S.abierto.nota = t.value; toast(luego(r, 'Nota guardada'), 'ok'); hecho(r); }); }
@@ -352,7 +365,7 @@ document.addEventListener('submit', (e) => {
 $('#dlg').addEventListener('close', () => { if (!ancho()) S.abierto = null; S.parte = 0; });
 mq.addEventListener('change', () => { if ($('#dlg').open) $('#dlg').close(); S.abierto = null; pinta(); });
 // On a computer a photo or a PDF can be dropped anywhere.
-for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(f); } else toast('Suelta una foto o un PDF.', 'mal'); } });
+for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; S.plazo = ''; agrega(f).then((ids) => pregunta(ids, false)); } else toast('Suelta una foto o un PDF.', 'mal'); } });
 document.addEventListener('keydown', (e) => { const lado = ancho() && !$('#dlg').open && !$('#panel').hidden; if (S.abierto && ($('#dlg').open || lado) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && (lado || /L|R/.test(e.key[5]))) { e.preventDefault(); $(`[data-va="${/Left|Up/.test(e.key) ? -1 : 1}"]:not([disabled])`)?.click(); setTimeout(() => $('#main .tr[aria-current]')?.scrollIntoView({ block: 'nearest' }), 250); } if (e.key === 'Escape' && S.dd) { S.dd = ''; pinta(); } if (e.key === '/' && !$('#dlg').open && document.activeElement === document.body && $('#q')) { e.preventDefault(); $('#q').focus(); } });
 const ruta = () => { const h = location.hash.slice(1); S.vista = P[h] ? h : 'gastos'; S.sel = null; S.tope = 80; S.dd = ''; pinta(); scrollTo(0, 0); $('#main').scrollTop = 0; };
 addEventListener('hashchange', ruta); ruta(); carga().then(() => { iniciaCambios({ pinta: () => { if (S.d) { rehaz(); if (!$('#dlg').open) pinta(); } }, ticket: (id) => (S.abierto?.id === id ? S.abierto : S.d?.tickets.find((t) => t.id === id)), enviado: async (n) => { await carga(); toast(n === 1 ? 'Se envió 1 cambio' : `Se enviaron ${n} cambios`, 'ok'); } }); return inicia(() => S.d && pinta(), async () => { await carga(); }); });
