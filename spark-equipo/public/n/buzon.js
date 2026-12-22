@@ -16,8 +16,8 @@ function mensajes(D, persona) {
   // What Spark points out today: for Dirección, what needs her across the team; for a person, the notes on what to work on and what goes well.
   const A = yo.admin && !persona ? urgentesEquipo(D).map((u, i) => ({ k: `a${i}`, tipo: 'a', dia: hoy, para: (u.t.match(/^(José Luis|Carlos|Daniel)\b/) || [])[1] || (/sin dueño/.test(u.t) ? 'Sin dueño' : 'Equipo'), t: u.t, tc: u.tc || u.t.split(':')[0], s: u.s, ac: u.ac, ir: u.ir, tono: 'a' }))
     : (D.foco || []).filter((f) => f.tipo !== 'registrar' && (!persona || f.persona === persona)).sort((a, b) => a.orden - b.orden)
-      .map((f, i) => ({ k: `a${i}`, tipo: 'a', dia: hoy, para: f.persona, t: esc(f.titulo), s: esc(f.detalle || ''), ac: 'Abrir', ir: RUTA_DE[f.vista] || '', tono: f.tipo === 'bien' ? 'g' : 'a' }));
-  if (!yo.admin) for (const [n, t] of promos(D)) A.push({ k: `a${A.length}`, tipo: 'a', dia: hoy, para: yo.persona, t: `Promoción: ${n}`, s: `${n} ${t}`, ac: 'Abrir', ir: '#/plan/estrategia', tono: 'n' });
+      .map((f, i) => ({ k: `a${i}`, tipo: 'a', dia: hoy, para: f.persona, t: esc(f.titulo), tc: esc(f.titulo), s: esc(f.detalle || ''), ac: 'Abrir', ir: RUTA_DE[f.vista] || '', tono: f.tipo === 'bien' ? 'g' : 'a' }));
+  if (!yo.admin) for (const [n, t] of promos(D)) A.push({ k: `a${A.length}`, tipo: 'a', dia: hoy, para: yo.persona, t: `Promoción: ${n}`, tc: `Promoción: ${n}`, s: `${n} ${t}`, ac: 'Abrir', ir: '#/plan/estrategia', tono: 'n' });
   return [...P, ...N, ...A].sort((a, b) => (b.abierta || 0) - (a.abierta || 0) || (a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : 0));
 }
 const cuentas = (M) => [['Todo', M.length, 'n'], ['Preguntas', M.filter((m) => m.tipo === 'p').length, 'r'], ['Notas', M.filter((m) => m.tipo === 'n').length, 'n'], ['Avisos', M.filter((m) => m.tipo === 'a').length, 'a']];
@@ -54,7 +54,7 @@ export function buzonComp(D, est = {}) {
   const sem = N.filter((m) => m.dia >= lun), porP = GENTE.map((p) => [p, sem.filter((m) => m.para === p).length]).filter(([, n]) => n);
   const banda = yo.admin ? [
     ['Preguntas sin responder', String(ab.length), ab.length ? esc(`${ab[0].para}, desde ${elDia(ab[0].q.creada, hoy)}: ${corta(ab[0].q.texto, 60)}`) : 'Todas tienen respuesta.', ab.length ? 'r' : null],
-    ['Avisos de hoy', String(A.length), A.length > 2 ? `${A[0].tc}, ${A[1].tc} y ${A.length - 2} más.` : A.length ? `${lista(A.map((m) => m.tc))}.` : 'Nada que señalar.', A.length ? 'a' : null],
+    ['Avisos de hoy', String(A.length), A.length > 2 ? `${A[0].tc || A[0].t}, ${A[1].tc || A[1].t} y ${A.length - 2} más.` : A.length ? `${lista(A.map((m) => m.tc || m.t))}.` : 'Nada que señalar.', A.length ? 'a' : null],
     ['Respuesta a tus preguntas', tM ? `${tM} ${tM === '1' ? 'día' : 'días'}` : 'Sin datos', `Promedio de ${MES[+mes.slice(5, 7) - 1]}.${tA ? ` ${MES[+ant.slice(5, 7) - 1][0].toUpperCase()}${MES[+ant.slice(5, 7) - 1].slice(1)}: ${tA}.` : ''}`, null],
     ['Notas que escribiste', String(sem.length), `Esta semana.${porP.length ? ` ${porP.map(([p, n]) => `${n} para ${p}`).join(' y ')}.` : ''}`, null]]
     : [['Por responder', String(ab.length), ab.length ? `${ab.length === 1 ? 'Pregunta' : 'Preguntas'} de ${esc(pidio(ab[0].q.creada_por))}, de ${min(cuando(ab[ab.length - 1].q.creada, hoy))}.` : 'Nada espera tu respuesta.', ab.length ? 'r' : null],

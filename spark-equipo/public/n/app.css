@@ -40,3 +40,7 @@ html.vista.tel #busca-dir::placeholder { color: #f1ecdf; opacity: 1; }
 
 /* Page tabs on the phone scroll sideways when they do not fit (kit: fl.p_tabs); no scrollbar under them. */
 nav.pestanas::-webkit-scrollbar { display: none; }
+
+/* What people type (a pasted link, a long email, a note without spaces) breaks onto the next line instead of pushing the
+   screen sideways (the night simulation of 22 Dec found a lead's long note widening Leads to 890 px on a phone). */
+html.vista .marco { overflow-wrap: anywhere; }

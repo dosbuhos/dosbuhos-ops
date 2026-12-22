@@ -52,3 +52,15 @@ test('a rep on the computer answers in the card and cannot ask, write notes or l
   assert.deepEqual([d.ficha.responder, d.ficha.nota, d.ficha.secs, d.ficha.enlaces, d.ficha.bloque[1]], [{ valor: 'x', error: '' }, null, [], ['', ''], 'La pregunta']);
   assert.ok(html.includes('Tu respuesta') && !html.includes('Nueva pregunta') && !html.includes('Mandar nota') && !html.includes('>Equipo<'));
 });
+
+// The night simulation of 22 Dec: Buzón for one person (Dirección) said "2 · y undefined." under "Avisos de hoy": the
+// person's alerts had no short wording. Nothing a screen shows may read "undefined".
+test('Buzón never shows "undefined", for the team or for one person', async () => {
+  const { buzonComp, buzonTel } = await import('../public/n/buzon.js');
+  for (const persona of ['', 'José Luis', 'Carlos', 'Daniel']) {
+    const D = modelo(DIR);
+    assert.ok(!/undefined/.test(JSON.stringify(buzonComp(D, { persona }))), `computer, ${persona || 'equipo'}`);
+    if (buzonTel) assert.ok(!/undefined/.test(JSON.stringify(buzonTel(D, { persona }))), `phone, ${persona || 'equipo'}`);
+  }
+  assert.ok(!/undefined/.test(JSON.stringify(buzonComp(modelo(REP), {}))), 'a rep');
+});
