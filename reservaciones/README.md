@@ -953,3 +953,11 @@ The guest's email, phone and name go only hashed (SHA-256), with the event ids `
 `meta_conversiones` keeps which event went and when (no guest data); `meta_conversiones_estado` the last run and
 Meta's last error. Off until tested: needs the secret `META_CAPI_TOKEN` plus the var `META_TEST_EVENT_CODE` (Events
 Manager → Test events only) or `META_CAPI_ACTIVO = "1"` (for real).
+
+## Reservations to Google Ads (22 Dec 2026)
+The twin of the Meta sender, for Google's "enhanced conversions for leads": `src/conversiones-google.js` hands each
+web or phone booking (as "Reservación (OpenTable)") and each visit (as "Visita (restaurante)") of the last 30 days,
+with email and phone hashed in Google's normal form (+E.164 phones, gmail without dots), to Growth Terminal through the
+`ConversionesGoogle` entrypoint (`src/conversiones-google-rpc.js`, bound in growth as PULSO_CONV). Growth's hourly Google
+Ads script uploads them as an offline-conversion file and confirms them, kept in `google_conversiones` (no guest data).
+Off until the var `GOOGLE_CONV_ACTIVO = "1"`: the two conversion actions must exist in Google Ads first.
