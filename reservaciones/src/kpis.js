@@ -66,16 +66,41 @@ const plano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 /** The same client written in two places ("Oliverio Fernández · BNI", "Oliverio Fernandez"). */
 export const mismoCliente = (a, b) => { const x = plano(a), y = plano(b); return Math.min(x.length, y.length) >= 6 && x.includes(' ') && y.includes(' ') && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `)); };
 
+// words that say nothing about who the client is
+const VACIAS = new Set('boda bodas evento eventos familia grupo hotel cena comida fiesta posada aniversario cumpleanos corporativo empresa recorrido visita pedida mano para desde pago anticipo mensualidad'.split(' '));
+const claves = (s) => plano(s).split(' ').filter((w) => w.length >= 4 && !VACIAS.has(w));
+/** How alike two clients are: 2 the same, 1 they share a name (ask), 0 nothing. */
+export function parecido(a, b) { const x = plano(a); if (x && x === plano(b)) return 2; if (mismoCliente(a, b)) return 2; const k = new Set(claves(b)); return claves(a).some((w) => k.has(w)) ? 1 : 0; }
+
+/** Every deal already closed, whatever month: the ones from before Pulso, Velada's confirmed quotes (anyone's: a sale of
+ *  Melanie's is not his either), the CRM's won ones and the small sales he logged. `suyo`: he may pick it from the list. */
+export async function tratosDe(env, persona) {
+  const P = PERSONAS[persona], todo = async (db, sql, ...v) => (await db.prepare(sql).bind(...v).all()).results || [];
+  const [viejos, crm, regs, vel] = await Promise.all([
+    todo(env.DB, 'SELECT id, cliente, detalle, fecha FROM kpi_tratos WHERE persona = ?', persona),
+    todo(env.DB, `SELECT c.id, c.nombre, c.pregunta, c.asignado, (SELECT max(en) FROM conv_historial WHERE conv = c.id AND estado = 'ganada') AS en FROM conversaciones c WHERE c.estado = 'ganada' AND c.unida_a = '' AND c.area = 'eventos'`),
+    todo(env.DB, "SELECT id, quien, clase, fecha FROM kpi_registros WHERE persona = ? AND tipo = 'venta' AND trato = ''", persona),
+    todo(env.VELADA, "SELECT q.id, q.por, q.cliente, q.evento, (SELECT max(en) FROM quote_hitos WHERE quote_id = q.id AND estado = 'confirmada') AS en FROM quotes q WHERE q.estado = 'confirmada'"),
+  ]);
+  return [
+    ...viejos.map((x) => ({ ref: `tr:${x.id}`, cliente: x.cliente, detalle: x.detalle, fecha: x.fecha, suyo: true })),
+    ...vel.map((x) => ({ ref: `ve:${x.id}`, cliente: x.cliente || x.evento || '', detalle: x.evento || '', fecha: x.en ? fechaLocal(Date.parse(`${x.en.replace(' ', 'T')}Z`)) : '', suyo: P.velada.test(x.por || '') })),
+    ...crm.map((x) => ({ ref: `cr:${x.id}`, cliente: x.nombre || '', detalle: x.pregunta || '', fecha: x.en ? fechaLocal(x.en) : '', suyo: x.asignado === persona })),
+    ...regs.map((x) => ({ ref: `rg:${x.id}`, cliente: x.quien, detalle: x.clase, fecha: x.fecha, suyo: true })),
+  ].filter((x) => x.cliente).sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+}
+
 /** Everything the month is made of, read from the CRM, Velada and what the person logged. */
 async function hechosDe(env, persona, mes, ahora) {
   const P = PERSONAS[persona], a = msDe(`${mes}-01`), b = msDe(sumarDias(finDeMes(`${mes}-01`), 1)), todo = async (sql, ...v) => (await env.DB.prepare(sql).bind(...v).all()).results || [];
-  const [convs, hist, regs, fila, ajustes] = await Promise.all([
+  const [convs, hist, regs, fila, ajustes, viejos] = await Promise.all([
     todo(`SELECT id, canal, fuente, nombre, pregunta, creada, ruta_en, estado, valor, valor_fijo FROM conversaciones
       WHERE asignado = ? AND unida_a = '' AND area = 'eventos' AND tipo NOT IN ('proveedor', 'servicio') AND estado <> 'descartado'`, persona),
     todo(`SELECT h.conv, h.estado, h.quien, h.en FROM conv_historial h JOIN conversaciones c ON c.id = h.conv WHERE c.asignado = ? ORDER BY h.en, h.id`, persona),
-    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, contacto, telefono, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
+    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, contacto, telefono, trato, aviso, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
     env.DB.prepare('SELECT * FROM kpi_meses WHERE persona = ? AND mes = ?').bind(persona, mes).first(),
     todo('SELECT id, accion, ref, cliente, monto FROM kpi_ajustes WHERE persona = ? AND mes = ? ORDER BY id', persona, mes),
+    todo('SELECT cliente, fecha FROM kpi_tratos WHERE persona = ?', persona),
   ]);
   // Velada's quotes this person prepared, with the day each one was sent and confirmed
   const cot = ((await env.VELADA.prepare(`SELECT q.id, q.por, q.cliente, q.evento, q.pax, q.total, q.estado, json_extract(q.data, '$._calc.baseComision') AS neto,
@@ -99,10 +124,12 @@ async function hechosDe(env, persona, mes, ahora) {
   }
   for (const x of ajustes) if (x.accion === 'agregar') ventas.push({ ref: `aj:${x.id}`, cliente: x.cliente, detalle: 'Agregada en la revisión', monto: x.monto, fecha: '', de: 'Revisión' });
   // small sales he logs himself; the same client already counted from Velada or the CRM does not count twice
+  // a deal from before Pulso that shows up now (put in Velada late, say) already counted when it closed
+  for (const v of ventas) { const t = /^(ve|cr):/.test(v.ref) && viejos.find((x) => parecido(x.cliente, v.cliente) === 2); if (t) Object.assign(v, { repetida: 'antes', antes: t.fecha }); }
   const mayores = ventas.filter((v) => /^(ve|cr):/.test(v.ref));
   for (const r of regs) if (r.tipo === 'venta') {
-    const ya = mayores.find((v) => mismoCliente(v.cliente, r.quien));
-    ventas.push({ ref: `rg:${r.id}`, id: r.id, cliente: r.quien, detalle: r.clase, monto: r.monto, fecha: r.fecha, de: 'Registrada', revisar: r.clase === POR_REVISAR, repetida: ya ? ya.de : '' });
+    const ya = !r.trato && mayores.find((v) => mismoCliente(v.cliente, r.quien));
+    ventas.push({ ref: `rg:${r.id}`, id: r.id, cliente: r.quien, detalle: [r.clase, r.nota].filter(Boolean).join(': '), monto: r.monto, fecha: r.fecha, de: 'Registrada', aviso: r.aviso, revisar: r.clase === POR_REVISAR || !!r.aviso, repetida: ya ? ya.de : '' });
   }
   for (const v of ventas) v.fuera = quitadas.has(v.ref) || !!v.repetida;
 
@@ -152,6 +179,7 @@ export async function mesDe(env, persona, mes, ahora) {
     anterior: mes > DESDE ? sumarDias(`${mes}-01`, -1).slice(0, 7) : null, siguiente: mes < hoy.slice(0, 7) ? sumarDias(fin, 1).slice(0, 7) : null };
 }
 
+const NOMBRES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], mesDicho = (f) => `${NOMBRES[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}`;
 const estaCerrado = async (env, persona, mes) => !!(await env.DB.prepare('SELECT 1 FROM kpi_meses WHERE persona = ? AND mes = ? AND aprobado IS NOT NULL').bind(persona, mes).first());
 const txt = (s, n) => String(s ?? '').trim().slice(0, n), entero = (x) => { const n = Math.round(Number(String(x ?? '').replace(/[$,\s]/g, ''))); return Number.isFinite(n) ? n : 0; };
 /** Who approves: the owner only (KPI_APROBAR). */
@@ -169,6 +197,7 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     const f = await env.DB.prepare('SELECT foto FROM kpi_registros WHERE id = ? AND persona = ?').bind(Number(url.searchParams.get('id')) || 0, persona).first();
     return f?.foto ? { cuerpo: { foto: f.foto } } : mal('Sin foto', 404);
   }
+  if (metodo === 'GET' && ruta === '/kpis/tratos') return { cuerpo: { tratos: (await tratosDe(env, persona)).filter((x) => x.suyo).map(({ ref, cliente, detalle, fecha }) => ({ ref, cliente, detalle: detalle.slice(0, 80), fecha })) } };
   if (metodo === 'GET' && ruta === '/kpis/pendientes') {   // months turned in and waiting for the owner
     if (!dueno) return mal('No existe', 404);
     return { cuerpo: { meses: ((await env.DB.prepare('SELECT persona, mes FROM kpi_meses WHERE entregado IS NOT NULL AND aprobado IS NULL AND mes >= ? ORDER BY mes').bind(OFICIAL).all()).results || []) } };
@@ -176,7 +205,9 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
   if (metodo !== 'POST') return mal('No existe', 404);
 
   if (ruta === '/kpis/registro') {
-    const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a = txt(b.quien, 120), nota = txt(b.nota, 600), monto = entero(b.monto), foto = String(b.foto || '');
+    const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), trato = tipo === 'venta' ? txt(b.trato, 200) : '', fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a0 = txt(b.quien, 120), nota = txt(b.nota, 600), monto = entero(b.monto), foto = String(b.foto || '');
+    const tratos = tipo === 'venta' ? await tratosDe(env, persona) : [], elegido = trato ? tratos.find((x) => x.ref === trato && x.suyo) : null, a = elegido ? elegido.cliente : a0; let aviso = '';
+    if (trato && !elegido) return mal('Ese evento ya no está en la lista. Vuelve a abrirla.');
     if (!a) return mal(tipo === 'visita' ? 'Escribe a quién visitaste.' : 'Escribe a quién le vendiste.');
     if (!esFecha(fecha) || fecha > hoy) return mal('Elige un día que ya pasó o el de hoy.');
     if (!mesValido(m, hoy) || (await estaCerrado(env, persona, m))) return mal('Ese mes ya está cerrado. Avísale a Eric si falta algo.');
@@ -184,10 +215,21 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     if (tipo === 'visita' && contacto.length < 2) return mal('Escribe con quién hablaste.');
     if (tipo === 'visita' && nota.length < 5) return mal('Escribe en pocas palabras qué salió de la visita.');
     if (foto && (foto.length > 700_000 || !/^[A-Za-z0-9+/=]+$/.test(foto))) return mal('La foto es muy grande. Prueba con otra.');
+    if (elegido) {   // a payment is never a sale; only something new the client added is, and Eric looks at it
+      if (b.que !== 'extra') return mal(`Los pagos no se registran: ${a} ya contó${elegido.fecha ? ` en ${mesDicho(elegido.fecha)}` : ''}.`);
+      if (nota.length < 5) return mal('Escribe qué agregó el cliente.');
+      aviso = 'Servicio adicional de un evento ya vendido';
+    }
     // the same tap twice on a slow connection is one visit
     const ya = await env.DB.prepare('SELECT id FROM kpi_registros WHERE persona = ? AND tipo = ? AND fecha = ? AND quien = ? AND monto = ? AND creado > ?').bind(persona, tipo, fecha, a, dinero ? monto : 0, ahora - 120_000).first();
-    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(persona, tipo, fecha, a, CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120)).run();
+    if (!ya && tipo === 'venta' && !elegido) {   // one deal, one sale: the same client is refused, a shared name has to be confirmed
+      const igual = tratos.find((x) => parecido(x.cliente, a) === 2), cerca = tratos.filter((x) => parecido(x.cliente, a) === 1).slice(0, 4), di = (x) => ({ cliente: x.cliente, fecha: x.fecha });
+      if (igual) return { status: 409, cuerpo: { error: `${igual.cliente} ya está registrado${igual.fecha ? ` y contó en ${mesDicho(igual.fecha)}` : ''}. Si es un pago, no se registra. Si agregó algo nuevo, elige “Evento que ya tengo”.`, igual: di(igual) } };
+      if (cerca.length && b.otro !== true) return { status: 409, cuerpo: { error: `Se parece a ${cerca.map((x) => `${x.cliente}${x.fecha ? ` (${mesDicho(x.fecha)})` : ''}`).join(', ')}. ¿Es otro cliente?`, cerca: cerca.map(di) } };
+      if (cerca.length) aviso = `Se parece a ${cerca[0].cliente}`.slice(0, 160);
+    }
+    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono, trato, aviso) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(persona, tipo, fecha, a, elegido ? 'Servicio adicional' : CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120), elegido ? trato : '', aviso).run();
     return conYo(m);
   }
   if (ruta === '/kpis/registro/quitar') {

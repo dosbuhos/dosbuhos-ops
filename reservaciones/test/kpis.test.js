@@ -30,7 +30,7 @@ test('what is left to gain is what the score would really move', () => {
 test('dates: the last business day, the weeks of a month; the same client written twice', () => {
   assert.equal(ultimoHabil('2026-12'), '2026-12-31'); assert.equal(ultimoHabil('2027-01'), '2027-01-29'); assert.equal(ultimoHabil('2027-02'), '2027-02-26');
   assert.deepEqual(semanasDe('2027-01'), ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']); assert.equal(semanasDe('2026-12').length, 5);
-  assert.ok(mismoCliente('Oliverio Fernández · BNI', 'oliverio fernandez')); assert.ok(!mismoCliente('Ana', 'Ana López')); assert.ok(!mismoCliente('María Ruiz', 'María Ruizesparza'));
+  assert.ok(mismoCliente('Octavio Ferrán · Club', 'octavio ferran')); assert.ok(!mismoCliente('Ana', 'Ana López')); assert.ok(!mismoCliente('María Ruiz', 'María Ruizesparza'));
 });
 
 /** A January with leads, deals and quotes. */
@@ -44,10 +44,10 @@ async function enero() {
   conv('Carla Díaz', T('2027-01-10')); conv('Recién Llegada', T('2027-01-31', '10:00')); conv('Spam', T('2027-01-10'), { estado: 'descartado' }); conv('De Melanie', T('2027-01-10'), { de: 'melanie' });
   // Diana handed it over two days later: his clock starts there
   conv('Pasada Tarde', T('2027-01-11'), { ruta: T('2027-01-13'), estado: 'contactado' }); h('Pasada Tarde', 'contactado', T('2027-01-13', '20:00'));
-  conv('Oliverio Fernandez', T('2027-01-02'), { estado: 'ganada', valor: 80_000, fijo: 1, canal: 'manual' }); h('Oliverio Fernandez', 'propuesta', T('2027-01-15')); h('Oliverio Fernandez', 'ganada', T('2027-01-16'));
+  conv('Octavio Ferran', T('2027-01-02'), { estado: 'ganada', valor: 80_000, fijo: 1, canal: 'manual' }); h('Octavio Ferran', 'propuesta', T('2027-01-15')); h('Octavio Ferran', 'ganada', T('2027-01-16'));
   const q = (id, por, cliente, neto) => v.db.prepare("INSERT INTO quotes (id, por, cliente, evento, pax, total, estado, data) VALUES (?, ?, ?, 'Cena', 40, 99999, 'borrador', ?)").run(id, por, cliente, JSON.stringify({ _calc: { baseComision: neto } }));
   const pasa = (id, estado, f) => { v.db.prepare('UPDATE quotes SET estado = ? WHERE id = ?').run(estado, id); v.db.prepare('UPDATE quote_hitos SET en = ? WHERE quote_id = ? AND estado = ?').run(utc(f), id, estado); };
-  q('q1', 'Luis Alberto Quezada', 'Oliverio Fernández · BNI', 60_000); pasa('q1', 'enviada', T('2027-01-15')); pasa('q1', 'confirmada', T('2027-01-16'));
+  q('q1', 'Luis Alberto Quezada', 'Octavio Ferrán · Club', 60_000); pasa('q1', 'enviada', T('2027-01-15')); pasa('q1', 'confirmada', T('2027-01-16'));
   q('q2', 'Melanie', 'Otro Cliente', 500_000); pasa('q2', 'confirmada', T('2027-01-16'));
   q('q3', 'Luis Quezada', 'Febrero SA', 90_000); pasa('q3', 'enviada', T('2027-01-28')); pasa('q3', 'confirmada', T('2027-02-01', '09:00'));
   return { a, v, env };
@@ -57,8 +57,8 @@ test('a month from the CRM and Velada: no sale twice, no estimate as a sale, onl
   const { env } = await enero(), D = await mesDe(env, 'luis', '2027-01', T('2027-01-31', '20:00')), h = D.hechos;
   assert.deepEqual(D.detalle.ventas.map((x) => [x.ref, x.monto]), [['ve:q1', 60_000], ['cr:Ana Ríos', 100_000]]); assert.equal(h.ventas, 160_000);
   assert.deepEqual(D.detalle.sinMonto.map((x) => x.cliente), ['Beto Sanz']);
-  assert.deepEqual(D.detalle.prospectos.map((x) => x.cliente).sort(), ['Ana Ríos', 'Beto Sanz', 'Oliverio Fernandez', 'Pasada Tarde']);
-  assert.deepEqual(D.detalle.cotizaciones.map((x) => x.cliente).sort(), ['Ana Ríos', 'Febrero SA', 'Oliverio Fernández · BNI']);
+  assert.deepEqual(D.detalle.prospectos.map((x) => x.cliente).sort(), ['Ana Ríos', 'Beto Sanz', 'Octavio Ferran', 'Pasada Tarde']);
+  assert.deepEqual(D.detalle.cotizaciones.map((x) => x.cliente).sort(), ['Ana Ríos', 'Febrero SA', 'Octavio Ferrán · Club']);
   // Beto (three days) and Carla (never) are late; the one from this morning is not judged yet
   assert.equal(h.consultas, 4); assert.equal(h.aTiempo, 2); assert.deepEqual(D.detalle.respuestas.filter((x) => !x.aTiempo).map((x) => [x.cliente, x.sin]), [['Beto Sanz', false], ['Carla Díaz', true]]);
   assert.deepEqual(D.detalle.porSemana.map((x) => x.dias), [2, 2, 1, 0]); assert.equal((await mesDe(env, 'luis', '2027-02', T('2027-02-03'))).hechos.ventas, 90_000);
@@ -100,9 +100,9 @@ test('only his own link opens his month: not the team\'s, not another person\'s'
 test('small sales count once, the restaurant is flagged, and his two answers travel with the report', async () => {
   const { env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' }, hoy = T('2027-01-29');
   const post = (ruta, cuerpo, quien = luis, ahora = hoy) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = (quien, clase, monto) => post('/registro', { tipo: 'venta', quien, clase, monto, fecha: '2027-01-20' });
-  assert.equal((await V('José Cárdenas', 'Pedida de mano', 1400)).cuerpo.hechos.ventas, 161_400);
-  let r = (await V('Lara Vázquez', 'Restaurante', 3452)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.hechos.porRevisar, 3452); assert.equal(r.hechos.vino, 0);
-  r = (await V('Ana Ríos', 'Recorrido privado', 9000)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.detalle.ventas.at(-1).repetida, 'CRM');   // already won in the CRM
+  assert.equal((await V('Julio Cabrales', 'Pedida de mano', 1400)).cuerpo.hechos.ventas, 161_400);
+  let r = (await V('Lidia Vergara', 'Restaurante', 3452)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.hechos.porRevisar, 3452); assert.equal(r.hechos.vino, 0);
+  assert.equal((await V('Ana Ríos', 'Recorrido privado', 9000)).status, 409);   // already won in the CRM
   const lara = r.detalle.ventas.find((v) => v.revisar).ref; r = (await post('/venta/cuenta', { m: '2027-01', ref: lara, si: false }, eric)).cuerpo; assert.equal(r.hechos.ventas, 161_400); assert.equal(r.hechos.porRevisar, 0);
   assert.equal((await post('/registro', { tipo: 'visita', quien: 'Hotel Rosa', fecha: '2027-01-20', nota: 'Quiere tarifas.' })).status, 400);   // no contact, not a valid visit
   await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos.', plan: 'Cuatro hoteles.' });
@@ -114,4 +114,25 @@ test('two versions of the same proposal are one quote', async () => {
   const { v, env } = await enero(), antes = (await mesDe(env, 'luis', '2027-01', T('2027-01-31'))).hechos.cotizaciones;
   v.db.exec("INSERT INTO quotes (id, por, cliente, evento, estado, data) VALUES ('v2', 'Luis Quezada', 'Febrero SA', 'Cena', 'enviada', '{}'), ('v3', 'Luis Quezada', 'Febrero SA', 'Posada', 'enviada', '{}')"); v.db.exec("UPDATE quote_hitos SET en = '2027-01-28 18:00:00' WHERE quote_id IN ('v2', 'v3')");
   assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-01-31'))).hechos.cotizaciones, antes + 1);
+});
+
+test('one deal, one sale: a payment never comes in, a shared name is asked, and only something added counts, marked', async () => {
+  const { a, env } = await enero(), luis = { persona: 'luis' };
+  a.db.exec("INSERT INTO kpi_tratos (persona, cliente, detalle, fecha, monto) VALUES ('luis', 'Petra y Mauro', 'Boda', '2026-05-09', 100000)");
+  const post = (o) => api(env, { metodo: 'POST', ruta: '/kpis/registro', url: new URL('https://x/'), cuerpo: { tipo: 'venta', clase: 'Evento pequeño', monto: 25_000, fecha: '2027-01-20', ...o }, quien: luis, ahora: T('2027-01-20') });
+  const antes = (await mesDe(env, 'luis', '2027-01', T('2027-01-20'))).hechos.ventas;
+  let r = await post({ quien: 'petra y mauro' }); assert.equal(r.status, 409); assert.match(r.cuerpo.error, /mayo de 2026/);
+  r = await post({ quien: 'Boda Petra' }); assert.equal(r.status, 409); assert.equal(r.cuerpo.cerca.length, 1);                      // asks
+  assert.equal((await post({ quien: 'Otro Cliente' })).status, 409);                                                                 // Melanie's, in Velada
+  const lista = (await api(env, { metodo: 'GET', ruta: '/kpis/tratos', url: new URL('https://x/'), quien: luis, ahora: T('2027-01-20') })).cuerpo.tratos;
+  assert.ok(!lista.some((x) => x.cliente === 'Otro Cliente')); const petra = lista.find((x) => x.cliente === 'Petra y Mauro').ref;
+  assert.equal((await post({ trato: petra, que: 'pago' })).status, 400); assert.equal((await post({ trato: 've:q2', que: 'extra', nota: 'Tornaboda' })).status, 400);
+  assert.equal((await mesDe(env, 'luis', '2027-01', T('2027-01-20'))).hechos.ventas, antes);
+  r = await post({ trato: petra, que: 'extra', nota: 'Tornaboda del domingo', monto: 7000 }); assert.equal(r.cuerpo.hechos.ventas, antes + 7000); assert.equal(r.cuerpo.hechos.porRevisar, 7000);
+  r = await post({ quien: 'Petra Lozano', otro: true, monto: 2000 }); assert.equal(r.cuerpo.hechos.porRevisar, 9000);
+});
+
+test('an old deal put in Velada now does not count again', async () => {
+  const { a, env } = await enero(); a.db.exec("INSERT INTO kpi_tratos (persona, cliente, fecha) VALUES ('luis', 'Octavio Ferrán', '2026-06-01')");
+  const D = await mesDe(env, 'luis', '2027-01', T('2027-01-31')); assert.equal(D.hechos.ventas, 100_000); assert.equal(D.detalle.ventas[0].repetida, 'antes');
 });

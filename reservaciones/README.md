@@ -856,6 +856,9 @@ hand-written, not generated), scored by `src/kpis.js`:
 - Small sales that skip Velada and the CRM (private tours, proposals) he logs himself; one whose client already counts does not add.
   **Restaurant tables count for now, flagged "Por revisar"** (Eric, 22 Dec 2026: revisit). Wine only feeds the bonus. A sale counts
   once, the month it closes: payments collected later never do (his old report added installments).
+- **One deal, one sale**: "Registrar una venta" asks new or already on file, and checks the client against every closed deal of any month
+  (`tratosDe`: Velada, CRM, his own log, and `kpi_tratos`, the deals from before Pulso, loaded only in D1). Same client: refused. A shared
+  name: he confirms it is someone else and it is marked. A payment has no way in; an extra on a sold event counts, marked.
 - "Reglas: qué cuenta y qué no" on the page is the rule book he reads (`reglas()` in mes.js): change it with the scoring.
 - Turning it in asks what he needs from Eric and next month's plan. A visit needs the person he talked to.
 - He logs only visits, small sales and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later

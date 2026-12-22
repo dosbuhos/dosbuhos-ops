@@ -12,7 +12,7 @@ const S = { abre: 'ventas', conducta: true, incidencias: 0, nota: '' }; let D = 
 async function pedir(ruta, cuerpo) {
   const r = await fetch(`api/kpis${ruta}`, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : { cache: 'no-store' }).catch(() => { throw new Error('No hay conexión. Intenta de nuevo.'); });
   if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('Tu sesión terminó. Vuelve a entrar a Pulso.');
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Algo falló. Intenta de nuevo.'); return j;
+  const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || 'Algo falló. Intenta de nuevo.'), { datos: j }); return j;
 }
 let tAviso; const avisar = (t) => { $('#aviso').textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => { $('#aviso').textContent = ''; }, 4000); };
 async function abrir(m, empujar) {
@@ -43,7 +43,7 @@ function kpis() {
   const h = D.hechos, d = D.detalle, M = D.metas, editable = !D.aprobado, quitar = (r) => (editable ? `<span class="lado">${fecha(r.fecha)}<button class="tx rojo" data-quitar="${r.id}">Quitar</button></span>` : fecha(r.fecha));
   return [
     ['ventas', 'Ventas', `${pesos(h.ventas)} cerrados`, `meta ${pesos(M.ventas)}`,
-      (d.ventas.map((v) => li(v.cliente, v.repetida ? `No suma: ya cuenta en ${v.repetida === 'CRM' ? 'el CRM' : v.repetida}` : [v.detalle, v.de, corto(v.fecha)].filter(Boolean).join(' · '), `<span class="lado"><b>${pesos(v.monto)}</b>${v.revisar && !v.fuera ? '<small class="chip">Por revisar</small>' : ''}${v.id && !D.dueno && editable ? `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>` : ''}${D.dueno && editable && !v.repetida ? `<button class="tx" data-venta="${esc(v.ref)}" data-si="${v.fuera ? 1 : 0}">${v.ref.startsWith('aj:') ? 'Quitar' : v.fuera ? 'Sí cuenta' : 'No cuenta'}</button>` : ''}</span>`, v.fuera ? 'fuera' : '')).join('') || nada('Todavía no hay eventos cerrados.'))
+      (d.ventas.map((v) => li(v.cliente, v.repetida === 'antes' ? `No suma: ya contó en ${mesTxt(v.antes.slice(0, 7))}` : v.repetida ? `No suma: ya cuenta en ${v.repetida === 'CRM' ? 'el CRM' : v.repetida}` : [v.detalle, v.de, corto(v.fecha), v.aviso].filter(Boolean).join(' · '), `<span class="lado"><b>${pesos(v.monto)}</b>${v.revisar && !v.fuera ? '<small class="chip">Por revisar</small>' : ''}${v.id && !D.dueno && editable ? `<button class="tx rojo" data-quitar="${v.id}">Quitar</button>` : ''}${D.dueno && editable && !v.repetida ? `<button class="tx" data-venta="${esc(v.ref)}" data-si="${v.fuera ? 1 : 0}">${v.ref.startsWith('aj:') ? 'Quitar' : v.fuera ? 'Sí cuenta' : 'No cuenta'}</button>` : ''}</span>`, v.fuera ? 'fuera' : '')).join('') || nada('Todavía no hay eventos cerrados.'))
       + d.sinMonto.map((v) => li(v.cliente, 'Ganada, pero falta el monto real. Ponlo en su ficha para que cuente.', `<b class="baja">Falta el monto</b>`)).join(''),
       'Cuentan los eventos confirmados en Velada, los marcados Ganada en el CRM y las ventas pequeñas que se registran. Cada venta cuenta una sola vez, el mes en que se cierra; los pagos de después no suman. Sin IVA ni propina.', D.dueno && editable ? '<button class="btn" data-hoja="venta">Agregar una venta que falta</button>' : ''],
     ['cotizaciones', 'Prospectos y cotizaciones', `${n1(h.prospectos, 'prospecto', 'prospectos')}, ${n1(h.cotizaciones, 'cotización', 'cotizaciones')}`, `meta ${M.prospectos} y ${M.cotizaciones}`,
@@ -75,7 +75,7 @@ function suma() {
     visita: (x) => ['Hacer una visita más', `Llevas ${x.lleva} de ${D.metas.visitas}`], cotizacion: (x) => ['Mandar una cotización más', `Llevas ${x.lleva} de ${D.metas.cotizaciones}`] };
   const fs = D.faltan.filter((x) => D.enCurso || x.que === 'reporte').slice(0, 5);
   return `<section><h2>${D.enCurso ? 'Lo que todavía te suma' : 'Para cerrar el mes'}</h2>${fs.length ? `<div class="caja">${fs.map((x) => { const [t, s] = T[x.que](x); return `<div class="suma"><span><b>${t}</b><small>${s}</small></span><b>+${p1(x.puntos)}</b></div>`; }).join('')}</div>` : '<p class="sub">Ya está todo. Falta el visto bueno de Eric.</p>'}
-    <div class="botones"><button class="btn lleno" data-hoja="visita">Registrar una visita</button><button class="btn linea" data-hoja="chica">Registrar una venta pequeña</button><button class="btn linea" data-hoja="vino">Registrar una venta de vino</button>${D.entregado ? '<button class="btn" data-hoja="entregar">Cambiar lo que escribí en el reporte</button>' : ''}${D.puedeEntregar ? `<button class="btn" data-hoja="entregar">Entregar el reporte de ${MES[Number(D.mes.slice(5)) - 1]}</button>` : ''}</div></section>`;
+    <div class="botones"><button class="btn lleno" data-hoja="visita">Registrar una visita</button><button class="btn linea" data-hoja="chica">Registrar una venta</button><button class="btn linea" data-hoja="vino">Registrar una venta de vino</button>${D.entregado ? '<button class="btn" data-hoja="entregar">Cambiar lo que escribí en el reporte</button>' : ''}${D.puedeEntregar ? `<button class="btn" data-hoja="entregar">Entregar el reporte de ${MES[Number(D.mes.slice(5)) - 1]}</button>` : ''}</div></section>`;
 }
 // ---- Eric: the review ----
 function visto() {
@@ -87,7 +87,7 @@ function visto() {
     <fieldset><legend>Conducta y marca</legend><div class="op">${r('conducta', 1, 'Cumplió', S.conducta)}${r('conducta', 0, 'No cumplió', !S.conducta)}</div></fieldset>
     <fieldset><legend>Incidencias en eventos</legend><div class="op">${[0, 1, 2].map((i) => r('incidencias', i, i === 2 ? '2 o más' : i, S.incidencias === i)).join('')}</div><small>Cada una resta 10 puntos, hasta 20.</small></fieldset>
     <div class="campo"><label for="nota">Nota para Luis (opcional)</label><textarea id="nota" rows="3" maxlength="1000">${esc(S.nota)}</textarea><small>La lee junto con su calificación.</small></div>
-    ${D.hechos.porRevisar ? `<p class="nota ambar">Las ventas incluyen <b>${pesos(D.hechos.porRevisar)}</b> de restaurante, por revisar.</p>` : ''}<p class="error" role="alert"></p><button class="btn lleno" data-aprobar>Aprobar con ${p1(revision().total)} puntos</button></section>`;
+    ${D.hechos.porRevisar ? `<p class="nota ambar">Las ventas incluyen <b>${pesos(D.hechos.porRevisar)}</b> por revisar: están marcadas en Ventas.</p>` : ''}<p class="error" role="alert"></p><button class="btn lleno" data-aprobar>Aprobar con ${p1(revision().total)} puntos</button></section>`;
 }
 /** What he wrote when he turned it in: what he needs from Eric, and what he will do next month. */
 function escrito() {
@@ -122,10 +122,10 @@ function reglas() {
   const M = D.metas, P = D.pesos, T = D.tramos, b = (t, xs) => `<section><h3>${t}</h3><ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul></section>`;
   return `<div class="cab"><h2 id="hoja-t">Reglas de los puntos</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div><div class="reglas">`
     + b('Qué es una venta', ['Solo cuentan las <b>ventas nuevas</b>: el evento que un cliente confirma ese mes.', 'Cada venta cuenta <b>una sola vez</b>, en el mes en que se confirma y por su valor total, sin IVA ni propina.',
-      '<b>Los pagos no son ventas.</b> No cuentan anticipos, mensualidades ni liquidaciones de eventos ya vendidos, ni los depósitos en garantía.', 'Una cotización, una fecha apartada o un cliente interesado todavía no es venta.'])
+      '<b>Los pagos no son ventas.</b> No cuentan anticipos, mensualidades ni liquidaciones de eventos ya vendidos, ni los depósitos en garantía.', 'Cada evento existe una sola vez. Pulso no deja registrar otra vez a un cliente que ya está.', 'Si un cliente agrega algo nuevo a un evento ya vendido, se registra solo lo adicional y Eric lo revisa.', 'Una cotización, una fecha apartada o un cliente interesado todavía no es venta.'])
     + '<p class="nota ambar"><b>Ejemplo.</b> Una boda de $100,000 se confirma en mayo y se paga en cuatro partes. Cuentan $100,000 en mayo. El pago de $25,000 de noviembre no suma nada en noviembre.</p>'
     + b('Dónde se registra cada venta', ['<b>Bodas y eventos:</b> en Velada, con tu nombre en “Prepara” y la cotización en Confirmada.', '<b>Si no pasó por Velada:</b> en el CRM, marcada Ganada y con el monto real. Sin monto real no cuenta.',
-      '<b>Recorridos privados, pedidas de mano y eventos pequeños:</b> en “Registrar una venta pequeña”.', '<b>Restaurante:</b> cuenta por ahora, pero queda marcado “Por revisar” y Eric puede quitarlo.', '<b>Vino y club:</b> van en “Registrar una venta de vino”. Suman al bono, no a las ventas.'])
+      '<b>Recorridos privados, pedidas de mano y eventos pequeños:</b> en “Registrar una venta”, con la fecha en que el cliente confirmó.', '<b>Restaurante:</b> cuenta por ahora, pero queda marcado “Por revisar” y Eric puede quitarlo.', '<b>Vino y club:</b> van en “Registrar una venta de vino”. Suman al bono, no a las ventas.'])
     + b(`Ventas, ${P.ventas} puntos`, [`${pesos(M.ventas)} en el mes dan los ${P.ventas} puntos. Vender más suma más, hasta ${(P.ventas * M.tope) / 100} puntos con ${pesos((M.ventas * M.tope) / 100)}.`, `Con menos de ${pesos(M.piso)} no hay puntos de ventas.`, `El mínimo del mes es ${pesos(M.minimo)}. Por debajo se abre una revisión.`])
     + b(`Prospectos y cotizaciones, ${P.cotizaciones} puntos`, [`La meta es contactar ${M.prospectos} prospectos nuevos y mandar ${M.cotizaciones} cotizaciones. Cada una vale la mitad.`, 'Un prospecto cuenta el mes en que lo contactas por primera vez. Varias versiones de la misma propuesta cuentan como una.'])
     + b(`Visitas de campo, ${P.visitas} puntos`, [`La meta es ${M.visitas} al mes.`, 'Es una reunión en persona con un cliente potencial o con alguien que puede traer clientes: hoteles, planners, agencias, fotógrafos, floristas, empresas, venues o ferias.', 'Para que cuente lleva fecha, con quién hablaste y qué salió. Una llamada no es visita.'])
@@ -145,9 +145,7 @@ const HOJAS = {
   vino: () => ['Registrar una venta de vino', campo('quien', 'A quién le vendiste', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
     + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.vino.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>`
     + campo('monto', 'Monto sin IVA', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>') + campo('fecha', 'Cuándo', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`), 'Guardar venta'],
-  chica: () => ['Registrar una venta pequeña', '<p>Para lo que no pasa por Velada ni por el CRM. Regístrala una vez, cuando el cliente la confirma. <b>Los pagos de eventos ya vendidos no se registran.</b></p>' + campo('quien', 'Cliente', '<input id="quien" name="quien" maxlength="120" autocomplete="off" required>')
-    + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.venta.map((x, i) => `<label><input type="radio" name="clase" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div><small>Restaurante cuenta por ahora y queda marcado para que Eric lo revise.</small></fieldset>`
-    + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>') + campo('fecha', 'Cuándo la cerraste', `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}" required>`), 'Guardar venta'],
+  nada: () => ['Registrar una venta', '<fieldset><legend>Esta venta es de</legend><div class="op"><label><input type="radio" name="cual" value="nueva" checked><span>Un evento nuevo</span></label><label><input type="radio" name="cual" value="tengo"><span>Evento que ya tengo</span></label></div></fieldset><div class="partes"></div>', 'Guardar venta'],
   venta: () => ['Agregar una venta que falta', campo('cliente', 'Cliente o evento', '<input id="cliente" name="cliente" maxlength="120" autocomplete="off" required>') + campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off" required>'), 'Agregar venta'],
   entregar: () => [`${D.entregado ? 'Reporte de' : 'Entregar'} ${MES[Number(D.mes.slice(5)) - 1]}`, `<p>Llevas <b>${p1(D.total)} puntos</b>. Revisa que tus visitas, tus ventas de vino y el CRM estén completos.</p><p>Lo que registres después todavía cuenta, hasta que Eric apruebe el mes.</p>` + campo('obstaculos', 'Qué te está frenando y qué necesitas de Eric (opcional)', `<textarea id="obstaculos" name="obstaculos" rows="3" maxlength="1000">${esc(D.obstaculos)}</textarea>`) + campo('plan', 'Qué vas a hacer el próximo mes (opcional)', `<textarea id="plan" name="plan" rows="3" maxlength="1000">${esc(D.plan)}</textarea>`), D.entregado ? 'Guardar' : 'Entregar mi reporte'],
 };
@@ -155,6 +153,23 @@ function hoja(cual) {
   const [t, html, boton] = HOJAS[cual](), h = $('#hoja');
   h.innerHTML = `<form data-cual="${cual}" novalidate><div class="cab"><h2 id="hoja-t">${t}</h2><button type="button" class="x" aria-label="Cerrar" data-cierra>${CERRAR}</button></div>${html}<div class="pie"><p class="error" role="alert"></p><button class="btn lleno">${boton}</button></div></form>`;
   h.showModal();
+}
+/** One deal, one sale: new or already on file. A payment on one that is on file has nowhere to go. */
+async function hojaVenta() {
+  let tratos = []; try { tratos = (await pedir('/tratos')).tratos; } catch (e) { return avisar(e.message); }
+  const r = (n, v, t, on) => `<label><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`, monto = campo('monto', 'Monto sin IVA ni propina', '<input id="monto" name="monto" inputmode="numeric" autocomplete="off">'), fecha = (t) => campo('fecha', t, `<input id="fecha" name="fecha" type="date" value="${D.hoy}" max="${D.hoy}">`, 'La venta cuenta en ese mes.');
+  const partes = {
+    nueva: () => campo('quien', 'Cliente, nombre completo', '<input id="quien" name="quien" maxlength="120" autocomplete="off">') + '<div id="otro-caja" class="nota ambar" hidden><label class="marca-si"><input type="checkbox" name="otro" value="1"> Sí, es otro cliente</label></div>'
+      + `<fieldset><legend>Qué vendiste</legend><div class="op">${D.clases.venta.map((x, i) => r('clase', x, x, !i)).join('')}</div><small>Las bodas y los eventos grandes van en Velada. Restaurante cuenta por ahora y Eric lo revisa.</small></fieldset>` + monto + fecha('Cuándo la confirmó el cliente'),
+    tengo: (que) => campo('trato', 'Cuál', `<select id="trato" name="trato">${tratos.map((t) => `<option value="${esc(t.ref)}">${esc(t.cliente)}${t.fecha ? `, ${mesTxt(t.fecha.slice(0, 7))}` : ''}</option>`).join('')}</select>`)
+      + `<fieldset><legend>Qué es</legend><div class="op">${r('que', 'pago', 'Un pago', que === 'pago')}${r('que', 'extra', 'Algo nuevo que agregó', que === 'extra')}</div></fieldset>`
+      + (que === 'extra' ? campo('nota', 'Qué agregó', '<input id="nota-x" name="nota" maxlength="200" autocomplete="off">').replace('for="nota"', 'for="nota-x"') + monto + fecha('Cuándo lo confirmó') : '<p class="nota ambar"><b>Los pagos no se registran.</b> Este evento ya contó completo el mes en que se vendió.</p>'),
+  };
+  hoja('nada'); const h = $('#hoja'), f = $('form', h), c = $('.partes', f), b = $('.pie .btn', f); f.dataset.cual = 'chica';
+  const arma = (cual, que = 'pago') => { c.innerHTML = cual === 'tengo' && !tratos.length ? '<p class="nota ambar">Todavía no hay eventos registrados.</p>' : partes[cual](que); b.hidden = cual === 'tengo' && (que === 'pago' || !tratos.length); $('.error', f).textContent = ''; };
+  f.addEventListener('change', (e) => { const t = e.target; if (t.name === 'cual') arma(t.value); else if (t.name === 'que') { const ref = $('#trato', f).value; arma('tengo', t.value); $('#trato', f).value = ref; $(`input[name=que][value=${t.value}]`, f).focus(); } });
+  f.addEventListener('input', (e) => { if (e.target.id === 'quien') { const o = $('#otro-caja', f); o.hidden = true; $('input', o).checked = false; $('.error', f).textContent = ''; } });
+  arma('nueva');
 }
 /** The photo, made small on the phone before it travels. */
 async function achicar(f) {
@@ -167,12 +182,14 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, b = $('.pie .btn', f), err = $('.error', f), v = Object.fromEntries(new FormData(f)), cual = f.dataset.cual; err.textContent = ''; b.disabled = true;
   try {
     let r, dicho;
-    if (cual === 'chica') { r = await pedir('/registro', { ...v, tipo: 'venta' }); const n = r.detalle.ventas.filter((x) => x.id).sort((a, b) => b.id - a.id)[0]; dicho = n && n.repetida ? 'Guardada, pero no suma: ese cliente ya cuenta este mes.' : 'Venta guardada.'; }
+    if (cual === 'chica') { r = await pedir('/registro', { ...v, tipo: 'venta', trato: v.cual === 'tengo' ? v.trato : '', otro: !!v.otro }); dicho = 'Venta guardada.'; }
     else if (cual === 'visita' || cual === 'vino') { const foto = v.foto && v.foto.size ? await achicar(v.foto) : ''; r = await pedir('/registro', { ...v, foto, tipo: cual }); dicho = cual === 'visita' ? `Visita guardada. Son ${r.hechos.visitas} de ${r.metas.visitas}.` : `Venta guardada. Son ${pesos(r.hechos.vino)} de vino en el mes.`; }
     else if (cual === 'venta') { r = await pedir('/venta', { ...v, m: D.mes }); dicho = 'Venta agregada.'; }
     else { const ya = D.entregado; r = await pedir('/entregar', { ...v, m: D.mes }); dicho = ya ? 'Cambios guardados.' : 'Reporte entregado.'; }
     D = r; $('#hoja').close(); pintar(); avisar(dicho);
-  } catch (x) { err.textContent = x.message; } finally { b.disabled = false; }
+  } catch (x) { err.textContent = x.message;
+    // a name that looks like another client's: he says it is someone else, and Eric sees it marked
+    const o = $('#otro-caja', f); if (o && x.datos && x.datos.cerca) { o.hidden = false; $('input', o).focus(); } } finally { b.disabled = false; }
 });
 document.addEventListener('change', (e) => { const t = e.target; if (t.name === 'conducta' && t.closest('.visto')) S.conducta = t.value === '1'; else if (t.name === 'incidencias') S.incidencias = Number(t.value); else return;
   const foco = `input[name="${t.name}"][value="${t.value}"]`; pintar(); $(foco)?.focus(); });
@@ -184,6 +201,7 @@ document.addEventListener('click', async (e) => {
   if (x.mes) return abrir(x.mes, true);
   if (x.kpi) { S.abre = S.abre === x.kpi ? '' : x.kpi; pintar(); return $(`[data-kpi="${x.kpi}"]`)?.focus(); }
   if ('reglas' in x) { $('#hoja').innerHTML = reglas(); $('#hoja').showModal(); $('#hoja').scrollTop = 0; return; }
+  if (x.hoja === 'chica') return hojaVenta();
   if (x.hoja) return hoja(x.hoja);
   const va = async (ruta, cuerpo, dicho) => { b.disabled = true; try { D = await pedir(ruta, cuerpo); pintar(); if (dicho) avisar(dicho); } catch (err) { b.disabled = false; avisar(err.message); } };
   if (x.quitar) { if (b.dataset.seguro) return va('/registro/quitar', { id: Number(x.quitar) }, 'Quitado.'); b.dataset.seguro = '1'; b.textContent = '¿Quitar? Toca otra vez'; return; }
