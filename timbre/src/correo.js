@@ -45,7 +45,7 @@ export async function revisaCorreo(env, ahora = Date.now()) {
   // Every half hour against what is waiting now: the email may have arrived before the ticket did.
   const libres = await all(env, 'SELECT * FROM facturas_correo WHERE ticket_id IS NULL AND recibido>? ORDER BY recibido', ahora - 75 * DIA);
   for (const f of libres) {
-    const espera = await all(env, "SELECT * FROM tickets WHERE canal<>'eeuu' AND estado IN ('tramite','enviada','manual','pedida','espera')"), t = pareja(f, espera); if (!t) continue;
+    const espera = await all(env, "SELECT * FROM tickets WHERE canal<>'eeuu' AND personal=0 AND estado IN ('tramite','enviada','manual','pedida','espera')"), t = pareja(f, espera); if (!t) continue;
     const as = await archivos(env, f.mensaje), xs = as.filter((a) => a.k === 'xml'), x = xs.find((a) => parseCFDI(new TextDecoder().decode(a.bytes)).header?.uuid === f.uuid); if (!x) continue;
     const mal = await guardaXML(env, t, x.bytes, 'Correo'); if (mal) { console.log('timbre correo', t.folio, mal); continue; }
     const pdfs = as.filter((a) => a.k === 'pdf'), pdf = pdfs.find((a) => base(a.nombre) === base(x.nombre)) || (xs.length === 1 && pdfs.length === 1 ? pdfs[0] : null); if (pdf) await guardaPDF(env, t, pdf.bytes);

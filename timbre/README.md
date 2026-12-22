@@ -3,15 +3,23 @@
 Facturas y reembolsos. Alguien toma la foto de un ticket; Timbre lo lee, abre el portal del comercio, pide la factura (CFDI) y guarda
 el XML y el PDF con un folio (`T-0001`) y una categoría. Lo que no puede, lo pasa a una persona.
 
-## Pestañas
-- **Tickets**: compras físicas. En rojo, arriba, lo que necesita a una persona.
-- **En línea**: vuelos y compras por internet. Las filas `estado='nuevo', canal='linea'` que deja la revisión semanal del correo arrancan solas
-  (`origen_ref = 'gmail:<id>'` evita repetirlas).
-- **Reembolsos**: recibos de Estados Unidos (no llevan factura) y cualquier compra que alguien pagó de su bolsa. Se agrupan por persona;
-  contabilidad registra la transferencia, el cheque o el efectivo, con fecha y referencia.
-- **Gastos**: por mes y categoría, con CSV para Excel. De ahí sale **Revisar una tarjeta** (solo administradores): se sube el estado de cuenta en PDF
-  o CSV, Claude lista las compras y cada una se busca en Timbre, en el correo de facturación y en la base de CFDI de Requisa. Lo que no tiene
-  factura pasa a pendientes con un botón. El archivo se borra al leerlo; de la tarjeta solo quedan los últimos 4 dígitos.
+## Pantallas
+Abre en timbre.dosbuhos.com o apps.dosbuhos.com/timbre/. El botón amarillo abre la cámara; + agrega varias fotos, PDF o una compra en línea.
+- **Gastos**: una sola lista. Se busca, se filtra (quién lo subió, categoría, factura, negocio o personal, quién pagó, monto, fechas), se ordena y se
+  agrupa por fecha, monto, comercio, categoría o persona. **Seleccionar** cambia, descarga o borra varios. Arriba: Todos, Tickets, En línea, EE. UU.
+- **Por resolver**: lo que necesita a una persona, por fecha límite, y lo que va en camino.
+- **Reembolsos**: *Por pagar* (la empresa le debe a alguien), *Por devolver* (un gasto personal pagado con dinero de la empresa) y *Listos*.
+- **Resumen**: el mes contra el anterior, facturas que faltan, por categoría y por persona. Descarga el ZIP para contabilidad (XML, PDF y foto de
+  cada uno) y la lista para Excel. **Revisar una tarjeta** (administradores): sube el estado de cuenta y dice qué compras no tienen factura; el
+  archivo se borra al leerlo y de la tarjeta solo quedan los últimos 4 dígitos.
+
+## Reglas
+- `personal` (todo) o `parte` (cuánto) y `pago` (empresa o persona) deciden quién le debe a quién: `reembolsoDe` y `montoReembolso` en `src/comun.js`.
+- Lo personal no cuenta en los totales ni en las descargas, nadie persigue su factura, y solo lo ven quien lo subió y los administradores.
+- Hace personal o borra solo quien lo subió o un administrador.
+- La categoría que pone una persona se usa la próxima vez con el mismo comercio (`cat_manual`).
+- Un recibo de Estados Unidos se reconoce solo: no lleva factura y queda por pagar a quien lo subió.
+- Una foto sin señal se guarda en el teléfono (`public/fotos.js`) y sube sola; cada una lleva su clave, así que no se duplica.
 
 ## Cómo corre
 `src/flujo.js` (Workflow, uno por ticket): leer → buscar el portal → intentar → esperar 20 min, 5 h, 20 h → una persona.
@@ -25,7 +33,7 @@ El resumen sale a las 9:00 cada 1, 2, 3 o 7 días (Ajustes) por `GmailSend` de `
 buena por 21 días, que abre sin el Hub: `/b/<token>`. Quien la tenga puede ver y marcar los pendientes, así que no se reenvía fuera.
 
 ## Rutas
-`/api/*` firmadas por el Hub: `estado`, `tickets`, `linea`, `tickets/:id[/foto|xml|pdf|pantalla|reintentar|archivo|marca]`, `reembolsos`, `gastos.csv`, `ajustes`, `resumen`, `tarjetas[/:id[/pedir]]`, `cargos/:id`.
+`/api/*` firmadas por el Hub: `estado`, `tickets`, `tickets/lote`, `linea`, `tickets/:id[/foto|mini|xml|pdf|pantalla|reintentar|archivo|marca]`, `reembolsos`, `gastos.csv`, `paquete.zip` (`?mes=` o `?ids=`), `ajustes`, `resumen`, `tarjetas[/:id[/pedir]]`, `cargos/:id`.
 `/b/<token>[/datos|foto/:id|marca/:id|archivo/:id|paga]`: la página del resumen.
 
 ## Enlaces y secretos

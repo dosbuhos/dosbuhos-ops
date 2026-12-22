@@ -25,7 +25,11 @@ export async function leer(env, id) {
     await cambia(env, id, { estado: 'leyendo' });
     const o = await env.ARCHIVO.get(t.foto_key); if (!o) throw new Error('No está la foto.');
     const d = await leeTicket(env, new Uint8Array(await o.arrayBuffer()), o.httpMetadata?.contentType || 'image/jpeg', hoy());
-    const { es_ticket, dias, ...campos } = d;
+    const { es_ticket, dias, pais, ...campos } = d;
+    // Abroad there is no factura to ask for, only money to pay back to whoever paid.
+    if (pais !== 'MX' && t.canal === 'fisico' && es_ticket) { campos.canal = 'eeuu'; if (!t.pago && !t.personal) Object.assign(campos, { pago: 'persona', reembolso: 'pendiente', a_quien: t.a_quien || t.nombre }); t.canal = 'eeuu'; }
+    // The category a person last gave this vendor wins over the guess.
+    const regla = d.comercio && await one(env, "SELECT categoria FROM tickets WHERE cat_manual=1 AND id<>? AND ((rfc_emisor<>'' AND rfc_emisor=?) OR lower(comercio)=lower(?)) ORDER BY actualizado DESC LIMIT 1", id, d.rfc_emisor, d.comercio); if (regla) campos.categoria = regla.categoria;
     // What a person already typed wins over what was read.
     for (const k of Object.keys(campos)) if (k !== 'datos' && t[k] && !(k === 'moneda')) delete campos[k];
     campos.datos = JSON.stringify({ ...d.datos, ...datosDe(t) }); if (!t.limite) campos.limite = limiteDe({ ...t, ...campos }, dias);
@@ -37,19 +41,20 @@ export async function leer(env, id) {
   if (t.canal === 'eeuu') { const r = await one(env, 'SELECT * FROM tickets WHERE id=?', id), rep = await repetido(env, r); await cambia(env, id, rep ? { estado: 'duplicado', reembolso: '', motivo_texto: `Es el mismo que ${rep}` } : { estado: 'recibo', limite: '' }); if (rep) await anota(env, id, `Repetido: ya está como ${rep}.`); return false; }
   const n = await one(env, 'SELECT * FROM tickets WHERE id=?', id), rep = await repetido(env, n);
   if (rep) { await cambia(env, id, { estado: 'duplicado', motivo_texto: `Es el mismo que ${rep}` }); await anota(env, id, `Repetido: ya está como ${rep}.`); return false; }
+  if (n.personal) { await cambia(env, id, { estado: 'sin_factura', motivo: 'personal', motivo_texto: '' }); return false; }
   return true;
 }
 
 export async function dondePedir(env, id) {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), c = conocido(t);
-  let url = urlSegura(t.qr) || t.url || c?.url || '', de = urlSegura(t.qr) ? 'el QR' : 'el ticket';
+  let url = urlSegura(t.qr) || t.url || c?.url || '', de = urlSegura(t.qr) ? 'del QR' : 'del ticket';
   if (!url && t.rfc_emisor) url = (await one(env, "SELECT p.url FROM portales p JOIN tickets k ON k.url LIKE '%' || p.host || '%' WHERE k.rfc_emisor=? AND p.exitos>0 LIMIT 1", t.rfc_emisor))?.url || '';
-  if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'una búsqueda'; }
+  if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'por búsqueda'; }
   const correo = t.correo_vendedor || c?.correo || '';
   if (!url) { await cambia(env, id, { correo_vendedor: correo }); await aManual(env, id, 'sin_portal', correo ? `No hay portal; se pide a ${correo}.` : MOTIVOS.sin_portal); return false; }
   if (c?.captcha) { await cambia(env, id, { url, correo_vendedor: correo }); await aManual(env, id, 'captcha', MOTIVOS.captcha); return false; }
   await cambia(env, id, { url: atajo(url), correo_vendedor: correo, estado: 'tramite', motivo: '', motivo_texto: '' });
-  await anota(env, id, `Portal: ${new URL(url).hostname} (de ${de}).`); return true;
+  await anota(env, id, `Portal: ${new URL(url).hostname} (${de}).`); return true;
 }
 
 /** Keep the XML if it is ours. Returns '' or what is wrong with it. */

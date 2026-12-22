@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F2F4F1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101413" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#261f1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Timbre">
 <title>Timbre · Dos Búhos</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
@@ -15,18 +15,20 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="timbre.css">
 </head>
-<body>
-<header class="top">
-  <a class="brand" href="#fisicas" aria-label="Inicio"><img class="logo" src="logo.svg" alt="" width="32" height="32"></a>
-  <div class="ttl"><h1 id="titulo">Timbre</h1><p id="sub"></p></div>
-  <button class="perfil-btn" id="cuenta" aria-label="Ajustes"><span class="avatar">·</span></button>
+<body class="app">
+<header class="barra">
+  <a class="marca" href="#gastos"><img src="logo.svg" alt="" width="30" height="30"><span>Timbre</span></a>
+  <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+  <button class="mas" id="mas" aria-label="Agregar de otra forma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="yo" id="cuenta" aria-label="Tu cuenta y ajustes"><span class="avatar">·</span></button>
 </header>
-<main id="main" aria-live="off"><div class="skel"><div class="card"><span></span><span></span><span></span></div></div></main>
-<button class="fab" id="fab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="fab-t">Ticket</span></button>
+<section class="cinta" id="cinta"></section>
+<main id="main"><div class="skel"><span></span><span></span><span></span></div></main>
+<div class="lote" id="lote" hidden></div>
 <input type="file" id="camara" accept="image/*" capture="environment" hidden>
-<input type="file" id="galeria" accept="image/*" multiple hidden>
-<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+<input type="file" id="galeria" accept="image/*,application/pdf" multiple hidden>
 <dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<dialog id="visor" aria-label="Foto del ticket"></dialog>
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

@@ -1,2 +1,2 @@
-{ "name": "Timbre · Dos Búhos", "short_name": "Timbre", "start_url": ".", "scope": ".", "display": "standalone", "background_color": "#F2F4F1", "theme_color": "#F2F4F1", "lang": "es-MX",
+{ "name": "Timbre · Dos Búhos", "short_name": "Timbre", "start_url": ".", "scope": ".", "display": "standalone", "background_color": "#f6f4ee", "theme_color": "#261f1a", "lang": "es-MX",
   "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }

@@ -1,6 +1,6 @@
 // The roll-up for whoever chases facturas by hand (Brenda): an email every few days with what the robot could not get, and
 // the page it links to, where she says what happened with each one. The link is signed and good for 21 days; it opens without the Hub.
-import { all, one, run, COMO, hoy, ajustes, fiscales, firma, cambia, anota, datosDe, MOTIVOS } from './comun.js';
+import { all, one, run, COMO, hoy, ajustes, fiscales, firma, montoReembolso, debe, cambia, anota, datosDe, MOTIVOS } from './comun.js';
 import { guardaXML, guardaPDF } from './proceso.js';
 import { clasifica } from './robot.js';
 
@@ -10,14 +10,16 @@ export async function ligaValida(env, token, ahora = Date.now()) {
   const [exp, f] = String(token).split('-'); if (!exp || !f || parseInt(exp, 36) * 1000 < ahora) return false;
   const q = await firma(env, 'resumen.' + exp); let d = q.length ^ f.length; for (let i = 0; i < q.length; i++) d |= q.charCodeAt(i) ^ (f.charCodeAt(i) || 0); return d === 0;
 }
-export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND canal<>'eeuu' ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
-export const POR_PAGAR = "SELECT * FROM tickets WHERE reembolso='pendiente' AND total IS NOT NULL AND estado<>'duplicado' ORDER BY a_quien, fecha, id";
+export const PENDIENTES = "SELECT * FROM tickets WHERE estado IN ('manual','pedida') AND canal<>'eeuu' AND personal=0 ORDER BY estado='pedida', CASE WHEN limite='' THEN '9999' ELSE limite END, id";
+const POR_PAGAR = "SELECT * FROM tickets WHERE reembolso='pendiente' AND total IS NOT NULL AND estado<>'duplicado' ORDER BY a_quien, fecha, id";
+/** What the company owes to people, each with the amount to pay. What people owe the company stays in the app. */
+export const porPagar = async (env) => (await all(env, POR_PAGAR)).filter((t) => !debe(t)).map((t) => ({ ...t, total: montoReembolso(t) }));
 /** Marks receipts as paid back, with how and the reference. */
 export async function paga(env, ids, b, quien) {
   if (!ids.length) return { error: 'Elige al menos un recibo.' };
   if (!COMO.includes(b.como)) return { error: 'Di si fue transferencia, cheque o efectivo.' };
   const en = /^\d{4}-\d\d-\d\d$/.test(b.en || '') ? b.en : hoy(), ref = String(b.ref || '').trim().slice(0, 80); let n = 0;
-  for (const id of ids) { const t = await one(env, "SELECT id FROM tickets WHERE id=? AND reembolso='pendiente'", id); if (!t) continue; await cambia(env, id, { reembolso: 'pagado', pagado_en: en, pagado_como: b.como, pagado_ref: ref, pagado_por: quien }); await anota(env, id, `Reembolsado por ${b.como}${ref ? ` (${ref})` : ''}.`, quien); n++; }
+  for (const id of ids) { const t = await one(env, "SELECT id, pago FROM tickets WHERE id=? AND reembolso='pendiente'", id); if (!t) continue; await cambia(env, id, { reembolso: 'pagado', pagado_en: en, pagado_como: b.como, pagado_ref: ref, pagado_por: quien }); await anota(env, id, `${debe(t) ? 'Devuelto a la empresa' : 'Reembolsado'} por ${b.como}${ref ? ` (${ref})` : ''}.`, quien); n++; }
   return n ? { ok: true, cuantos: n } : { error: 'Esos recibos ya no están pendientes.' };
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,7 +39,7 @@ export async function mandaResumen(env, { ya = false, ahora = Date.now() } = {})
   if (!para) return { error: `Falta el correo de ${aj.brenda_nombre || 'Brenda'} en Ajustes.` };
   // A few hours of slack, so a run at the same hour two days later still counts as two days.
   if (!ya && ahora - Number(aj.resumen_ultimo || 0) < (Number(aj.resumen_dias) || 2) * DIA - 6 * 3_600_000) return { omitido: 'Todavía no toca.' };
-  const ts = await all(env, PENDIENTES), rs = await all(env, POR_PAGAR); if (!rs.length && !ts.some((t) => t.estado === 'manual')) return { omitido: 'No hay nada pendiente.' };
+  const ts = await all(env, PENDIENTES), rs = await porPagar(env); if (!rs.length && !ts.some((t) => t.estado === 'manual')) return { omitido: 'No hay nada pendiente.' };
   const { asunto, html } = correo(ts, await liga(env, ahora), aj.brenda_nombre, rs);
   await env.MAIL.send(para, asunto, html, 'Timbre');
   await run(env, "INSERT INTO ajustes (clave, valor) VALUES ('resumen_ultimo', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", String(ahora));
@@ -53,9 +55,9 @@ export async function paginaResumen(request, env, url) {
   if (!que) { const r = await env.ASSETS.fetch(new Request(new URL('/lista.html', url))); return new Response(r.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } }); }
   if (!ok) return json({ error: 'La liga ya venció. Usa la del correo más reciente.' }, 403);
   const aj = await ajustes(env), quien = aj.brenda_nombre || 'Brenda';
-  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.url, correo: t.correo_vendedor, telefono: t.telefono, datos: datosDe(t), foto: !!t.foto_key })), reembolsos: (await all(env, POR_PAGAR)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !!t.foto_key })) });
-  if (que === 'paga' && request.method === 'POST') { const b = await request.json().catch(() => ({})), r = await paga(env, [...new Set((b.ids || []).map(Number).filter(Number.isInteger))].slice(0, 80), b, quien); return json(r, r.error ? 400 : 200); }
-  const t = await one(env, "SELECT * FROM tickets WHERE id=? AND (estado IN ('manual','pedida') OR reembolso='pendiente')", Number(id)); if (!t) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
+  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.url, correo: t.correo_vendedor, telefono: t.telefono, datos: datosDe(t), foto: !!t.foto_key })), reembolsos: (await porPagar(env)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !!t.foto_key })) });
+  if (que === 'paga' && request.method === 'POST') { const b = await request.json().catch(() => ({})), debidos = new Set((await porPagar(env)).map((t) => t.id)), r = await paga(env, [...new Set((b.ids || []).map(Number))].filter((i) => debidos.has(i)).slice(0, 80), b, quien); return json(r, r.error ? 400 : 200); }
+  const t = await one(env, "SELECT * FROM tickets WHERE id=? AND personal=0 AND (estado IN ('manual','pedida') OR (reembolso='pendiente' AND pago='persona'))", Number(id)); if (!t) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
   if (que === 'foto' && t.foto_key) { const o = await env.ARCHIVO.get(t.foto_key); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } }) : json({ error: 'Sin foto' }, 404); }
   if (!['manual', 'pedida'].includes(t.estado)) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
   if (que === 'marca' && request.method === 'POST') {

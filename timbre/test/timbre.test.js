@@ -46,7 +46,7 @@ test('solo entra un XML nuestro y por el monto de la compra', async () => {
   assert.match(await guardaXML(env, await fila(env, 2), xml()), /ya está en T-0001/);
 });
 test('el resumen: sale, no se repite, y su página marca y paga', async () => {
-  const env = entorno(); await siembra(env, [{ estado: 'manual', comercio: '<b>Tienda</b>', total: 100 }, { canal: 'eeuu', estado: 'recibo', comercio: 'HEB', total: 20, moneda: 'USD', reembolso: 'pendiente', a_quien: 'Eric' }, { estado: 'facturado', comercio: 'Ya', total: 5, reembolso: 'pendiente', a_quien: 'Eric' }]);
+  const env = entorno(); await siembra(env, [{ estado: 'manual', comercio: '<b>Tienda</b>', total: 100 }, { canal: 'eeuu', estado: 'recibo', comercio: 'HEB', total: 20, moneda: 'USD', reembolso: 'pendiente', pago: 'persona', a_quien: 'Eric' }, { estado: 'facturado', comercio: 'Ya', total: 5, reembolso: 'pendiente', pago: 'persona', a_quien: 'Eric' }]);
   assert.match((await mandaResumen(env)).error, /Falta el correo/); assert.equal((await pide(env, '/ajustes', 'PUT', { brenda_correo: 'a@gmail.com' })).s, 400); await pide(env, '/ajustes', 'PUT', { brenda_correo: 'uno@dosbuhos.com, dos@dosbuhos.com' });
   assert.equal((await mandaResumen(env)).ok, true); assert.ok(env.correos[0][2].includes('&lt;b&gt;')); assert.ok(env.correos[0][2].includes('$20.00 USD')); assert.ok((await mandaResumen(env)).omitido);
   const l = await liga(env), d = await pide(env, l + '/datos'); assert.equal(d.j.tickets.length, 1); assert.equal(d.j.reembolsos.length, 2);
@@ -83,3 +83,27 @@ test('la auditoría de una tarjeta', async () => {
 });
 test('las tarjetas solo las ve un administrador', async () => { const env = entorno({ ENVIRONMENT: '', DEV_USER: '', HUB_SECRET: 'k' }), u = btoa(JSON.stringify({ email: 'x@dosbuhos.com', name: 'X' })), ts = String(Math.floor(Date.now() / 1000)), k = await crypto.subtle.importKey('raw', new TextEncoder().encode('k'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${ts}.${JSON.stringify({ email: 'x@dosbuhos.com', name: 'X' })}`))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), H = { 'X-DB-User': u, 'X-DB-Ts': ts, 'X-DB-Sig': sig };
   assert.equal((await worker.fetch(new Request(U + '/api/estado', { headers: H }), env)).status, 200); for (const p of ['/tarjetas', '/tarjetas/1']) assert.equal((await worker.fetch(new Request(U + '/api' + p, { headers: H }), env)).status, 403); });
+
+test('personal, una parte, y quién le debe a quién', async () => {
+  const env = entorno(); await siembra(env, [{ estado: 'facturado', comercio: 'Costco', fecha: '2026-12-10', total: 1000, nombre: 'Eric', creado_por: 'otro@dosbuhos.com' }, { estado: 'manual', motivo: 'sin_portal', comercio: 'Cine', fecha: '2026-12-11', total: 300, nombre: 'Eric' }]);
+  await pide(env, '/tickets/1', 'PUT', { parte: '250', pago: 'empresa' }); let t = await fila(env, 1); assert.deepEqual([t.personal, t.parte, t.reembolso], [0, 250, 'pendiente']);
+  let c = (await pide(env, '/estado')).j.tickets.find((x) => x.id === 1); assert.deepEqual([c.monto_r, c.debe], [250, true], 'Eric le debe a la empresa');
+  await pide(env, '/tickets/1', 'PUT', { pago: 'persona' }); c = (await pide(env, '/estado')).j.tickets.find((x) => x.id === 1); assert.deepEqual([c.monto_r, c.debe], [750, false], 'la empresa le debe a Eric lo que no fue personal');
+  assert.equal((await pide(env, '/tickets/1', 'PUT', { parte: '1000' })).s, 400);
+  await pide(env, '/tickets/2', 'PUT', { personal: true }); t = await fila(env, 2); assert.deepEqual([t.estado, t.motivo, t.reembolso], ['sin_factura', 'personal', ''], 'nadie persigue la factura ni inventa una deuda');
+  assert.ok(!(await pide(env, '/gastos.csv?mes=2026-12')).j.includes('Cine')); assert.ok((await pide(env, '/gastos.csv?ids=2')).j.includes('Cine'));
+  await pide(env, '/tickets/2', 'PUT', { personal: false }); assert.equal((await fila(env, 2)).estado, 'tramite'); assert.equal(env.corridas.length, 1);
+});
+test('varios a la vez, y la categoría se aprende', async () => {
+  const env = entorno(), x = { estado: 'facturado', fecha: '2026-12-10', total: 10, categoria: 'otros' }; await siembra(env, [{ ...x, comercio: 'A' }, { ...x, comercio: 'B' }, { ...x, comercio: 'C' }]);
+  assert.equal((await pide(env, '/tickets/lote', 'POST', { ids: [1, 2], categoria: 'eventos' })).j.cuantos, 2); assert.deepEqual([(await fila(env, 1)).categoria, (await fila(env, 1)).cat_manual, (await fila(env, 3)).categoria], ['eventos', 1, 'otros']);
+  assert.equal((await pide(env, '/tickets/lote', 'POST', { ids: [2, 3], borrar: true })).j.cuantos, 2); assert.equal(await fila(env, 3), null);
+});
+test('la misma foto dos veces es un solo gasto, y un PDF también entra', async () => {
+  const env = entorno(), a = await pide(env, '/tickets?id=abcdefgh1', 'POST', new Uint8Array(3000), 'image/jpeg'), b = await pide(env, '/tickets?id=abcdefgh1', 'POST', new Uint8Array(3000), 'image/jpeg'); assert.equal(a.j.id, b.j.id); assert.equal(env.corridas.length, 1);
+  assert.equal((await pide(env, '/tickets?id=abcdefgh2', 'POST', new Uint8Array(3000), 'application/pdf')).j.foto, 'pdf');
+});
+test('el zip para contabilidad se puede abrir', async () => {
+  const { unzip } = await import('../src/zip.js'), env = entorno(); await siembra(env, [{ estado: 'facturado', comercio: 'Café Ñu', fecha: '2026-12-10', total: 1, xml_key: 'x', foto_key: 'f.jpg' }]); await env.ARCHIVO.put('x', new TextEncoder().encode('<xml/>')); await env.ARCHIVO.put('f.jpg', new Uint8Array([1, 2, 3]));
+  const r = await worker.fetch(new Request(U + '/api/paquete.zip?mes=2026-12'), env), o = {}; for await (const f of unzip(await r.arrayBuffer())) o[f.name] = f.bytes.length; assert.deepEqual(o, { 'T-0001 2026-12-10 Cafe Nu.xml': 6, 'T-0001 2026-12-10 Cafe Nu ticket.jpg': 3 });
+});

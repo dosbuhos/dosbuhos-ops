@@ -1,0 +1,39 @@
+// Photos and PDFs on their way to the server. Each one is saved on the phone first, so a dead signal or a closed app never
+// loses a ticket: whatever did not arrive goes out again when there is a connection.
+import { leeQR } from './qr.js';
+import { pide } from './comun.js';
+
+export const cola = [];
+let avisa = () => {}, alLlegar = async () => {}, corre = false;
+const base = () => new Promise((ok) => { let r; try { r = indexedDB.open('timbre', 1); } catch { return ok(null); } r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+async function guarda(que, x) { const d = await base(); if (!d) return null; return new Promise((ok) => { const t = d.transaction('fotos', que === 'getAll' ? 'readonly' : 'readwrite').objectStore('fotos'), r = que === 'getAll' ? t.getAll() : t[que](x); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }
+
+export async function inicia(pinta, llego) {
+  avisa = pinta; alLlegar = llego; addEventListener('online', () => vacia());
+  for (const x of (await guarda('getAll')) || []) cola.push({ ...x, url: x.tipo === 'application/pdf' ? '' : URL.createObjectURL(x.blob), paso: 'Esperando señal' }); if (cola.length) vacia();
+}
+export async function agrega(files) {
+  for (const f of files) { const x = { id: crypto.randomUUID ? crypto.randomUUID() : `f${Date.now()}${Math.random().toString(36).slice(2)}`, blob: f, tipo: f.type === 'application/pdf' ? f.type : 'foto', en: Date.now() }; await guarda('put', x); cola.unshift({ ...x, url: x.tipo === 'foto' ? URL.createObjectURL(f) : '', paso: 'En fila' }); }
+  avisa(); return vacia();
+}
+export async function quita(id) { const i = cola.findIndex((x) => x.id === id); if (i >= 0) cola.splice(i, 1); await guarda('delete', id); avisa(); }
+export async function vacia() {
+  if (corre) return; corre = true;
+  try { let x; while ((x = cola.findLast ? cola.findLast((y) => !y.error) : [...cola].reverse().find((y) => !y.error))) if (!(await sube(x))) break; } finally { corre = false; avisa(); }
+}
+export function reintenta(id) { const x = cola.find((y) => y.id === id); if (x) { x.error = ''; vacia(); } }
+const lienzo = (img, max, q) => { const e = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return new Promise((r) => c.toBlob(r, 'image/jpeg', q)); };
+// true: went on (sent, or cannot be sent); false: no signal, keep it and stop.
+async function sube(x) {
+  const paso = (p) => { x.paso = p; avisa(); };
+  try {
+    let b = x.blob, mini = null, qr = '', tipo = 'application/pdf';
+    if (x.tipo === 'foto') {
+      paso('Buscando el QR'); const img = await createImageBitmap(x.blob, { imageOrientation: 'from-image' }).catch(() => { throw Object.assign(new Error('El teléfono no pudo abrir esa foto. Toma otra.'), { fatal: 1 }); });
+      qr = x.qr ??= await leeQR(img).catch(() => ''); b = await lienzo(img, 2400, 0.84); mini = await lienzo(img, 200, 0.7); tipo = 'image/jpeg';
+    }
+    paso('Subiendo'); const t = await pide(`api/tickets?${new URLSearchParams({ id: x.id, qr: qr || '' })}`, { method: 'POST', headers: { 'content-type': tipo }, body: b });
+    if (mini) await pide(`api/tickets/${t.id}/mini`, { method: 'PUT', body: mini }).catch(() => {});
+    if (x.url) URL.revokeObjectURL(x.url); await quita(x.id); await alLlegar(t); return true;
+  } catch (e) { if (e.sinRed || !navigator.onLine) { paso('Guardado en el teléfono. Se sube solo cuando haya señal.'); setTimeout(vacia, 30_000); return false; } x.error = e.message; avisa(); return true; }
+}

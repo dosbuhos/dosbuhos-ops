@@ -59,11 +59,17 @@ export const fiscales = (aj) => Object.fromEntries(FISCALES.map((k) => [k, aj['f
 export async function anota(env, id, texto, quien = 'Timbre') {
   await run(env, 'INSERT INTO historial (ticket_id, en, quien, texto) VALUES (?,?,?,?)', id, Date.now(), quien, String(texto).slice(0, 600));
 }
-const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
+const COLUMNAS = new Set(['estado', 'motivo', 'motivo_texto', 'comercio', 'rfc_emisor', 'correo_vendedor', 'telefono', 'fecha', 'total', 'iva', 'propina', 'moneda', 'tarjeta', 'categoria', 'nota', 'url', 'qr', 'datos', 'limite', 'foto_key', 'pantalla_key', 'xml_key', 'pdf_key', 'uuid', 'factura_total', 'intentos', 'corrida', 'avisado', 'pedida_en', 'personal', 'parte', 'pago', 'cat_manual', 'canal', 'tipo', 'reembolso', 'a_quien', 'pagado_en', 'pagado_como', 'pagado_ref', 'pagado_por']);
 export async function cambia(env, id, campos) {
   const ks = Object.keys(campos).filter((k) => COLUMNAS.has(k)); if (!ks.length) return;
   await run(env, `UPDATE tickets SET ${ks.map((k) => k + '=?').join(', ')}, actualizado=? WHERE id=?`, ...ks.map((k) => campos[k] ?? null), Date.now(), id);
 }
+/** What money has to change hands. Business paid by a person: the company owes them. Personal paid by the company: they owe it. */
+export const montoReembolso = (t) => (t.total == null ? 0 : Math.round((t.personal ? t.total : t.pago === 'persona' ? t.total - (t.parte || 0) : t.parte || 0) * 100) / 100);
+export const debe = (t) => t.pago !== 'persona';                       // true: the person owes the company
+export function reembolsoDe(t) { if (t.reembolso === 'pagado') return 'pagado'; const p = !!t.personal || t.parte > 0; return (t.pago === 'persona' && !t.personal) || (t.pago === 'empresa' && p) ? 'pendiente' : ''; }
+/** A personal purchase is only seen by whoever uploaded it and by administrators. */
+export const loVe = (yo, t) => !t.personal || yo.admin || (!!t.creado_por && t.creado_por === yo.email);
 export const COMO = ['transferencia', 'cheque', 'efectivo'];
 export const FOLIO = "'T-' || printf('%04d', (SELECT COALESCE(MAX(id),0)+1 FROM tickets))";
 export const datosDe = (t) => { try { return JSON.parse(t.datos || '{}') || {}; } catch { return {}; } };

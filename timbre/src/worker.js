@@ -2,7 +2,8 @@
 // answers /api/* (signed by the Hub) and /b/* (the signed roll-up link). The job for each ticket is src/flujo.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido } from './comun.js';
+import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe } from './comun.js';
+import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
 import { cruza, pideCargos } from './tarjetas.js';
 import { mandaResumen, paginaResumen, recibeArchivo, paga } from './resumen.js';
@@ -24,23 +25,49 @@ export async function arranca(env, id) {
   const t = await one(env, 'SELECT corrida FROM tickets WHERE id=?', id);
   await env.FLUJO.create({ id: `t${id}-${t.corrida}-${Date.now().toString(36)}`, params: { id, corrida: t.corrida } });
 }
-const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !!t.foto_key, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref });
+const corto = (t) => ({ id: t.id, folio: t.folio, canal: t.canal, tipo: t.tipo, estado: t.estado, motivo: t.motivo, motivo_texto: t.motivo_texto || (t.estado === 'manual' ? MOTIVOS[t.motivo] || '' : ''), creado: t.creado, nombre: t.nombre, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, categoria: t.categoria, limite: t.limite, foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img', personal: !!t.personal, parte: t.parte || 0, pago: t.pago, monto_r: t.reembolso ? montoReembolso(t) : 0, debe: !!t.reembolso && debe(t), mio: t.creado_por, xml: !!t.xml_key, pdf: !!t.pdf_key, nota: t.nota, reembolso: t.reembolso, a_quien: t.a_quien, propina: t.propina, pagado_en: t.pagado_en, pagado_como: t.pagado_como, pagado_ref: t.pagado_ref });
+
+const suyo = (yo, t) => yo.admin || (!!t.creado_por && t.creado_por === yo.email);
+async function borra(env, t) { for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); if (t.foto_key) await env.ARCHIVO.delete(t.foto_key + '.mini'); await run(env, 'UPDATE facturas_correo SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'UPDATE cargos SET ticket_id=NULL WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); }
+/** Business, personal or a part of each, and who paid: from those two answers comes who owes whom. Returns an error or ''. */
+async function reparte(env, t, b, yo) {
+  if (t.reembolso === 'pagado') return 'Ese ya se liquidó. Regresa el pago a pendiente antes de cambiarlo.';
+  const c = { personal: 'personal' in b ? (b.personal ? 1 : 0) : t.personal, parte: 'parte' in b ? num(b.parte) || 0 : 'personal' in b ? 0 : t.parte, pago: 'pago' in b ? (['empresa', 'persona'].includes(b.pago) ? b.pago : '') : t.pago };
+  if (c.personal) c.parte = 0; if (c.parte && t.total != null && c.parte >= t.total) return 'La parte personal tiene que ser menor que el total.';
+  c.reembolso = reembolsoDe({ ...t, ...c, reembolso: '' }); if (c.reembolso && !t.a_quien) c.a_quien = t.nombre || yo.nombre;
+  // A personal purchase needs no factura in the company's name: the search stops. Back to business, it starts again.
+  let sigue = false; if (c.personal && !['facturado', 'leyendo', 'nuevo', 'duplicado', 'recibo'].includes(t.estado)) Object.assign(c, { estado: 'sin_factura', motivo: 'personal', motivo_texto: '', corrida: t.corrida + 1 });
+  else if (!c.personal && t.estado === 'sin_factura' && t.motivo === 'personal') { sigue = t.canal !== 'eeuu'; Object.assign(c, { estado: sigue ? 'tramite' : 'recibo', motivo: '' }); }
+  await cambia(env, t.id, c);
+  if (!!c.personal !== !!t.personal) await anota(env, t.id, c.personal ? 'Lo marcó como personal.' : 'Lo marcó como gasto de la empresa.', yo.nombre); else if (c.parte !== t.parte) await anota(env, t.id, c.parte ? `Puso $${c.parte.toFixed(2)} como personal.` : 'Quitó la parte personal.', yo.nombre);
+  if (c.pago !== t.pago) await anota(env, t.id, c.pago === 'persona' ? `Lo pagó ${c.a_quien || t.a_quien}, de su dinero.` : 'Se pagó con dinero de la empresa.', yo.nombre);
+  if (sigue) await arranca(env, t.id); return '';
+}
+/** The expenses of an export: the ones picked, or a month. Personal ones stay out unless they were picked. */
+async function elegidos(env, yo, url) {
+  const ids = [...new Set((url.searchParams.get('ids') || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 400), mes = /^\d{4}(-\d\d)?$/.test(url.searchParams.get('mes') || '') ? url.searchParams.get('mes') : hoy().slice(0, 7);
+  const ts = ids.length ? await all(env, `SELECT * FROM tickets WHERE id IN (${ids.join(',')}) ORDER BY fecha, id`) : await all(env, "SELECT * FROM tickets WHERE substr(fecha,1,?)=? AND estado<>'duplicado' AND personal=0 ORDER BY fecha, id", mes.length, mes);
+  return { ts: ts.filter((t) => loVe(yo, t)), nombre: ids.length ? `${ids.length} gastos` : `gastos ${mes}` };
+}
+const limpio = (s) => String(s || '').normalize('NFD').replace(/[^\w ]/g, '').trim().slice(0, 40);
 
 async function api(request, env, yo, url) {
   const p = url.pathname.replace(/^\/api/, ''), m = request.method; let r;
   if (p === '/estado' && m === 'GET') {
     const aj = await ajustes(env), ts = await all(env, 'SELECT * FROM tickets ORDER BY COALESCE(NULLIF(fecha,\'\'), date(creado/1000,\'unixepoch\')) DESC, id DESC LIMIT 1500');
-    return json({ yo, hoy: hoy(), categorias: CATEGORIAS, tickets: ts.map(corto), brenda: aj.brenda_nombre || 'Brenda', listo: !!(aj.f_rfc && aj.f_cp && aj.f_razon_social),
+    return json({ yo, hoy: hoy(), categorias: CATEGORIAS, tickets: ts.filter((t) => loVe(yo, t)).map((t) => { const { mio, ...c } = corto(t); return { ...c, mio: mio === yo.email }; }), brenda: aj.brenda_nombre || 'Brenda', listo: !!(aj.f_rfc && aj.f_cp && aj.f_razon_social),
       ajustes: yo.admin ? { ...Object.fromEntries(FISCALES.map((k) => ['f_' + k, aj['f_' + k] || ''])), brenda_nombre: aj.brenda_nombre, brenda_correo: aj.brenda_correo, resumen_dias: aj.resumen_dias, resumen_ultimo: Number(aj.resumen_ultimo || 0) } : null });
   }
   // A new ticket: the photo is the body; the QR the phone read comes in a header field of the query.
   if (p === '/tickets' && m === 'POST') {
-    const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp'].includes(tipo)) return mal('Manda una foto.', 415);
-    const b = await request.arrayBuffer(); if (b.byteLength < 2000 || b.byteLength > 6e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
-    const qr = txt(url.searchParams.get('qr'), 1500), ahora = Date.now(), key = `fotos/${ahora}-${crypto.randomUUID().slice(0, 8)}.${tipo.slice(6).replace('jpeg', 'jpg')}`;
+    const tipo = (request.headers.get('content-type') || '').split(';')[0]; if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(tipo)) return mal('Manda una foto o un PDF.', 415);
+    // The phone gives each photo a name, so one sent twice over a bad signal is stored once.
+    const nombre = /^[\w-]{8,60}$/.test(url.searchParams.get('id') || '') ? 'foto:' + url.searchParams.get('id') : null, ya = nombre && await one(env, 'SELECT * FROM tickets WHERE origen_ref=?', nombre); if (ya) return json(corto(ya));
+    const b = await request.arrayBuffer(); if (b.byteLength < 800 || b.byteLength > 8e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
+    const qr = txt(url.searchParams.get('qr'), 1500), ahora = Date.now(), key = `fotos/${ahora}-${crypto.randomUUID().slice(0, 8)}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[tipo]}`;
     await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } });
     const us = url.searchParams.get('canal') === 'eeuu';
-    const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '');
+    const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien, pago, origen_ref) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '', us ? 'persona' : '', nombre);
     await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
   }
   // An online purchase typed by hand (the flights arrive on their own).
@@ -52,9 +79,19 @@ async function api(request, env, yo, url) {
     const x = await one(env, `INSERT INTO tickets (folio, canal, tipo, creado, actualizado, creado_por, nombre, comercio, fecha, total, moneda, categoria, url, datos, limite) VALUES (${FOLIO}, 'linea', ?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, vuelo ? 'vuelo' : '', ahora, ahora, yo.email, yo.nombre, comercio, fecha, num(b.total), ['MXN', 'USD', 'EUR'].includes(b.moneda) ? b.moneda : 'MXN', vuelo ? 'vuelos' : esCategoria(b.categoria) ? b.categoria : 'otros', t.url, JSON.stringify(datos), limiteDe(t));
     await anota(env, x.id, 'Compra en línea agregada a mano.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
   }
+  // The same change on several at once.
+  if (p === '/tickets/lote' && m === 'POST') {
+    const b = await request.json().catch(() => ({})), ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Number.isInteger))].slice(0, 200); let n = 0, no = 0;
+    if ('categoria' in b && !esCategoria(b.categoria)) return mal('Esa categoría no existe.');
+    for (const id of ids) { const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id); if (!t || !loVe(yo, t)) continue; if ((b.borrar || 'personal' in b) && !suyo(yo, t)) { no++; continue; }
+      if (b.borrar) await borra(env, t); else { if ('categoria' in b) await cambia(env, id, { categoria: b.categoria, cat_manual: 1 }); if ('personal' in b || 'pago' in b) await reparte(env, t, b, yo); } n++; }
+    return n ? json({ ok: true, cuantos: n, no }) : mal(no ? 'Solo quien lo subió o un administrador puede hacer eso.' : 'Elige al menos un gasto.');
+  }
   if ((r = p.match(/^\/tickets\/(\d+)(?:\/(\w+))?$/))) {
-    const t = await one(env, 'SELECT * FROM tickets WHERE id=?', Number(r[1])), a = r[2] || ''; if (!t) return mal('Ese ticket ya no está.', 404);
-    if (!a && m === 'GET') return json({ ...corto(t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    const t = await one(env, 'SELECT * FROM tickets WHERE id=?', Number(r[1])), a = r[2] || ''; if (!t || !loVe(yo, t)) return mal('Ese ticket ya no está.', 404);
+    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    if (a === 'mini' && m === 'PUT') { const b = await request.arrayBuffer(); if (t.foto_key && b.byteLength > 200 && b.byteLength < 90_000) await env.ARCHIVO.put(t.foto_key + '.mini', b, { httpMetadata: { contentType: 'image/jpeg' } }); return json({ ok: true }); }
+    if (a === 'mini' && m === 'GET') { const o = t.foto_key && (await env.ARCHIVO.get(t.foto_key + '.mini') || (/\.pdf$/.test(t.foto_key) ? null : await env.ARCHIVO.get(t.foto_key))); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' } }) : mal('No hay foto.', 404); }
     if (m === 'GET' && ['foto', 'xml', 'pdf', 'pantalla'].includes(a)) {
       const key = t[a + '_key'], o = key && await env.ARCHIVO.get(key); if (!o) return mal('Ese archivo no está.', 404);
       const tipo = { xml: 'application/xml', pdf: 'application/pdf' }[a] || o.httpMetadata?.contentType || 'image/jpeg', nombre = `${t.folio} ${t.comercio.normalize('NFD').replace(/[^\w ]/g, '').trim() || 'factura'}.${a}`;
@@ -65,20 +102,20 @@ async function api(request, env, yo, url) {
       for (const [k, n] of [['comercio', 120], ['nota', 500], ['telefono', 30]]) if (k in b) c[k] = txt(b[k], n);
       if ('total' in b) { c.total = num(b.total); if (b.total && c.total === null) return mal('El total no es un número.'); }
       if ('fecha' in b) { if (b.fecha && !/^\d{4}-\d\d-\d\d$/.test(b.fecha)) return mal('La fecha no se entiende.'); c.fecha = b.fecha || ''; if (c.fecha !== t.fecha) c.limite = limiteDe({ ...t, ...c }); }
-      if ('categoria' in b) { if (!esCategoria(b.categoria)) return mal('Esa categoría no existe.'); c.categoria = b.categoria; }
+      if ('categoria' in b) { if (!esCategoria(b.categoria)) return mal('Esa categoría no existe.'); c.categoria = b.categoria; c.cat_manual = 1; }
       if ('correo_vendedor' in b) { c.correo_vendedor = txt(b.correo_vendedor, 120).toLowerCase(); if (c.correo_vendedor && !/^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/.test(c.correo_vendedor)) return mal('Ese correo no está bien escrito.'); }
       if ('a_quien' in b) c.a_quien = txt(b.a_quien, 80);
-      if ('reembolso' in b && t.reembolso !== 'pagado') { c.reembolso = b.reembolso ? 'pendiente' : ''; if (b.reembolso && !(c.a_quien || t.a_quien)) c.a_quien = t.nombre || yo.nombre; }
+      if (('personal' in b || 'parte' in b) && !suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede hacerlo personal.', 403);
       if ('url' in b) { c.url = b.url ? urlSegura(b.url) : ''; if (b.url && !c.url) return mal('Esa página no se puede abrir.'); if (c.url !== t.url) c.qr = ''; }
       if (b.datos && typeof b.datos === 'object') c.datos = JSON.stringify(Object.fromEntries(Object.entries(b.datos).slice(0, 25).filter(([k, v]) => txt(k, 60) && txt(v)).map(([k, v]) => [txt(k, 60), txt(v)])));
-      await cambia(env, t.id, c); return json({ ok: true });
+      await cambia(env, t.id, c); if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } return json({ ok: true });
     }
-    if (!a && m === 'DELETE') { for (const k of ['foto_key', 'pantalla_key', 'xml_key', 'pdf_key']) if (t[k]) await env.ARCHIVO.delete(t[k]); await run(env, 'DELETE FROM historial WHERE ticket_id=?', t.id); await run(env, 'DELETE FROM tickets WHERE id=?', t.id); return json({ ok: true }); }
+    if (!a && m === 'DELETE') { if (!suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede borrarlo.', 403); await borra(env, t); return json({ ok: true }); }
     if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '' }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
     if (m === 'POST' && a === 'archivo') return recibeArchivo(request, env, t, yo.nombre);
     if (m === 'POST' && a === 'marca') {
       const { que } = await request.json().catch(() => ({})), e = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] }[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
-      if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: 'pendiente', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
+      if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: reembolsoDe({ ...t, pago: t.pago || 'persona' }), pago: t.pago || 'persona', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
       await cambia(env, t.id, { estado: e[0], ...(que === 'pedida' ? { pedida_en: Date.now() } : {}), ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
     }
   }
@@ -89,11 +126,17 @@ async function api(request, env, yo, url) {
     const r = await paga(env, ids, b, yo.nombre); return r.error ? mal(r.error) : json(r);
   }
   if (p === '/gastos.csv' && m === 'GET') {
-    const mes = /^\d{4}-\d\d$/.test(url.searchParams.get('mes') || '') ? url.searchParams.get('mes') : hoy().slice(0, 7), nom = Object.fromEntries(CATEGORIAS);
+    const nom = Object.fromEntries(CATEGORIAS), { ts, nombre } = await elegidos(env, yo, url);
     // A cell that starts like a formula is written as text: a ticket's words must not run in Excel.
     const c = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?\d/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-    const f = (await all(env, "SELECT * FROM tickets WHERE substr(fecha,1,7)=? AND estado<>'duplicado' ORDER BY fecha, id", mes)).map((t) => [t.folio, t.fecha, t.comercio, t.rfc_emisor, nom[t.categoria] || '', t.total, t.iva, t.moneda, { linea: 'En línea', eeuu: 'Estados Unidos' }[t.canal] || 'Físico', t.nombre, t.tarjeta, t.estado === 'facturado' ? 'Sí' : t.canal === 'eeuu' ? 'No aplica' : 'No', t.uuid, { pendiente: 'Pendiente', pagado: 'Pagado' }[t.reembolso] || '', t.reembolso ? t.a_quien : '', t.pagado_en, [t.pagado_como, t.pagado_ref].filter(Boolean).join(' '), t.nota].map(c).join(','));
-    return new Response('\ufeff' + [['Folio', 'Fecha', 'Comercio', 'RFC', 'Categoría', 'Total', 'IVA', 'Moneda', 'Tipo', 'Quién', 'Tarjeta', 'Facturado', 'UUID', 'Reembolso', 'A quién', 'Pagado el', 'Cómo', 'Nota'].map(c).join(','), ...f].join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="gastos ${mes}.csv"` } });
+    const f = ts.map((t) => [t.folio, t.fecha, t.comercio, t.rfc_emisor, nom[t.categoria] || '', t.total, t.iva, t.moneda, t.personal ? t.total : t.parte || '', { linea: 'En línea', eeuu: 'Estados Unidos' }[t.canal] || 'Ticket', t.nombre, t.tarjeta, t.estado === 'facturado' ? 'Sí' : t.canal === 'eeuu' || t.personal ? 'No aplica' : 'No', t.uuid, { pendiente: 'Pendiente', pagado: 'Pagado' }[t.reembolso] || '', t.reembolso ? (debe(t) ? `${t.a_quien} debe a la empresa` : `La empresa debe a ${t.a_quien}`) : '', t.reembolso ? montoReembolso(t) : '', t.pagado_en, [t.pagado_como, t.pagado_ref].filter(Boolean).join(' '), t.nota].map(c).join(','));
+    return new Response('\ufeff' + [['Folio', 'Fecha', 'Comercio', 'RFC', 'Categoría', 'Total', 'IVA', 'Moneda', 'Parte personal', 'Tipo', 'Quién lo subió', 'Tarjeta', 'Facturado', 'UUID', 'Reembolso', 'Quién debe', 'Monto del reembolso', 'Pagado el', 'Cómo', 'Nota'].map(c).join(','), ...f].join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${nombre}.csv"` } });
+  }
+  // Everything the accountants need in one file: XML, PDF and the photo of each one, by folio.
+  if (p === '/paquete.zip' && m === 'GET') {
+    const { ts, nombre } = await elegidos(env, yo, url), hay = ts.filter((t) => t.xml_key || t.pdf_key || t.foto_key); if (!hay.length) return mal('No hay archivos que descargar.', 404);
+    async function* archivos() { for (const t of hay) for (const [k, ext] of [['xml_key', 'xml'], ['pdf_key', 'pdf'], ['foto_key', t.foto_key.split('.').pop()]]) { const o = t[k] && await env.ARCHIVO.get(t[k]); if (o) yield { nombre: `${[t.folio, t.fecha, limpio(t.comercio)].filter(Boolean).join(' ')}${k === 'foto_key' ? ' ticket' : ''}.${ext}`, bytes: new Uint8Array(await o.arrayBuffer()) }; } }
+    return new Response(empaqueta(archivos()), { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${nombre}.zip"` } });
   }
   // The card audit: administrators only, a statement shows everything somebody bought.
   if (/^\/(tarjetas|cargos)(\/|$)/.test(p)) {

@@ -49,7 +49,7 @@ export async function cruza(env, id) {
       // Without the name, a round $500 proves nothing; an odd amount within days, and only one like it, does.
       f = v[0] || (q.length === 1 && c.monto % 10 !== 0 && dif(q[0].fecha, c.fecha) <= 10 ? q[0] : null); }
     if (t) uT.add(t.id); if (f) uF.add(f.uuid);
-    const estado = f || t?.estado === 'facturado' ? 'ok' : ['recibo', 'sin_factura'].includes(t?.estado) ? 'no_lleva' : t ? 'pedida' : 'falta';
+    const estado = t?.personal ? 'no_lleva' : f || t?.estado === 'facturado' ? 'ok' : ['recibo', 'sin_factura'].includes(t?.estado) ? 'no_lleva' : t ? 'pedida' : 'falta';
     await run(env, 'UPDATE cargos SET estado=?, ticket_id=?, uuid=?, factura=? WHERE id=?', estado, t?.id ?? null, f?.uuid ?? null, f?.emisor_nombre || (t ? t.folio : ''), c.id);
   }
 }
