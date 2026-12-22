@@ -21,6 +21,8 @@ Abre en timbre.dosbuhos.com o apps.dosbuhos.com/timbre/. El botón amarillo abre
 - Un recibo de Estados Unidos se reconoce solo: no lleva factura y queda por pagar a quien lo subió.
 - Una foto sin señal se guarda en el teléfono (`public/fotos.js`) y sube sola; cada una lleva su clave, así que no se duplica.
 
+- **Comercios sin portal** (tickets sin QR): se piden a mano por WhatsApp, correo o teléfono, con el mensaje ya escrito. Se marca al tomar la foto (+ → Ticket que se pide a mano) o en el gasto (No hay portal, se pide a mano), y se recuerda junto con el contacto para los siguientes tickets del mismo comercio. Un QR en el ticket nuevo manda sobre lo recordado. `tickets.a_mano`, `tickets.whatsapp`.
+
 ## Cómo corre
 `src/flujo.js` (Workflow, uno por ticket): leer → buscar el portal → intentar → esperar 20 min, 5 h, 20 h → una persona.
 `src/robot.js` abre el portal en Browser Run y Claude elige cada paso. **Ante un CAPTCHA, un inicio de sesión o un pago se detiene**; no trata de

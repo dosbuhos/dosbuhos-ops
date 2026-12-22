@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { entorno, siembra } from './entorno.mjs';
 import worker from '../src/worker.js';
-import { urlSegura, limiteDe, atajo } from '../src/comun.js';
+import { urlSegura, limiteDe, atajo, whatsapp } from '../src/comun.js';
 import { liga, mandaResumen } from '../src/resumen.js';
 import { leer, dondePedir, guardaXML } from '../src/proceso.js';
 
@@ -106,4 +106,25 @@ test('la misma foto dos veces es un solo gasto, y un PDF también entra', async 
 test('el zip para contabilidad se puede abrir', async () => {
   const { unzip } = await import('../src/zip.js'), env = entorno(); await siembra(env, [{ estado: 'facturado', comercio: 'Café Ñu', fecha: '2026-12-10', total: 1, xml_key: 'x', foto_key: 'f.jpg' }]); await env.ARCHIVO.put('x', new TextEncoder().encode('<xml/>')); await env.ARCHIVO.put('f.jpg', new Uint8Array([1, 2, 3]));
   const r = await worker.fetch(new Request(U + '/api/paquete.zip?mes=2026-12'), env), o = {}; for await (const f of unzip(await r.arrayBuffer())) o[f.name] = f.bytes.length; assert.deepEqual(o, { 'T-0001 2026-12-10 Cafe Nu.xml': 6, 'T-0001 2026-12-10 Cafe Nu ticket.jpg': 3 });
+});
+
+test('un número de WhatsApp queda listo para abrir el chat', () => { for (const [a, b] of [['415 123 4567', '524151234567'], ['+52 1 415 123 4567', '524151234567'], ['044 415 123 4567', '524151234567'], ['+1 (512) 555-0101', '15125550101'], ['1234567', ''], ['', '']]) assert.equal(whatsapp(a), b, a); });
+test('sin portal: se pide a mano y se recuerda para el mismo comercio', async () => {
+  const env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'tramite', comercio: 'La Fonda', fecha: '2026-12-20', total: 500, url: 'https://otra-fonda.com' }, { canal: 'fisico', estado: 'nuevo', comercio: 'LA FONDA', fecha: '2026-12-21', total: 300 }, { canal: 'fisico', estado: 'nuevo', comercio: 'La Fonda', fecha: '2026-12-22', total: 200, qr: 'https://lafonda.mx/factura' }]);
+  const va = async (r, m, b) => { const x = await worker.fetch(new Request('http://localhost/api/' + r, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) }), env); return [x.status, await x.json()]; }, t = (id) => env.DB.prepare('SELECT * FROM tickets WHERE id=?').bind(id).first();
+  assert.equal((await va('tickets/1/marca', 'POST', { que: 'directo' }))[0], 200); let a = await t(1); assert.deepEqual([a.estado, a.motivo, a.a_mano, a.corrida], ['manual', 'directo', 1, 1]);
+  assert.equal((await va('tickets/1', 'PUT', { whatsapp: '123' }))[0], 400); assert.equal((await va('tickets/1', 'PUT', { whatsapp: '415 123 4567' }))[0], 200); a = await t(1); assert.equal(a.motivo_texto, 'Se pide por WhatsApp al 415 123 4567.');
+  assert.equal(await dondePedir(env, 2), false); const b = await t(2); assert.deepEqual([b.estado, b.motivo, b.whatsapp, b.a_mano], ['manual', 'directo', '524151234567', 1]);
+  assert.equal(await dondePedir(env, 3), true, 'si este ticket sí trae QR, se intenta el portal'); assert.equal((await t(3)).estado, 'tramite');
+  await va('tickets/2/reintentar', 'POST'); assert.equal((await t(2)).a_mano, -1);
+});
+test('marcado a mano al tomar la foto, o mientras se lee, no busca portal', async () => {
+  const env = entorno(); await siembra(env, []); const r = await worker.fetch(new Request('http://localhost/api/tickets?mano=1&id=abcdefgh1', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: new Uint8Array(1200) }), env), x = await r.json(); assert.equal(r.status, 201);
+  const t = await env.DB.prepare('SELECT * FROM tickets WHERE id=?').bind(x.id).first(); assert.equal(t.a_mano, 1); await env.DB.prepare("UPDATE tickets SET comercio='Tacos Don Pepe', telefono='415 555 0000' WHERE id=?").bind(x.id).run();
+  assert.equal(await dondePedir(env, x.id), false); assert.equal((await env.DB.prepare('SELECT motivo_texto m FROM tickets WHERE id=?').bind(x.id).first()).m, 'Se pide directo al comercio, tel. 415 555 0000.');
+});
+test('quien abre la lista puede guardar el contacto del comercio', async () => {
+  const env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'manual', motivo: 'sin_portal', comercio: 'La Fonda', fecha: '2026-12-20', total: 500 }]); const u = await liga(env);
+  const r = await worker.fetch(new Request(`${u}/contacto/1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ whatsapp: '4151234567', correo_vendedor: '' }) }), env); assert.equal(r.status, 200);
+  const d = await (await worker.fetch(new Request(`${u}/datos`), env)).json(); assert.equal(d.tickets[0].whatsapp, '524151234567');
 });

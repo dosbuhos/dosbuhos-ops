@@ -1,6 +1,6 @@
 // The roll-up for whoever chases facturas by hand (Brenda): an email every few days with what the robot could not get, and
 // the page it links to, where she says what happened with each one. The link is signed and good for 21 days; it opens without the Hub.
-import { all, one, run, COMO, hoy, ajustes, fiscales, firma, montoReembolso, debe, cambia, anota, datosDe, MOTIVOS } from './comun.js';
+import { all, one, run, COMO, hoy, ajustes, fiscales, firma, montoReembolso, debe, cambia, anota, datosDe, MOTIVOS, contacto } from './comun.js';
 import { guardaXML, guardaPDF } from './proceso.js';
 import { clasifica } from './robot.js';
 
@@ -55,7 +55,7 @@ export async function paginaResumen(request, env, url) {
   if (!que) { const r = await env.ASSETS.fetch(new Request(new URL('/lista.html', url))); return new Response(r.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } }); }
   if (!ok) return json({ error: 'La liga ya venció. Usa la del correo más reciente.' }, 403);
   const aj = await ajustes(env), quien = aj.brenda_nombre || 'Brenda';
-  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.url, correo: t.correo_vendedor, telefono: t.telefono, datos: datosDe(t), foto: !!t.foto_key })), reembolsos: (await porPagar(env)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !!t.foto_key })) });
+  if (que === 'datos' && request.method === 'GET') return json({ nombre: quien, fiscal: fiscales(aj), tickets: (await all(env, PENDIENTES)).map((t) => ({ id: t.id, folio: t.folio, estado: t.estado, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, limite: t.limite, motivo: t.motivo_texto || MOTIVOS[t.motivo] || '', url: t.a_mano === 1 ? '' : t.url, correo: t.correo_vendedor, telefono: t.telefono, whatsapp: t.whatsapp, datos: datosDe(t), foto: !t.foto_key ? '' : /\.pdf$/.test(t.foto_key) ? 'pdf' : 'img' })), reembolsos: (await porPagar(env)).map((t) => ({ id: t.id, folio: t.folio, a_quien: t.a_quien, comercio: t.comercio, fecha: t.fecha, total: t.total, moneda: t.moneda, foto: !!t.foto_key })) });
   if (que === 'paga' && request.method === 'POST') { const b = await request.json().catch(() => ({})), debidos = new Set((await porPagar(env)).map((t) => t.id)), r = await paga(env, [...new Set((b.ids || []).map(Number))].filter((i) => debidos.has(i)).slice(0, 80), b, quien); return json(r, r.error ? 400 : 200); }
   const t = await one(env, "SELECT * FROM tickets WHERE id=? AND personal=0 AND (estado IN ('manual','pedida') OR (reembolso='pendiente' AND pago='persona'))", Number(id)); if (!t) return json({ error: 'Esa compra ya no está pendiente.' }, 404);
   if (que === 'foto' && t.foto_key) { const o = await env.ARCHIVO.get(t.foto_key); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } }) : json({ error: 'Sin foto' }, 404); }
@@ -63,8 +63,9 @@ export async function paginaResumen(request, env, url) {
   if (que === 'marca' && request.method === 'POST') {
     const b = await request.json().catch(() => ({}));
     const m = { pedida: ['pedida', 'Ya la pidió.'], no_dan: ['sin_factura', 'El comercio no la da.'], falta: ['manual', 'Sigue sin pedirse.'] }[b.que]; if (!m) return json({ error: 'No se entendió.' }, 400);
-    await cambia(env, t.id, { estado: m[0], ...(m[0] === 'pedida' ? { pedida_en: Date.now() } : {}), ...(b.nota ? { nota: [t.nota, String(b.nota).slice(0, 300)].filter(Boolean).join(' · ') } : {}) }); await anota(env, t.id, m[1] + (b.nota ? ` "${String(b.nota).slice(0, 200)}"` : ''), quien); return json({ ok: true, estado: m[0] });
+    await cambia(env, t.id, { estado: m[0], ...(m[0] === 'pedida' ? { pedida_en: Date.now(), ...(!t.url && !t.a_mano ? { a_mano: 1 } : {}) } : {}), ...(b.nota ? { nota: [t.nota, String(b.nota).slice(0, 300)].filter(Boolean).join(' · ') } : {}) }); await anota(env, t.id, m[1] + (b.nota ? ` "${String(b.nota).slice(0, 200)}"` : ''), quien); return json({ ok: true, estado: m[0] });
   }
+  if (que === 'contacto' && request.method === 'POST') { const c = contacto(t, await request.json().catch(() => ({}))); if (c.error) return json(c, 400); await cambia(env, t.id, c); await anota(env, t.id, 'Guardó el contacto del comercio.', quien); return json({ ok: true }); }
   if (que === 'archivo' && request.method === 'POST') return recibeArchivo(request, env, t, quien);
   return json({ error: 'No existe.' }, 404);
 }

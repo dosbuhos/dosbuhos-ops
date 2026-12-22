@@ -2,7 +2,7 @@
 // answers /api/* (signed by the Hub) and /b/* (the signed roll-up link). The job for each ticket is src/flujo.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe } from './comun.js';
+import { all, one, run, COMO, CATEGORIAS, esCategoria, FISCALES, FOLIO, MOTIVOS, ajustes, fiscales, anota, cambia, datosDe, urlSegura, hoy, limiteDe, conocido, montoReembolso, debe, reembolsoDe, loVe, contacto, comoPedir, deAntes } from './comun.js';
 import { empaqueta } from './zip.js';
 import { revisaCorreo, sinRespuesta } from './correo.js';
 import { cruza, pideCargos } from './tarjetas.js';
@@ -66,9 +66,9 @@ async function api(request, env, yo, url) {
     const b = await request.arrayBuffer(); if (b.byteLength < 800 || b.byteLength > 8e6) return mal('La foto no llegó bien. Intenta otra vez.', 413);
     const qr = txt(url.searchParams.get('qr'), 1500), ahora = Date.now(), key = `fotos/${ahora}-${crypto.randomUUID().slice(0, 8)}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[tipo]}`;
     await env.ARCHIVO.put(key, b, { httpMetadata: { contentType: tipo } });
-    const us = url.searchParams.get('canal') === 'eeuu';
-    const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien, pago, origen_ref) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '', us ? 'persona' : '', nombre);
-    await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
+    const us = url.searchParams.get('canal') === 'eeuu', mano = !us && url.searchParams.get('mano') === '1';
+    const x = await one(env, `INSERT INTO tickets (folio, canal, creado, actualizado, creado_por, nombre, qr, foto_key, moneda, reembolso, a_quien, pago, origen_ref, a_mano) VALUES (${FOLIO}, ?, ?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`, us ? 'eeuu' : 'fisico', ahora, ahora, yo.email, yo.nombre, us ? '' : qr, key, us ? 'USD' : 'MXN', us ? 'pendiente' : '', us ? yo.nombre : '', us ? 'persona' : '', nombre, mano ? 1 : 0);
+    await anota(env, x.id, us ? 'Recibo de Estados Unidos, por reembolsar.' : mano ? 'Ticket recibido. Se pide a mano.' : qr ? 'Ticket recibido, con QR.' : 'Ticket recibido.', yo.nombre); await arranca(env, x.id); return json(corto(x), 201);
   }
   // An online purchase typed by hand (the flights arrive on their own).
   if (p === '/linea' && m === 'POST') {
@@ -89,7 +89,7 @@ async function api(request, env, yo, url) {
   }
   if ((r = p.match(/^\/tickets\/(\d+)(?:\/(\w+))?$/))) {
     const t = await one(env, 'SELECT * FROM tickets WHERE id=?', Number(r[1])), a = r[2] || ''; if (!t || !loVe(yo, t)) return mal('Ese ticket ya no está.', 404);
-    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
+    if (!a && m === 'GET') return json({ ...corto(t), mio: t.creado_por === yo.email, puede: suyo(yo, t), rfc_emisor: t.rfc_emisor, correo_vendedor: t.correo_vendedor || conocido(t)?.correo || '', telefono: t.telefono, whatsapp: t.whatsapp, a_mano: t.a_mano, iva: t.iva, propina: t.propina, tarjeta: t.tarjeta, url: t.url, qr: t.qr, datos: datosDe(t), uuid: t.uuid, factura_total: t.factura_total, intentos: t.intentos, pantalla: !!t.pantalla_key, fiscal: fiscales(await ajustes(env)), historial: await all(env, 'SELECT en, quien, texto FROM historial WHERE ticket_id=? ORDER BY id DESC LIMIT 40', t.id) });
     if (a === 'mini' && m === 'PUT') { const b = await request.arrayBuffer(); if (t.foto_key && b.byteLength > 200 && b.byteLength < 90_000) await env.ARCHIVO.put(t.foto_key + '.mini', b, { httpMetadata: { contentType: 'image/jpeg' } }); return json({ ok: true }); }
     if (a === 'mini' && m === 'GET') { const o = t.foto_key && (await env.ARCHIVO.get(t.foto_key + '.mini') || (/\.pdf$/.test(t.foto_key) ? null : await env.ARCHIVO.get(t.foto_key))); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' } }) : mal('No hay foto.', 404); }
     if (m === 'GET' && ['foto', 'xml', 'pdf', 'pantalla'].includes(a)) {
@@ -99,11 +99,11 @@ async function api(request, env, yo, url) {
     }
     if (!a && m === 'PUT') {
       const b = await request.json().catch(() => ({})), c = {};
-      for (const [k, n] of [['comercio', 120], ['nota', 500], ['telefono', 30]]) if (k in b) c[k] = txt(b[k], n);
+      for (const [k, n] of [['comercio', 120], ['nota', 500]]) if (k in b) c[k] = txt(b[k], n);
       if ('total' in b) { c.total = num(b.total); if (b.total && c.total === null) return mal('El total no es un número.'); }
       if ('fecha' in b) { if (b.fecha && !/^\d{4}-\d\d-\d\d$/.test(b.fecha)) return mal('La fecha no se entiende.'); c.fecha = b.fecha || ''; if (c.fecha !== t.fecha) c.limite = limiteDe({ ...t, ...c }); }
       if ('categoria' in b) { if (!esCategoria(b.categoria)) return mal('Esa categoría no existe.'); c.categoria = b.categoria; c.cat_manual = 1; }
-      if ('correo_vendedor' in b) { c.correo_vendedor = txt(b.correo_vendedor, 120).toLowerCase(); if (c.correo_vendedor && !/^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/.test(c.correo_vendedor)) return mal('Ese correo no está bien escrito.'); }
+      const k = contacto(t, b); if (k.error) return mal(k.error); Object.assign(c, k);
       if ('a_quien' in b) c.a_quien = txt(b.a_quien, 80);
       if (('personal' in b || 'parte' in b) && !suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede hacerlo personal.', 403);
       if ('url' in b) { c.url = b.url ? urlSegura(b.url) : ''; if (b.url && !c.url) return mal('Esa página no se puede abrir.'); if (c.url !== t.url) c.qr = ''; }
@@ -111,12 +111,19 @@ async function api(request, env, yo, url) {
       await cambia(env, t.id, c); if ('personal' in b || 'parte' in b || 'pago' in b) { const e = await reparte(env, { ...t, ...c }, b, yo); if (e) return mal(e); } return json({ ok: true });
     }
     if (!a && m === 'DELETE') { if (!suyo(yo, t)) return mal('Solo quien lo subió o un administrador puede borrarlo.', 403); await borra(env, t); return json({ ok: true }); }
-    if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '' }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
+    if (m === 'POST' && a === 'reintentar') { if (t.estado === 'facturado') return mal('Esa ya está facturada.'); const seguir = t.estado === 'enviada' || t.motivo === 'sin_archivo'; await cambia(env, t.id, { estado: t.foto_key && (!t.comercio || t.canal === 'eeuu') ? 'leyendo' : seguir ? 'enviada' : 'tramite', motivo: '', motivo_texto: '', ...(t.a_mano === 1 ? { a_mano: -1 } : {}) }); await anota(env, t.id, 'Pidió intentar otra vez.', yo.nombre); await arranca(env, t.id); return json({ ok: true }); }
     if (m === 'POST' && a === 'archivo') return recibeArchivo(request, env, t, yo.nombre);
     if (m === 'POST' && a === 'marca') {
-      const { que } = await request.json().catch(() => ({})), e = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] }[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
+      const { que } = await request.json().catch(() => ({}));
+      // No portal here: a person asks. While the photo is still being read it is only noted, and the run stops by itself.
+      if (que === 'directo') {
+        if (t.canal === 'eeuu' || t.personal || ['facturado', 'duplicado', 'recibo'].includes(t.estado)) return mal('No se puede cambiar así.');
+        const antes = await deAntes(env, t), k = { a_mano: 1, whatsapp: t.whatsapp || antes.whatsapp || '', correo_vendedor: t.correo_vendedor || antes.correo || '' }, leyendo = ['nuevo', 'leyendo'].includes(t.estado);
+        await cambia(env, t.id, leyendo ? { a_mano: 1 } : { ...k, estado: 'manual', motivo: 'directo', motivo_texto: comoPedir({ ...t, ...k }), corrida: t.corrida + 1 }); await anota(env, t.id, 'Se pide a mano, directo al comercio.', yo.nombre); return json({ ok: true, estado: leyendo ? t.estado : 'manual' });
+      }
+      const e = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] }[que]; if (!e || t.estado === 'facturado') return mal('No se puede cambiar así.');
       if (t.canal === 'eeuu' && que === 'distinto') { await cambia(env, t.id, { estado: 'recibo', reembolso: reembolsoDe({ ...t, pago: t.pago || 'persona' }), pago: t.pago || 'persona', motivo_texto: '' }); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: 'recibo' }); }
-      await cambia(env, t.id, { estado: e[0], ...(que === 'pedida' ? { pedida_en: Date.now() } : {}), ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
+      await cambia(env, t.id, { estado: e[0], ...(que === 'pedida' ? { pedida_en: Date.now(), ...(!t.url && !t.a_mano ? { a_mano: 1 } : {}) } : {}), ...(que === 'manual' ? {} : { motivo: '', motivo_texto: '' }) }); await run(env, 'UPDATE tickets SET corrida=corrida+1 WHERE id=?', t.id); await anota(env, t.id, e[1], yo.nombre); return json({ ok: true, estado: e[0] });
     }
   }
   // Paying people back: several receipts settled with one transfer or check.

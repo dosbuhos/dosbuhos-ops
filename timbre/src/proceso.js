@@ -3,7 +3,7 @@ import { parseCFDI } from './cfdi.js';
 import { leeTicket, buscaPortal } from './leer.js';
 import { pide, herramienta } from './claude.js';
 import { tramita, HERRAMIENTA, SISTEMA } from './robot.js';
-import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS } from './comun.js';
+import { all, one, run, cambia, anota, ajustes, fiscales, conocido, atajo, urlSegura, limiteDe, datosDe, hoy, MOTIVOS, comoPedir, deAntes } from './comun.js';
 
 export async function aManual(env, id, motivo, texto) {
   await cambia(env, id, { estado: 'manual', motivo, motivo_texto: String(texto || MOTIVOS[motivo] || '').slice(0, 300) });
@@ -47,13 +47,15 @@ export async function leer(env, id) {
 
 export async function dondePedir(env, id) {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), c = conocido(t);
+  // Plenty of vendors have no portal: a person said so on this ticket, or on an earlier one from the same place.
+  const antes = await deAntes(env, t), whats = t.whatsapp || antes.whatsapp || '', correo = t.correo_vendedor || antes.correo || c?.correo || '', suyo = { whatsapp: whats, correo_vendedor: correo };
+  if (t.a_mano === 1 || (antes.a_mano === 1 && t.a_mano !== -1 && !urlSegura(t.qr) && !t.url)) { await cambia(env, id, { ...suyo, a_mano: 1 }); await aManual(env, id, 'directo', comoPedir({ ...t, ...suyo })); return false; }
   let url = urlSegura(t.qr) || t.url || c?.url || '', de = urlSegura(t.qr) ? 'del QR' : 'del ticket';
   if (!url && t.rfc_emisor) url = (await one(env, "SELECT p.url FROM portales p JOIN tickets k ON k.url LIKE '%' || p.host || '%' WHERE k.rfc_emisor=? AND p.exitos>0 LIMIT 1", t.rfc_emisor))?.url || '';
   if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'por búsqueda'; }
-  const correo = t.correo_vendedor || c?.correo || '';
-  if (!url) { await cambia(env, id, { correo_vendedor: correo }); await aManual(env, id, 'sin_portal', correo ? `No hay portal; se pide a ${correo}.` : MOTIVOS.sin_portal); return false; }
-  if (c?.captcha) { await cambia(env, id, { url, correo_vendedor: correo }); await aManual(env, id, 'captcha', MOTIVOS.captcha); return false; }
-  await cambia(env, id, { url: atajo(url), correo_vendedor: correo, estado: 'tramite', motivo: '', motivo_texto: '' });
+  if (!url) { await cambia(env, id, suyo); await aManual(env, id, 'sin_portal', comoPedir({ ...t, ...suyo })); return false; }
+  if (c?.captcha) { await cambia(env, id, { url, ...suyo }); await aManual(env, id, 'captcha', MOTIVOS.captcha); return false; }
+  await cambia(env, id, { url: atajo(url), ...suyo, estado: 'tramite', motivo: '', motivo_texto: '' });
   await anota(env, id, `Portal: ${new URL(url).hostname} (${de}).`); return true;
 }
 

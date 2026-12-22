@@ -1,11 +1,12 @@
 // Reading the ticket photo: who sold it, when, how much, the codes their portal will ask for, and where to ask.
 import { pide, herramienta, texto } from './claude.js';
-import { CATEGORIAS, esCategoria, urlSegura } from './comun.js';
+import { CATEGORIAS, esCategoria, urlSegura, whatsapp } from './comun.js';
 
 const TOOL = { name: 'ticket', description: 'Guarda lo que dice el ticket.', input_schema: { type: 'object', required: ['es_ticket', 'comercio', 'categoria', 'pais'], properties: {
   es_ticket: { type: 'boolean', description: 'false si la foto no es un ticket, recibo o comprobante de compra' },
   comercio: { type: 'string', description: 'Nombre comercial como aparece' }, pais: { type: 'string', enum: ['MX', 'US', 'otro'], description: 'País donde se hizo la compra, por la dirección, el teléfono, el impuesto (IVA o sales tax) y la moneda' }, rfc: { type: 'string', description: 'RFC del vendedor, o vacío' },
   correo: { type: 'string', description: 'Correo del vendedor si viene impreso, o vacío' }, telefono: { type: 'string' },
+  whatsapp: { type: 'string', description: 'WhatsApp para pedir la factura, impreso o escrito a mano en el ticket, o vacío. No el de reservaciones o pedidos.' }, factura_directa: { type: 'boolean', description: 'true solo si el ticket dice, impreso o a mano, que la factura se pide por WhatsApp, correo, teléfono o en caja, y no trae página para facturar' },
   fecha: { type: 'string', description: 'AAAA-MM-DD' }, total: { type: 'number', description: 'Total de la compra sin propina; en recibos de Estados Unidos, lo pagado al final con propina' }, iva: { type: 'number' }, propina: { type: 'number' },
   moneda: { type: 'string', enum: ['MXN', 'USD', 'EUR'] }, tarjeta: { type: 'string', description: 'Últimos 4 dígitos de la tarjeta, o vacío' },
   url_facturacion: { type: 'string', description: 'Página para facturar impresa en el ticket, o vacío' },
@@ -20,7 +21,7 @@ export function limpiaLectura(o) {
   const correo = lim(o.correo, 120).toLowerCase(), datos = {};
   for (const c of Array.isArray(o.codigos) ? o.codigos.slice(0, 20) : []) if (c?.nombre && c?.valor) datos[lim(c.nombre, 60)] = lim(c.valor, 200);
   return { es_ticket: o.es_ticket !== false, comercio: lim(o.comercio, 120), rfc_emisor: lim(o.rfc, 13).toUpperCase(),
-    correo_vendedor: /^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/.test(correo) ? correo : '', telefono: lim(o.telefono, 30),
+    correo_vendedor: /^[^\s@<>,]+@[^\s@<>,]+\.[a-z]{2,}$/.test(correo) ? correo : '', telefono: lim(o.telefono, 30), whatsapp: whatsapp(o.whatsapp), a_mano: o.factura_directa === true && !urlSegura(o.url_facturacion) ? 1 : 0,
     fecha: /^\d{4}-\d\d-\d\d$/.test(o.fecha || '') ? o.fecha : '', total: num(o.total), iva: num(o.iva), propina: num(o.propina),
     moneda: ['MXN', 'USD', 'EUR'].includes(o.moneda) ? o.moneda : 'MXN', tarjeta: (lim(o.tarjeta, 30).match(/\d{4}$/) || [''])[0],
     pais: ['US', 'otro'].includes(o.pais) ? o.pais : 'MX', url: urlSegura(o.url_facturacion), dias: Number(o.dias_para_facturar) || 0, datos, categoria: esCategoria(o.categoria) ? o.categoria : 'otros' };

@@ -24,9 +24,27 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copia]'); if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.copia); const m = b.querySelector('em'); m.textContent = 'Copiado'; setTimeout(() => { m.textContent = 'Copiar'; }, 1500); } catch { toast('No se pudo copiar. Mantén presionado el texto para copiarlo.', 'mal'); }
 });
+const PARA_FACTURAR = ['Razón social', 'RFC', 'Código postal', 'Régimen fiscal', 'Uso de CFDI', 'Correo'];
+/** The same request for WhatsApp. Without a number, WhatsApp asks which chat to use. */
+export function whatsVendedor(t, f) {
+  const m = ['Buen día. Les pido por favor la factura de esta compra:', '', [t.comercio, dia(t.fecha, true)].filter(Boolean).join(', '), `Total: ${pesos(t.total, t.moneda)}`, ...Object.entries(t.datos || {}).map(([k, v]) => `${k}: ${v}`), '', '*Datos para facturar*', ...paresFiscales(f).filter(([k, v]) => v && PARA_FACTURAR.includes(k)).map(([k, v]) => `${k}: ${v}`), '', `¿Me mandan el XML y el PDF${f.correo ? ` a ${f.correo}` : ''}, por favor? Gracias.`].join('\n');
+  return `https://wa.me/${t.whatsapp || ''}?text=${encodeURIComponent(m)}`;
+}
+/** Every way to ask this vendor directly, best one first. */
+export const pedirDirecto = (t, f, pri = true) => { const l = [];
+  if (t.whatsapp || !t.correo) l.push([whatsVendedor(t, f), t.whatsapp ? 'Pedirla por WhatsApp' : 'Escribirle por WhatsApp']);
+  if (t.correo) l.push([correoVendedor(t, f), 'Pedirla por correo']); if (t.telefono) l.push([`tel:${t.telefono.replace(/[^\d+]/g, '')}`, `Llamar al ${t.telefono}`]);
+  return l.map(([u, x], i) => `<a class="btn ${pri && !i ? 'pri' : ''} grande ancho" href="${esc(u)}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener" data-correo'}>${esc(x)}</a>`).join('') + (t.foto && t.foto !== 'pdf' && puedeMandar ? `<button type="button" class="btn grande ancho" data-manda-foto="${esc(t.fotoUrl)}">Mandar la foto del ticket</button>` : ''); };
+export const pideContacto = (t) => `<form class="pila" data-contacto="${t.id}"><p class="note">Si sabes a quién se le pide, guárdalo. Timbre lo usa también la próxima vez.</p><label>WhatsApp del comercio<input name="whatsapp" inputmode="tel" autocomplete="off" placeholder="415 123 4567"></label><label>Correo del comercio<input name="correo_vendedor" type="email" autocomplete="off"></label><button class="btn ancho">Guardar contacto</button></form>`;
+// wa.me carries text only, so on a phone the photo goes through the share sheet.
+const puedeMandar = (() => { try { return matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; } })();
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-manda-foto]'); if (!b) return; b.disabled = true;
+  try { const r = await fetch(b.dataset.mandaFoto); if (!r.ok) throw new Error(); const x = await r.blob(); await navigator.share({ files: [new File([x], 'ticket.jpg', { type: x.type || 'image/jpeg' })] }); } catch (x) { if (x?.name !== 'AbortError') toast('No se pudo mandar la foto. Intenta otra vez.', 'mal'); } finally { b.disabled = false; }
+});
 /** A ready email to the vendor, opened in Gmail for the person to review and send. */
 export function correoVendedor(t, f) {
   const d = Object.entries(t.datos || {}).map(([k, v]) => `${k}: ${v}`);
-  const cuerpo = ['Buen día:', '', 'Les pido por favor la factura (CFDI 4.0) de esta compra:', '', `Fecha: ${dia(t.fecha, true)}${t.fecha ? ' de ' + t.fecha.slice(0, 4) : ''}`, `Total: ${pesos(t.total, t.moneda)}`, ...d, '', 'Datos para facturar:', ...paresFiscales(f).filter(([k, v]) => v && ['Razón social', 'RFC', 'Código postal', 'Régimen fiscal', 'Uso de CFDI', 'Correo'].includes(k)).map(([k, v]) => `${k}: ${v}`), '', 'Necesitamos el XML y el PDF. Muchas gracias.'].join('\n');
+  const cuerpo = ['Buen día:', '', 'Les pido por favor la factura (CFDI 4.0) de esta compra:', '', `Fecha: ${dia(t.fecha, true)}${t.fecha ? ' de ' + t.fecha.slice(0, 4) : ''}`, `Total: ${pesos(t.total, t.moneda)}`, ...d, '', 'Datos para facturar:', ...paresFiscales(f).filter(([k, v]) => v && PARA_FACTURAR.includes(k)).map(([k, v]) => `${k}: ${v}`), '', 'Necesitamos el XML y el PDF. Muchas gracias.'].join('\n');
   return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(t.correo_vendedor || t.correo)}&su=${encodeURIComponent(`Solicitud de factura · ${t.comercio}${t.fecha ? ' · ' + t.fecha : ''}`)}&body=${encodeURIComponent(cuerpo)}`;
 }
