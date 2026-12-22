@@ -866,6 +866,9 @@ hand-written, not generated), scored by `src/kpis.js`:
   touched. Velada (Cancelada) and CRM (Perdida) ones are noticed by `cancelacionesDe`, dated from their history; the rest are marked by hand.
   He can't turn in the report while one has no reason. Eric can waive the deduction ("No restar"). An event that only got smaller after its
   month was approved is not handled.
+- **A visit is outreach** (22 Dec 2026): with someone who may buy or who can send clients (`CLASES.visita`), and it carries a next step.
+  Coordinating an event already sold can't be saved. A second visit to the same place in the month, "Otro aliado" and a client who already
+  bought count but are marked "Por revisar"; Eric can say "No cuenta".
 - He logs only visits, small sales and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
   changes in the CRM or Velada do not move it; "Reabrir" brings it back to live data.
 - December 2026 is a trial month; January 2027 is the first that counts (`DESDE`, `OFICIAL`).

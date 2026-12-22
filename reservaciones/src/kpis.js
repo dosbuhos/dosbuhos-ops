@@ -17,7 +17,11 @@ export const METAS = { ventas: 160_000, minimo: 80_000, piso: 40_000, tope: 140,
 /** Commission by the month's total, same steps as Velada's `luisTramos` (cotizador/public/reglas.js). */
 export const TRAMOS = [{ hasta: 80_000, pct: 0 }, { hasta: 150_000, pct: 3 }, { hasta: 250_000, pct: 4 }, { hasta: Infinity, pct: 5 }];
 export const NIVELES = [[96, 'Sobresaliente'], [80, 'Progresando'], [64, 'En desarrollo'], [-Infinity, 'Por debajo del estándar']];
-export const CLASES = { visita: ['Hotel', 'Planner', 'Agencia', 'Fotógrafo', 'Florista', 'Empresa', 'Venue', 'Feria'], vino: ['Botellas', 'Club'], venta: ['Recorrido privado', 'Pedida de mano', 'Evento pequeño', 'Restaurante'] };
+/** A visit is outreach: with someone who may buy, or with someone who can send clients. Coordinating an event already sold is
+ *  not one, whoever it is with (Eric, 22 Dec 2026, about a wedding DJ). OTRO counts, marked for Eric. */
+export const OTRO = 'Otro aliado';
+const VISITAS = { aliado: ['Hotel o concierge', 'Wedding planner', 'Agencia o tour operador', 'Venue o hacienda', 'Renta de casas', 'Fotógrafo o video', 'Florista', 'Oficina de turismo', 'Feria o networking', OTRO], cliente: ['Empresa', 'Pareja', 'Familia', 'Club u organización'] };
+export const CLASES = { visita: VISITAS, vino: ['Botellas', 'Club'], venta: ['Recorrido privado', 'Pedida de mano', 'Evento pequeño', 'Restaurante'] };
 /** Counted for now, but flagged for Eric to decide (22 Dec 2026: "Allow it and we can revisit"). */
 export const POR_REVISAR = 'Restaurante';
 /** Why an event fell through. */
@@ -143,7 +147,7 @@ async function hechosDe(env, persona, mes, ahora) {
     todo(`SELECT id, canal, fuente, nombre, pregunta, creada, ruta_en, estado, valor, valor_fijo FROM conversaciones
       WHERE asignado = ? AND unida_a = '' AND area = 'eventos' AND tipo NOT IN ('proveedor', 'servicio') AND estado <> 'descartado'`, persona),
     todo(`SELECT h.conv, h.estado, h.quien, h.en FROM conv_historial h JOIN conversaciones c ON c.id = h.conv WHERE c.asignado = ? ORDER BY h.en, h.id`, persona),
-    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, contacto, telefono, trato, aviso, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
+    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, contacto, telefono, trato, aviso, siguiente, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
     env.DB.prepare('SELECT * FROM kpi_meses WHERE persona = ? AND mes = ?').bind(persona, mes).first(),
     todo('SELECT id, accion, ref, cliente, monto FROM kpi_ajustes WHERE persona = ? AND mes = ? ORDER BY id', persona, mes),
     todo('SELECT cliente, fecha FROM kpi_tratos WHERE persona = ?', persona),
@@ -211,9 +215,9 @@ async function hechosDe(env, persona, mes, ahora) {
   const semanas = semanasDe(mes), dias = new Set([...hist.filter((h) => String(h.quien).startsWith(P.firma)).map((h) => fechaLocal(h.en)), ...regs.map((r) => r.fecha)]);
   const porSemana = semanas.map((l) => ({ lunes: l, dias: Math.min(METAS.porSemana, [...dias].filter((d) => lunesDe(d) === l).length) }));
 
-  const visitas = regs.filter((r) => r.tipo === 'visita'), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
+  const visitas = regs.filter((r) => r.tipo === 'visita').map((r) => ({ ...r, ref: `rg:${r.id}`, fuera: quitadas.has(`rg:${r.id}`), revisar: !!r.aviso })), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
   const hechos = {
-    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), canceladas: cancelaciones.reduce((s, x) => s + (x.resta ? x.monto : 0), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.length,
+    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), canceladas: cancelaciones.reduce((s, x) => s + (x.resta ? x.monto : 0), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.filter((v) => !v.fuera).length, visitasRevisar: visitas.filter((v) => v.revisar && !v.fuera).length,
     aTiempo: respuestas.filter((r) => r.aTiempo).length, consultas: respuestas.length, movimientos: porSemana.reduce((s, x) => s + x.dias, 0), movimientosMeta: semanas.length * METAS.porSemana,
     reporte: !fila?.entregado ? 0 : fechaLocal(fila.entregado) <= limite ? 100 : 50, vino: vinos.reduce((s, r) => s + r.monto, 0),
     conducta: fila ? !!fila.conducta : true, incidencias: fila?.incidencias || 0,
@@ -265,8 +269,10 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
   if (metodo !== 'POST') return mal('No existe', 404);
 
   if (ruta === '/kpis/registro') {
-    const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), trato = tipo === 'venta' ? txt(b.trato, 200) : '', fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a0 = txt(b.quien, 120), nota = txt(b.nota, 600), monto = entero(b.monto), foto = String(b.foto || '');
-    const tratos = tipo === 'venta' ? await tratosDe(env, persona) : [], elegido = trato ? tratos.find((x) => x.ref === trato && x.suyo) : null, a = elegido ? elegido.cliente : a0; let aviso = '';
+    const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), trato = tipo === 'venta' ? txt(b.trato, 200) : '', fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a0 = txt(b.quien, 120), nota = txt(b.nota, 600), siguiente = tipo === 'visita' ? txt(b.siguiente, 300) : '', monto = entero(b.monto), foto = String(b.foto || '');
+    if (tipo === 'visita' && b.para === 'evento') return mal('Coordinar un evento ya vendido no es visita de campo: es parte de atender esa venta.');
+    if (tipo === 'visita' && !(b.para in VISITAS)) return mal('Elige para qué fue la visita.');
+    const tratos = tipo === 'vino' ? [] : await tratosDe(env, persona), elegido = trato ? tratos.find((x) => x.ref === trato && x.suyo) : null, a = elegido ? elegido.cliente : a0; let aviso = '';
     if (trato && !elegido) return mal('Ese evento ya no está en la lista. Vuelve a abrirla.');
     if (!a) return mal(tipo === 'visita' ? 'Escribe a quién visitaste.' : 'Escribe a quién le vendiste.');
     if (!esFecha(fecha) || fecha > hoy) return mal('Elige un día que ya pasó o el de hoy.');
@@ -274,6 +280,8 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     if (dinero && (monto <= 0 || monto > 5_000_000)) return mal('Escribe el monto de la venta, sin IVA.');
     if (tipo === 'visita' && contacto.length < 2) return mal('Escribe con quién hablaste.');
     if (tipo === 'visita' && nota.length < 5) return mal('Escribe en pocas palabras qué salió de la visita.');
+    if (tipo === 'visita' && siguiente.length < 5) return mal('Escribe cuál es el siguiente paso.');
+    const clases = tipo === 'visita' ? VISITAS[b.para] : CLASES[tipo]; if (tipo === 'visita' && !clases.includes(b.clase)) return mal(b.para === 'aliado' ? 'Elige qué tipo de aliado es.' : 'Elige qué tipo de cliente es.');
     if (foto && (foto.length > 700_000 || !/^[A-Za-z0-9+/=]+$/.test(foto))) return mal('La foto es muy grande. Prueba con otra.');
     if (elegido) {   // a payment is never a sale; only something new the client added is, and Eric looks at it
       if (b.que !== 'extra') return mal(`Los pagos no se registran: ${a} ya contó${elegido.fecha ? ` en ${mesDicho(elegido.fecha)}` : ''}.`);
@@ -290,8 +298,13 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
       if (volvio) aviso = `Este cliente canceló un evento de ${mesDicho(volvio.mes_venta)}`;
       else if (cerca.length) aviso = `Se parece a ${cerca[0].cliente}`.slice(0, 160);
     }
-    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono, trato, aviso) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(persona, tipo, fecha, a, elegido ? 'Servicio adicional' : CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120), elegido ? trato : '', aviso).run();
+    if (!ya && tipo === 'visita') {   // what Eric should look at; it counts until he says it does not
+      const evento = tratos.find((x) => parecido(x.cliente, a) === 2 || parecido(x.cliente, contacto) === 2);
+      const otra = ((await env.DB.prepare("SELECT quien, fecha FROM kpi_registros WHERE persona = ? AND tipo = 'visita' AND substr(fecha, 1, 7) = ?").bind(persona, m).all()).results || []).find((x) => parecido(x.quien, a) === 2);
+      if (evento) aviso = `Es cliente de un evento ya vendido: ${evento.cliente}`.slice(0, 160); else if (otra) aviso = 'Segunda visita al mismo lugar este mes'; else if (b.clase === OTRO) aviso = 'No está en la lista de aliados';
+    }
+    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono, trato, aviso, siguiente) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(persona, tipo, fecha, a, elegido ? 'Servicio adicional' : clases.includes(b.clase) ? b.clase : clases[0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120), elegido ? trato : '', aviso, siguiente).run();
     return conYo(m);
   }
   if (ruta === '/kpis/registro/quitar') {

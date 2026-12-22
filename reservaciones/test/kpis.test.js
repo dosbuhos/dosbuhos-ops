@@ -66,7 +66,7 @@ test('a month from the CRM and Velada: no sale twice, no estimate as a sale, onl
 
 test('Luis logs and turns in; only the owner approves, and an approved month no longer moves', async () => {
   const { a, env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' };
-  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = { tipo: 'visita', quien: 'Hotel Rosa', contacto: 'Ema Paz', clase: 'Hotel', fecha: '2027-01-20', nota: 'Quiere tarifas.' };
+  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = { tipo: 'visita', quien: 'Hotel Rosa', contacto: 'Ema Paz', clase: 'Hotel o concierge', para: 'aliado', siguiente: 'Mandar tarifas', fecha: '2027-01-20', nota: 'Quiere tarifas.' };
   let r = await post('/registro', V, luis, T('2027-01-20')); assert.equal(r.cuerpo.hechos.visitas, 1);
   assert.equal((await post('/registro', V, luis, T('2027-01-20') + 5000)).cuerpo.hechos.visitas, 1);                         // a double tap
   assert.equal((await post('/registro', { ...V, fecha: '2027-01-25' }, luis, T('2027-01-20'))).status, 400);                 // tomorrow
@@ -104,7 +104,7 @@ test('small sales count once, the restaurant is flagged, and his two answers tra
   let r = (await V('Lidia Vergara', 'Restaurante', 3452)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.hechos.porRevisar, 3452); assert.equal(r.hechos.vino, 0);
   assert.equal((await V('Ana Ríos', 'Recorrido privado', 9000)).status, 409);   // already won in the CRM
   const lara = r.detalle.ventas.find((v) => v.revisar).ref; r = (await post('/venta/cuenta', { m: '2027-01', ref: lara, si: false }, eric)).cuerpo; assert.equal(r.hechos.ventas, 161_400); assert.equal(r.hechos.porRevisar, 0);
-  assert.equal((await post('/registro', { tipo: 'visita', quien: 'Hotel Rosa', fecha: '2027-01-20', nota: 'Quiere tarifas.' })).status, 400);   // no contact, not a valid visit
+  assert.equal((await post('/registro', { tipo: 'visita', para: 'aliado', clase: 'Hotel o concierge', siguiente: 'Mandar tarifas', quien: 'Hotel Rosa', fecha: '2027-01-20', nota: 'Quiere tarifas.' })).status, 400);   // no contact, not a valid visit
   await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos.', plan: 'Cuatro hoteles.' });
   r = (await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos y iPad.', plan: 'Cuatro hoteles.' }, luis, T('2027-02-03'))).cuerpo;
   assert.equal(r.obstaculos, 'Falta plan de datos y iPad.'); assert.equal(r.entregado, '2027-01-29'); assert.equal(r.hechos.reporte, 100);   // editing later is not late
@@ -198,4 +198,16 @@ test('cancellations: a deal in both apps falls once, in an open month', async ()
   let D = await mesDe(env, 'luis', '2027-01', T('2027-01-26')); assert.equal(D.hechos.ventas, 100_000); assert.deepEqual(D.detalle.cancelaciones.map((x) => x.ref), ['ve:q1']);
   a.db.prepare("UPDATE conversaciones SET estado = 'perdida' WHERE id = 'Octavio Ferran'").run(); a.db.prepare("INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES ('Octavio Ferran', 'perdida', '', 'Luis Quezada (liga)', ?)").run(T('2027-01-26'));
   D = await mesDe(env, 'luis', '2027-01', T('2027-01-27')); assert.equal(D.detalle.cancelaciones.length, 1);
+});
+
+test('visits are outreach: coordinating a sold event is refused, a next step is a must, and the doubtful ones wait for Eric', async () => {
+  const { env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' }, B = { tipo: 'visita', para: 'aliado', clase: 'Wedding planner', quien: 'Bodas Lucero', contacto: 'Nora Lucero', nota: 'Tiene tres bodas.', siguiente: 'Invitarla a comer', fecha: '2027-01-20' };
+  const post = (ruta, cuerpo, quien = luis) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora: T('2027-01-25') }), V = (o) => post('/registro', { ...B, ...o });
+  for (const o of [{ para: 'evento' }, { para: '' }, { siguiente: '' }, { clase: 'DJ' }, { para: 'cliente' }]) assert.equal((await V(o)).status, 400, JSON.stringify(o));
+  let r = (await V({})).cuerpo; assert.equal(r.hechos.visitas, 1); assert.equal(r.hechos.visitasRevisar, 0); assert.equal(r.detalle.visitas[0].siguiente, 'Invitarla a comer');
+  r = (await V({ fecha: '2027-01-22' })).cuerpo; assert.match(r.detalle.visitas[1].aviso, /Segunda/);
+  r = (await V({ clase: 'Otro aliado', quien: 'Sonido Norte', contacto: 'Iker Paz' })).cuerpo; r = (await V({ para: 'cliente', clase: 'Pareja', quien: 'Ana Ríos', contacto: 'Ana Ríos' })).cuerpo;
+  assert.equal(r.hechos.visitas, 4); assert.equal(r.hechos.visitasRevisar, 3); const ref = r.detalle.visitas.find((v) => /vendido/.test(v.aviso)).ref;
+  assert.equal((await post('/venta/cuenta', { m: '2027-01', ref, si: false })).status, 403);
+  r = (await post('/venta/cuenta', { m: '2027-01', ref, si: false }, eric)).cuerpo; assert.equal(r.hechos.visitas, 3); assert.equal(r.hechos.visitasRevisar, 2);
 });
