@@ -66,7 +66,7 @@ test('a month from the CRM and Velada: no sale twice, no estimate as a sale, onl
 
 test('Luis logs and turns in; only the owner approves, and an approved month no longer moves', async () => {
   const { a, env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' };
-  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = { tipo: 'visita', quien: 'Hotel Rosa', clase: 'Hotel', fecha: '2027-01-20', nota: 'Quiere tarifas.' };
+  const post = (ruta, cuerpo, quien, ahora) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = { tipo: 'visita', quien: 'Hotel Rosa', contacto: 'Ema Paz', clase: 'Hotel', fecha: '2027-01-20', nota: 'Quiere tarifas.' };
   let r = await post('/registro', V, luis, T('2027-01-20')); assert.equal(r.cuerpo.hechos.visitas, 1);
   assert.equal((await post('/registro', V, luis, T('2027-01-20') + 5000)).cuerpo.hechos.visitas, 1);                         // a double tap
   assert.equal((await post('/registro', { ...V, fecha: '2027-01-25' }, luis, T('2027-01-20'))).status, 400);                 // tomorrow
@@ -95,4 +95,17 @@ test('only his own link opens his month: not the team\'s, not another person\'s'
   for (const f of [{ equipo: 'eventos' }, { persona: 'melanie' }, 'eventos']) { assert.equal((await pide(f, 'api/kpis')).status, 404); assert.equal((await pide(f, 'mes')).status, 302); }
   assert.equal((await listaApp(new Request('https://x/s/falso/api/kpis'), env, 'falso', 'api/kpis', ahora)).status, 410);
   assert.ok(puedeAprobarKpis({ KPI_APROBAR: 'eric@x.com' }, { email: 'Eric@x.com' })); assert.ok(!puedeAprobarKpis({ KPI_APROBAR: 'eric@x.com' }, { email: 'melanie@x.com' })); assert.ok(!puedeAprobarKpis({}, { email: '' }));
+});
+
+test('small sales count once, the restaurant is flagged, and his two answers travel with the report', async () => {
+  const { env } = await enero(), luis = { persona: 'luis' }, eric = { dueno: true, nombre: 'Eric' }, hoy = T('2027-01-29');
+  const post = (ruta, cuerpo, quien = luis, ahora = hoy) => api(env, { metodo: 'POST', ruta: `/kpis${ruta}`, url: new URL('https://x/'), cuerpo, quien, ahora }), V = (quien, clase, monto) => post('/registro', { tipo: 'venta', quien, clase, monto, fecha: '2027-01-20' });
+  assert.equal((await V('José Cárdenas', 'Pedida de mano', 1400)).cuerpo.hechos.ventas, 161_400);
+  let r = (await V('Lara Vázquez', 'Restaurante', 3452)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.hechos.porRevisar, 3452); assert.equal(r.hechos.vino, 0);
+  r = (await V('Ana Ríos', 'Recorrido privado', 9000)).cuerpo; assert.equal(r.hechos.ventas, 164_852); assert.equal(r.detalle.ventas.at(-1).repetida, 'CRM');   // already won in the CRM
+  const lara = r.detalle.ventas.find((v) => v.revisar).ref; r = (await post('/venta/cuenta', { m: '2027-01', ref: lara, si: false }, eric)).cuerpo; assert.equal(r.hechos.ventas, 161_400); assert.equal(r.hechos.porRevisar, 0);
+  assert.equal((await post('/registro', { tipo: 'visita', quien: 'Hotel Rosa', fecha: '2027-01-20', nota: 'Quiere tarifas.' })).status, 400);   // no contact, not a valid visit
+  await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos.', plan: 'Cuatro hoteles.' });
+  r = (await post('/entregar', { m: '2027-01', obstaculos: 'Falta plan de datos y iPad.', plan: 'Cuatro hoteles.' }, luis, T('2027-02-03'))).cuerpo;
+  assert.equal(r.obstaculos, 'Falta plan de datos y iPad.'); assert.equal(r.entregado, '2027-01-29'); assert.equal(r.hechos.reporte, 100);   // editing later is not late
 });

@@ -17,7 +17,9 @@ export const METAS = { ventas: 160_000, minimo: 80_000, piso: 40_000, tope: 140,
 /** Commission by the month's total, same steps as Velada's `luisTramos` (cotizador/public/reglas.js). */
 export const TRAMOS = [{ hasta: 80_000, pct: 0 }, { hasta: 150_000, pct: 3 }, { hasta: 250_000, pct: 4 }, { hasta: Infinity, pct: 5 }];
 export const NIVELES = [[96, 'Sobresaliente'], [80, 'Progresando'], [64, 'En desarrollo'], [-Infinity, 'Por debajo del estándar']];
-export const CLASES = { visita: ['Hotel', 'Planner', 'Empresa', 'Feria'], vino: ['Botellas', 'Club'] };
+export const CLASES = { visita: ['Hotel', 'Planner', 'Agencia', 'Fotógrafo', 'Florista', 'Empresa', 'Venue', 'Feria'], vino: ['Botellas', 'Club'], venta: ['Recorrido privado', 'Pedida de mano', 'Evento pequeño', 'Restaurante'] };
+/** Counted for now, but flagged for Eric to decide (22 Dec 2026: "Allow it and we can revisit"). */
+export const POR_REVISAR = 'Restaurante';
 
 const uno = (x) => Math.round((x + Number.EPSILON) * 10) / 10, pct = (a, b) => (b ? Math.min(100, (a / b) * 100) : 100);
 export const nivelDe = (t) => NIVELES.find(([min]) => t >= min)[1];
@@ -71,7 +73,7 @@ async function hechosDe(env, persona, mes, ahora) {
     todo(`SELECT id, canal, fuente, nombre, pregunta, creada, ruta_en, estado, valor, valor_fijo FROM conversaciones
       WHERE asignado = ? AND unida_a = '' AND area = 'eventos' AND tipo NOT IN ('proveedor', 'servicio') AND estado <> 'descartado'`, persona),
     todo(`SELECT h.conv, h.estado, h.quien, h.en FROM conv_historial h JOIN conversaciones c ON c.id = h.conv WHERE c.asignado = ? ORDER BY h.en, h.id`, persona),
-    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
+    todo('SELECT id, tipo, fecha, quien, clase, nota, monto, contacto, telefono, foto <> \'\' AS foto FROM kpi_registros WHERE persona = ? AND fecha BETWEEN ? AND ? ORDER BY fecha, id', persona, `${mes}-01`, finDeMes(`${mes}-01`)),
     env.DB.prepare('SELECT * FROM kpi_meses WHERE persona = ? AND mes = ?').bind(persona, mes).first(),
     todo('SELECT id, accion, ref, cliente, monto FROM kpi_ajustes WHERE persona = ? AND mes = ? ORDER BY id', persona, mes),
   ]);
@@ -96,7 +98,13 @@ async function hechosDe(env, persona, mes, ahora) {
     else ventas.push({ ref: `cr:${c.id}`, cliente: nombre(c), detalle: c.pregunta || '', monto: Math.round(c.valor / 1.16), fecha: fechaLocal(g), de: 'CRM' });
   }
   for (const x of ajustes) if (x.accion === 'agregar') ventas.push({ ref: `aj:${x.id}`, cliente: x.cliente, detalle: 'Agregada en la revisión', monto: x.monto, fecha: '', de: 'Revisión' });
-  for (const v of ventas) v.fuera = quitadas.has(v.ref);
+  // small sales he logs himself; the same client already counted from Velada or the CRM does not count twice
+  const mayores = ventas.filter((v) => /^(ve|cr):/.test(v.ref));
+  for (const r of regs) if (r.tipo === 'venta') {
+    const ya = mayores.find((v) => mismoCliente(v.cliente, r.quien));
+    ventas.push({ ref: `rg:${r.id}`, id: r.id, cliente: r.quien, detalle: r.clase, monto: r.monto, fecha: r.fecha, de: 'Registrada', revisar: r.clase === POR_REVISAR, repetida: ya ? ya.de : '' });
+  }
+  for (const v of ventas) v.fuera = quitadas.has(v.ref) || !!v.repetida;
 
   // prospects first contacted this month; proposals sent, once per client
   const prospectos = convs.map((c) => ({ c, t: primera(c, RESPONDE) })).filter((x) => en(x.t)).map((x) => ({ cliente: nombre(x.c), fecha: fechaLocal(x.t) }));
@@ -117,7 +125,7 @@ async function hechosDe(env, persona, mes, ahora) {
 
   const visitas = regs.filter((r) => r.tipo === 'visita'), vinos = regs.filter((r) => r.tipo === 'vino'), limite = ultimoHabil(mes);
   const hechos = {
-    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.length,
+    ventas: ventas.reduce((s, v) => s + (v.fuera ? 0 : v.monto), 0), porRevisar: ventas.reduce((s, v) => s + (v.revisar && !v.fuera ? v.monto : 0), 0), prospectos: prospectos.length, cotizaciones: cotizaciones.length, visitas: visitas.length,
     aTiempo: respuestas.filter((r) => r.aTiempo).length, consultas: respuestas.length, movimientos: porSemana.reduce((s, x) => s + x.dias, 0), movimientosMeta: semanas.length * METAS.porSemana,
     reporte: !fila?.entregado ? 0 : fechaLocal(fila.entregado) <= limite ? 100 : 50, vino: vinos.reduce((s, r) => s + r.monto, 0),
     conducta: fila ? !!fila.conducta : true, incidencias: fila?.incidencias || 0,
@@ -139,7 +147,7 @@ export async function mesDe(env, persona, mes, ahora) {
   const abre = sumarDias(cuerpo.limite, -5);
   return { persona, nombre: PERSONAS[persona].nombre, mes, hoy, enCurso: hoy <= fin, quedan: Math.max(0, diasEntre(hoy, fin)), prueba: mes < OFICIAL, pesos: PESOS, metas: METAS, clases: CLASES, ...cuerpo,
     entregado: fila?.entregado ? fechaLocal(fila.entregado) : null, puedeEntregar: !fila?.entregado && hoy >= abre, abre,
-    aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', historia,
+    aprobado: fila?.aprobado ? fechaLocal(fila.aprobado) : null, nota: fila?.aprobado ? fila.nota : '', obstaculos: fila?.obstaculos || '', plan: fila?.plan || '', historia,
     anterior: mes > DESDE ? sumarDias(`${mes}-01`, -1).slice(0, 7) : null, siguiente: mes < hoy.slice(0, 7) ? sumarDias(fin, 1).slice(0, 7) : null };
 }
 
@@ -167,17 +175,18 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
   if (metodo !== 'POST') return mal('No existe', 404);
 
   if (ruta === '/kpis/registro') {
-    const tipo = b.tipo === 'vino' ? 'vino' : 'visita', fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a = txt(b.quien, 120), nota = txt(b.nota, 600), monto = entero(b.monto), foto = String(b.foto || '');
+    const tipo = ['vino', 'venta'].includes(b.tipo) ? b.tipo : 'visita', dinero = tipo !== 'visita', contacto = txt(b.contacto, 120), fecha = String(b.fecha || ''), m = fecha.slice(0, 7), a = txt(b.quien, 120), nota = txt(b.nota, 600), monto = entero(b.monto), foto = String(b.foto || '');
     if (!a) return mal(tipo === 'visita' ? 'Escribe a quién visitaste.' : 'Escribe a quién le vendiste.');
     if (!esFecha(fecha) || fecha > hoy) return mal('Elige un día que ya pasó o el de hoy.');
     if (!mesValido(m, hoy) || (await estaCerrado(env, persona, m))) return mal('Ese mes ya está cerrado. Avísale a Eric si falta algo.');
-    if (tipo === 'vino' && (monto <= 0 || monto > 5_000_000)) return mal('Escribe el monto de la venta, sin IVA.');
+    if (dinero && (monto <= 0 || monto > 5_000_000)) return mal('Escribe el monto de la venta, sin IVA.');
+    if (tipo === 'visita' && contacto.length < 2) return mal('Escribe con quién hablaste.');
     if (tipo === 'visita' && nota.length < 5) return mal('Escribe en pocas palabras qué salió de la visita.');
     if (foto && (foto.length > 700_000 || !/^[A-Za-z0-9+/=]+$/.test(foto))) return mal('La foto es muy grande. Prueba con otra.');
     // the same tap twice on a slow connection is one visit
-    const ya = await env.DB.prepare('SELECT id FROM kpi_registros WHERE persona = ? AND tipo = ? AND fecha = ? AND quien = ? AND monto = ? AND creado > ?').bind(persona, tipo, fecha, a, tipo === 'vino' ? monto : 0, ahora - 120_000).first();
-    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(persona, tipo, fecha, a, CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, tipo === 'vino' ? monto : 0, foto, ahora).run();
+    const ya = await env.DB.prepare('SELECT id FROM kpi_registros WHERE persona = ? AND tipo = ? AND fecha = ? AND quien = ? AND monto = ? AND creado > ?').bind(persona, tipo, fecha, a, dinero ? monto : 0, ahora - 120_000).first();
+    if (!ya) await env.DB.prepare('INSERT INTO kpi_registros (persona, tipo, fecha, quien, clase, nota, monto, foto, creado, contacto, telefono) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(persona, tipo, fecha, a, CLASES[tipo].includes(b.clase) ? b.clase : CLASES[tipo][0], nota, dinero ? monto : 0, foto, ahora, dinero ? '' : contacto, dinero ? '' : txt(b.telefono, 120)).run();
     return conYo(m);
   }
   if (ruta === '/kpis/registro/quitar') {
@@ -194,7 +203,7 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     if (dueno) return mal('El reporte lo entrega quien lo hizo.', 403);
     if (cerrado) return mal('Ese mes ya está aprobado.');
     if (hoy < sumarDias(ultimoHabil(m), -5)) return mal('Todavía no: el reporte se entrega en los últimos días del mes.');
-    await env.DB.prepare('INSERT INTO kpi_meses (persona, mes, entregado) VALUES (?, ?, ?) ON CONFLICT(persona, mes) DO UPDATE SET entregado = COALESCE(kpi_meses.entregado, excluded.entregado)').bind(persona, m, ahora).run();
+    await env.DB.prepare('INSERT INTO kpi_meses (persona, mes, entregado, obstaculos, plan) VALUES (?, ?, ?, ?, ?) ON CONFLICT(persona, mes) DO UPDATE SET entregado = COALESCE(kpi_meses.entregado, excluded.entregado), obstaculos = excluded.obstaculos, plan = excluded.plan').bind(persona, m, ahora, txt(b.obstaculos, 1000), txt(b.plan, 1000)).run();
     return conYo(m);
   }
   if (!dueno) return mal('Eso lo decide Eric.', 403);
@@ -209,7 +218,7 @@ export async function api(env, { metodo, ruta, url, cuerpo: b = {}, quien, ahora
     const ref = txt(b.ref, 200);
     if (ref.startsWith('aj:')) await env.DB.prepare("DELETE FROM kpi_ajustes WHERE id = ? AND persona = ? AND mes = ? AND accion = 'agregar'").bind(Number(ref.slice(3)) || 0, persona, m).run();
     else { await env.DB.prepare("DELETE FROM kpi_ajustes WHERE persona = ? AND mes = ? AND accion = 'quitar' AND ref = ?").bind(persona, m, ref).run();
-      if (b.si === false && /^(ve|cr):/.test(ref)) await env.DB.prepare("INSERT INTO kpi_ajustes (persona, mes, accion, ref, por, creado) VALUES (?, ?, 'quitar', ?, ?, ?)").bind(persona, m, ref, quien.nombre || '', ahora).run(); }
+      if (b.si === false && /^(ve|cr|rg):/.test(ref)) await env.DB.prepare("INSERT INTO kpi_ajustes (persona, mes, accion, ref, por, creado) VALUES (?, ?, 'quitar', ?, ?, ?)").bind(persona, m, ref, quien.nombre || '', ahora).run(); }
     return conYo(m);
   }
   if (ruta === '/kpis/aprobar') {

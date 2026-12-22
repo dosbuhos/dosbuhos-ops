@@ -853,7 +853,11 @@ hand-written, not generated), scored by `src/kpis.js`:
 - **A sale** is a quote he prepared confirmed in Velada (`_calc.baseComision`: before IVA, no tip), or a deal marked Ganada in
   his CRM whose value a person set (÷ 1.16). The same client in both counts once. A value that is only Claude's estimate
   waits as "Falta el monto". Eric can take a sale out or add one while he reviews.
-- He logs only visits and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
+- Small sales that skip Velada and the CRM (private tours, proposals) he logs himself; one whose client already counts does not add.
+  **Restaurant tables count for now, flagged "Por revisar"** (Eric, 22 Dec 2026: revisit). Wine only feeds the bonus. A sale counts
+  once, the month it closes: payments collected later never do (his old report added installments).
+- Turning it in asks what he needs from Eric and next month's plan. A visit needs the person he talked to.
+- He logs only visits, small sales and wine sales (`kpi_registros`). Eric's approval keeps a copy of the month (`kpi_meses.foto`), so later
   changes in the CRM or Velada do not move it; "Reabrir" brings it back to live data.
 - December 2026 is a trial month; January 2027 is the first that counts (`DESDE`, `OFICIAL`).
 - Velada's dates come from `quote_hitos`, written by triggers in the cotizador database (its migration 0007).
