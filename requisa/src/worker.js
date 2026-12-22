@@ -334,8 +334,12 @@ export default {
       if (p === '/api/destino') {
         // La cola: facturas de insumos sin marcar, la más nueva primero. Son unas cuatro al día,
         // así que la cola se mantiene corta si se atiende seguido.
-        const dias = Math.min(Math.max(nmero(url.searchParams.get('dias')) || 120, 7), 730);
-        const [pendientes, hechas, eventos] = await Promise.all([
+        // Treinta días por defecto. Hay 703 facturas sin marcar si se mira cuatro meses atrás,
+        // y pedirle a Brenda que las alcance todas es pedirle que no empiece. Lo que vale es de
+        // hoy en adelante: unas cuatro al día. El resto del historial se puede marcar después,
+        // o nunca, y el total va aparte para que nadie crea que la cola es más corta de lo que es.
+        const dias = Math.min(Math.max(nmero(url.searchParams.get('dias')) || 30, 7), 730);
+        const [pendientes, hechas, eventos, todas] = await Promise.all([
           all(env, `SELECT c.uuid, c.emisor_nombre, c.fecha, c.total, c.serie, c.folio,
               (SELECT GROUP_CONCAT(d, ' · ') FROM (
                  SELECT DISTINCT substr(ci.descripcion, 1, 40) AS d FROM cfdi_item ci
@@ -350,8 +354,11 @@ export default {
               MAX(fecha) AS ultima
             FROM cfdi WHERE tipo = 'I' AND destino = 'evento' AND destino_ref IS NOT NULL
             GROUP BY destino_ref ORDER BY ultima DESC LIMIT 25`),
+          one(env, `SELECT COUNT(*) n FROM cfdi WHERE tipo = 'I' AND destino IS NULL
+            AND fecha >= date('now', '-' || ? || ' day')`, dias),
         ]);
-        return json({ pendientes, marcadas: hechas?.n || 0, eventos, destinos: DESTINOS });
+        return json({ pendientes, enVentana: todas?.n || 0, dias,
+          marcadas: hechas?.n || 0, eventos, destinos: DESTINOS });
       }
 
       const mDest = p.match(/^\/api\/cfdi\/([0-9A-Fa-f-]{36})\/destino$/);

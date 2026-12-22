@@ -93,12 +93,12 @@ async function vistaInicio() {
   // Una tarjeta por cosa que una persona puede hacer hoy. Si no hay nada que hacer, no hay
   // tarjeta: una lista vacía con un palomita es media pantalla que no dice nada.
   const pendientes = [];
-  if (dest && dest.pendientes.length) {
-    const n = dest.pendientes.length;
+  if (dest && dest.enVentana) {
+    const q = dest.enVentana;
     pendientes.push(`
       <a class="aviso" href="#paraque">
-        <div class="aviso-l1"><b>${n === 60 ? '60 o más' : n} factura${n === 1 ? '' : 's'} sin marcar</b></div>
-        <p>Falta decir si fueron de la operación o de un evento. Son unas cuatro al día.</p>
+        <div class="aviso-l1"><b>${num(q)} factura${q === 1 ? '' : 's'} sin marcar</b></div>
+        <p>De los últimos ${dest.dias} días. Falta decir si fueron de la operación o de un evento.</p>
         <span class="aviso-ir">Marcarlas →</span>
       </a>`);
   }
@@ -291,7 +291,7 @@ function filaPorMarcar(f) {
 
 async function vistaParaQue() {
   const d = await api('destino');
-  S.porMarcar = d.pendientes.length;
+  S.porMarcar = d.enVentana || d.pendientes.length;
   S.eventos = d.eventos || [];
   pintaTabs();
 
@@ -303,7 +303,7 @@ async function vistaParaQue() {
     ${bloqueEventos(d.eventos)}`;
 
   return `
-  <p class="cuenta">${d.pendientes.length === 60 ? 'Las 60 más nuevas · ' : ''}${num(d.pendientes.length)} factura${d.pendientes.length === 1 ? '' : 's'} esperan que digas para qué fueron</p>
+  <p class="cuenta">${num(d.enVentana)} factura${d.enVentana === 1 ? '' : 's'} de los últimos ${d.dias} días esperan que digas para qué fueron${d.pendientes.length < d.enVentana ? ` · aquí van las ${d.pendientes.length} más nuevas` : ''}</p>
   <div class="pm-lista">${d.pendientes.map(filaPorMarcar).join('')}</div>
   ${bloqueEventos(d.eventos)}`;
 }
