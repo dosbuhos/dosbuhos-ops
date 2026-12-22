@@ -76,7 +76,7 @@ export async function leer(env, id) {
   return true;
 }
 
-export async function dondePedir(env, id) {
+export async function dondePedir(env, id, evita = '') {
   const t = await one(env, 'SELECT * FROM tickets WHERE id=?', id), c = conocido(t);
   if (c?.cuenta) { if (!(await buscaEnContabilidad(env, t).catch(() => false))) await aManual(env, id, 'cuenta', `Se pide desde la cuenta de ${c.cuenta}, en el pedido.`); return false; }
   // Plenty of vendors have no portal: a person said so on this ticket, or on an earlier one from the same place.
@@ -84,9 +84,11 @@ export async function dondePedir(env, id) {
   if (t.a_mano === 1 || (antes.a_mano === 1 && t.a_mano !== -1 && !urlSegura(t.qr) && !t.url)) { await cambia(env, id, { ...suyo, a_mano: 1 }); await aManual(env, id, 'directo', comoPedir({ ...t, ...suyo })); return false; }
   // Addresses that turned out to be something else (a survey behind the QR) are skipped, here and on that vendor's next tickets.
   const sirve = async (u) => (u && !(await one(env, 'SELECT host FROM portales WHERE host=? AND no_sirve=1', new URL(u).hostname)) ? u : ''), qr = await sirve(urlSegura(t.qr));
-  let url = qr || await sirve(t.url) || c?.url || '', de = qr ? 'del QR' : 'del ticket';
+  // Only the vendor's front page was printed, and its portal is known: straight there.
+  const suya = await sirve(t.url), portada = suya && /^\/?$/.test(new URL(suya).pathname + new URL(suya).search);
+  let url = qr || (portada && c?.url) || suya || c?.url || '', de = qr ? 'del QR' : 'del ticket';
   if (!url && t.rfc_emisor) url = (await one(env, "SELECT p.url FROM portales p JOIN tickets k ON k.url LIKE '%' || p.host || '%' WHERE k.rfc_emisor=? AND p.exitos>0 LIMIT 1", t.rfc_emisor))?.url || '';
-  if (!url) { url = await buscaPortal(env, t).catch(() => ''); de = 'por búsqueda'; }
+  if (!url) { url = await buscaPortal(env, t, evita).catch(() => ''); de = 'por búsqueda'; if (url && evita && new URL(url).hostname === evita) url = ''; }
   if (!url) { await cambia(env, id, suyo); await aManual(env, id, 'sin_portal', comoPedir({ ...t, ...suyo })); return false; }
   if (c?.captcha) { await cambia(env, id, { url, ...suyo }); await aManual(env, id, 'captcha', MOTIVOS.captcha); return false; }
   await cambia(env, id, { url: atajo(url), ...suyo, estado: 'tramite', motivo: '', motivo_texto: '' });
@@ -122,16 +124,18 @@ export async function intentar(env, id, browser, { ultimo = false, decide = deci
   await cambia(env, id, { intentos: t.intentos + 1 });
   const r = await tramita(browser, ticket, fiscal, { decide, notas: p?.notas || '', soloDescarga: t.estado === 'enviada', log: (m) => console.log('timbre', t.folio, m) });
   if (r.pantalla) { const key = `pantallas/${t.folio}.jpg`; await env.ARCHIVO.put(key, r.pantalla, { httpMetadata: { contentType: 'image/jpeg' } }); await cambia(env, id, { pantalla_key: key }); }
-  const bien = !!r.xml, leccion = String(r.leccion || '').slice(0, 700);
+  const bien = !!r.xml, leccion = r.motivo === 'otro_comercio' ? '' : String(r.leccion || '').slice(0, 700);
   await run(env, `INSERT INTO portales (host, comercio, url, notas, exitos, fallos, actualizado) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(host) DO UPDATE SET exitos=exitos+excluded.exitos, fallos=fallos+excluded.fallos, notas=CASE WHEN excluded.notas<>'' THEN excluded.notas ELSE notas END, actualizado=excluded.actualizado`,
     host, t.comercio, new URL(t.url).origin + '/', leccion, bien ? 1 : 0, bien ? 0 : 1, Date.now());
   if (r.pdf) await guardaPDF(env, t, r.pdf);
   if (r.xml) { const mal = await guardaXML(env, t, r.xml); if (mal) await aManual(env, id, 'distinta', mal); return 'fin'; }
-  if (r.resultado === 'alto' && r.motivo === 'otra_pagina') {
-    await run(env, 'UPDATE portales SET no_sirve=1 WHERE host=? AND exitos=0', host); await anota(env, id, `${host} no es para facturar: ${r.texto}`);
+  if (r.resultado === 'alto' && ['otra_pagina', 'otro_comercio'].includes(r.motivo)) {
+    // Somebody else's portal is a good one for their tickets: only this ticket leaves it.
+    const ajeno = r.motivo === 'otro_comercio'; if (ajeno) await cambia(env, id, { url: '', ...(t.qr && urlSegura(t.qr) && new URL(urlSegura(t.qr)).hostname === host ? { qr: '' } : {}) }); else await run(env, 'UPDATE portales SET no_sirve=1 WHERE host=? AND exitos=0', host);
+    await anota(env, id, `${host} ${ajeno ? 'es de otro comercio' : 'no es para facturar'}: ${r.texto}`);
     // Once per ticket: look for the right one and go there now.
-    if (!ultimo && !(await one(env, "SELECT id FROM historial WHERE ticket_id=? AND texto='Se busca el portal correcto.' LIMIT 1", id))) { await anota(env, id, 'Se busca el portal correcto.'); if (await dondePedir(env, id)) return 'ya'; return 'fin'; }
+    if (!ultimo && !(await one(env, "SELECT id FROM historial WHERE ticket_id=? AND texto='Se busca el portal correcto.' LIMIT 1", id))) { await anota(env, id, 'Se busca el portal correcto.'); if (await dondePedir(env, id, ajeno ? host : '')) return 'ya'; return 'fin'; }
     await aManual(env, id, 'sin_portal', comoPedir(t)); return 'fin';
   }
   if (r.resultado === 'alto') { await aManual(env, id, r.motivo, r.texto); return 'fin'; }

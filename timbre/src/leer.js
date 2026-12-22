@@ -9,7 +9,7 @@ const TOOL = { name: 'ticket', description: 'Guarda lo que dice el ticket.', inp
   whatsapp: { type: 'string', description: 'WhatsApp para pedir la factura, impreso o escrito a mano en el ticket, o vacío. No el de reservaciones o pedidos.' }, factura_directa: { type: 'boolean', description: 'true solo si el ticket dice, impreso o a mano, que la factura se pide por WhatsApp, correo, teléfono o en caja, y no trae página para facturar' },
   fecha: { type: 'string', description: 'AAAA-MM-DD' }, total: { type: 'number', description: 'Total de la compra sin propina; en recibos de Estados Unidos, lo pagado al final con propina' }, iva: { type: 'number' }, propina: { type: 'number' },
   moneda: { type: 'string', enum: ['MXN', 'USD', 'EUR'] }, tarjeta: { type: 'string', description: 'Últimos 4 dígitos de la tarjeta, o vacío' },
-  url_facturacion: { type: 'string', description: 'Página para facturar impresa en el ticket, o vacío' },
+  url_facturacion: { type: 'string', description: 'Página para facturar impresa en el ticket. Si no dice cuál es para facturar, la página web del comercio que venga impresa (por ejemplo www.comercio.com, casi siempre al final). Vacío solo si no hay ninguna' },
   hora: { type: 'string', description: 'Hora de la compra, HH:MM en 24 horas, o vacío' }, horas_para_facturar: { type: 'integer', description: 'Solo si el ticket da un plazo en horas (12, 24, 48), o dice que solo se factura el mismo día (pon 1000); si no, 0' },
   dias_para_facturar: { type: 'integer', description: 'Solo si el ticket dice cuántos días hay; si no, 0' },
   codigos: { type: 'array', description: 'Cada código o dato que un portal de facturación podría pedir: folio, ticket, transacción, caja, sucursal, código de facturación, referencia, hora. Copia cada carácter tal cual.', items: { type: 'object', required: ['nombre', 'valor'], properties: { nombre: { type: 'string' }, valor: { type: 'string' } } } },
@@ -39,9 +39,9 @@ export async function leeTicket(env, hojas, hoy) {
 }
 
 /** No address on the ticket: look for the vendor's own portal on the web. */
-export async function buscaPortal(env, t) {
+export async function buscaPortal(env, t, evita = '') {
   if (!t.comercio) return '';
-  const j = await pide(env, { max_tokens: 2000, system: 'Buscas el portal oficial de facturación electrónica (CFDI) de un comercio mexicano. Solo cuenta la página del propio comercio o la de su proveedor de facturación enlazada desde ahí. No des sitios de terceros que explican cómo facturar. Termina con una sola línea: URL: https://... o URL: ninguna',
-    content: [{ type: 'text', text: `Comercio: ${t.comercio}${t.rfc_emisor ? ` (RFC ${t.rfc_emisor})` : ''}` }], tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] });
+  const j = await pide(env, { max_tokens: 2000, system: 'Buscas el portal oficial de facturación electrónica (CFDI) de un comercio mexicano. Solo cuenta la página del propio comercio o la de su proveedor de facturación enlazada desde ahí. No des sitios de terceros que explican cómo facturar. Tiene que ser de ese mismo comercio, no de otro con el que comparta calle, plaza o un nombre parecido: si no estás seguro, responde ninguna. En gasolineras, el nombre del ticket suele ser el de la estación; busca de qué marca o grupo es. Termina con una sola línea: URL: https://... o URL: ninguna',
+    content: [{ type: 'text', text: `Comercio: ${t.comercio}${t.rfc_emisor ? ` (RFC ${t.rfc_emisor})` : ''}${t.categoria ? `\nGiro: ${t.categoria}` : ''}${evita ? `\nNo es ${evita}: ese portal es de otra empresa.` : ''}` }], tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] });
   const m = texto(j).match(/URL:\s*(https?:\/\/\S+)/gi); return m ? urlSegura(m[m.length - 1].replace(/^URL:\s*/i, '').replace(/[).,>\]]+$/, '')) : '';
 }

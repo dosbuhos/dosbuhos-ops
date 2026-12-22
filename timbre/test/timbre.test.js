@@ -4,7 +4,7 @@ import { entorno, siembra } from './entorno.mjs';
 import worker from '../src/worker.js';
 import { urlSegura, limiteDe, atajo, whatsapp } from '../src/comun.js';
 import { liga, mandaResumen } from '../src/resumen.js';
-import { leer, dondePedir, guardaXML } from '../src/proceso.js';
+import { leer, dondePedir, intentar, guardaXML } from '../src/proceso.js';
 import { delPedido, revisaContabilidad } from '../src/contabilidad.js';
 import { revisaSAT, expresion, lee as leeSAT } from '../src/sat.js';
 
@@ -263,4 +263,11 @@ test('la constancia sale sola del buzón: la más nueva, con nuestro RFC y de lo
   const { revisaConstancia } = await import('../src/correo.js'), a = Date.now(), pdf = (s) => new TextEncoder().encode('%PDF-1.4 ' + s.padEnd(80)), arch = { 1: [['Csf_EKU9003173C9.pdf', 'vieja']], 2: [['Factura EKU9003173C9.pdf', 'no'], ['Csf_EKU9003173C9-4.pdf', 'nueva']], 3: [['Csf_EKU9003173C9.pdf', 'ajena']], 4: [['CSF OTRO010101AAA.pdf', 'otra']] };
   const m = (id, d, de) => ({ id: String(id), ms: a - d * 864e5, de }), env = entorno({ CORREO: { list: async () => ({ mensajes: [m(1, 60, 'C <c@dosbuhos.com>'), m(2, 20, 'R <g@linktey.com>'), m(3, 1, 'x@otro.com'), m(4, 2, 'b@dosbuhos.com')] }), adjuntos: async (_, id) => arch[id].map(([nombre, s]) => ({ nombre, bytes: pdf(s) })) } }); await siembra(env, []);
   assert.equal(await revisaConstancia(env, a), 'Csf_EKU9003173C9-4.pdf'); assert.match(new TextDecoder().decode(env.r2.get('empresa/constancia.pdf').b), /nueva/); assert.equal(await revisaConstancia(env, a), ''); assert.equal(await revisaConstancia(env, a + 864e5), '');
+});
+test('TotalGas: la portada impresa lleva al portal de su estación; el portal de otra empresa se deja sin marcarlo malo', async () => {
+  const env = entorno(); await siembra(env, [{ canal: 'fisico', estado: 'tramite', comercio: 'SMA Picachos', fecha: '2026-12-22', total: 1080.49, url: 'https://www.totalgas.com/' }, { canal: 'fisico', estado: 'tramite', comercio: 'Raro', fecha: '2026-12-22', total: 10, url: 'https://facturacion.walmartmexico.com.mx/' }]);
+  assert.equal(await dondePedir(env, 1), true); assert.equal((await fila(env, 1)).url, 'http://picachos.totalgasonline.com:8439/facturacion/');
+  const pag = { setDefaultTimeout() {}, evaluateOnNewDocument: async () => {}, evaluate: async (f) => (f.name === 'hayCaptcha' ? '' : null), setViewport: async () => {}, on() {}, goto: async () => {}, frames: () => [], screenshot: async () => new Uint8Array(9), url: () => 'https://x.mx' }, nav = { newPage: async () => pag, on() {}, off() {}, pages: async () => [pag] };
+  assert.equal(await intentar(env, 2, nav, { decide: async () => ({ accion: 'detener', motivo: 'otro_comercio', porque: 'Es de Walmart.', leccion: 'x' }) }), 'fin');
+  const t = await fila(env, 2), p = await env.DB.prepare("SELECT * FROM portales WHERE host='facturacion.walmartmexico.com.mx'").first(); assert.deepEqual([t.estado, t.motivo, t.url, p.no_sirve, p.notas], ['manual', 'sin_portal', '', 0, '']);
 });
