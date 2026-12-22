@@ -6,6 +6,8 @@ import { cola, inicia, agrega, reintenta, quita } from './fotos.js';
 
 const guardado = (() => { try { return JSON.parse(sessionStorage.getItem('timbre') || '{}'); } catch { return {}; } })();
 const S = { d: null, vista: 'gastos', periodo: guardado.periodo || '', f: { ...VACIO, ...guardado.f }, orden: guardado.orden || 'fecha', sub: {}, sel: null, abierto: null, ids: [], tope: 80 };
+// On a computer the list is a table and the expense stays open beside it; the phone keeps cards and sheets.
+const mq = matchMedia('(min-width: 1000px)'), ancho = () => mq.matches;
 const recuerda = () => { try { sessionStorage.setItem('timbre', JSON.stringify({ periodo: S.periodo, f: S.f, orden: S.orden })); } catch { /* private window */ } };
 const I = {
   gastos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>', resolver: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>', camara: '<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
@@ -23,7 +25,7 @@ const EST = {
   pedida: ['ambar', 'reloj', 'Pedida a mano'], sin_factura: ['gris', 'x', 'Sin factura'], duplicado: ['gris', 'x', 'Repetido'], recibo: ['gris', 'ok', 'Recibo de EE. UU.'], espera: ['gris', 'reloj', 'En espera'],
 };
 const est = (t, largo = false) => { const [c, i, x] = EST[t.estado] || EST.nuevo; return `<span class="est ${c}">${ico(i)}<span>${esc(largo && t.motivo_texto ? t.motivo_texto : x)}</span></span>`; };
-const etiquetas = (t) => `${t.personal ? '<span class="tag per">Personal</span>' : ''}${t.parte ? `<span class="tag per">${pesos(t.parte, t.moneda)} personal</span>` : ''}${t.reembolso === 'pendiente' ? `<span class="tag deb">${t.debe ? `${esc(t.a_quien)} lo debe` : `Se le debe a ${esc(t.a_quien)}`}</span>` : ''}`;
+const etiquetas = (t) => `${t.personal ? '<span class="tag pers">Personal</span>' : ''}${t.parte ? `<span class="tag pers">${pesos(t.parte, t.moneda)} personal</span>` : ''}${t.reembolso === 'pendiente' ? `<span class="tag deb">${t.debe ? `${esc(t.a_quien)} lo debe` : `Se le debe a ${esc(t.a_quien)}`}</span>` : ''}`;
 const mini = (t) => `<span class="mini">${ico(t.foto === 'pdf' ? 'pdf' : t.categoria || 'otros')}${t.foto === 'img' ? `<img src="api/tickets/${t.id}/mini" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 /** One expense, the same everywhere. The name takes the whole row; the amounts line up on the right. */
 function fila(t, o = {}) {
@@ -33,6 +35,18 @@ function fila(t, o = {}) {
     <span class="g-2"><span>${esc(o.fecha ? dia(fechaDe(t)) + ', ' : '')}${esc(o.sinCat ? t.nombre || 'Timbre' : C(t.categoria) || 'Sin categoría')}${o.sinCat || o.sinQuien ? '' : `, ${esc(t.nombre || 'Timbre')}`}</span><strong>${lee ? '…' : pesos(o.monto ? t.monto_r : t.total, t.moneda)}</strong></span>
     <span class="g-3">${o.motivo ? `<span class="est rojo"><span>${esc(t.motivo_texto || 'Hay que pedirla a mano')}</span></span>` : o.sinEstado ? '' : est(t)}${o.sinTag ? '' : etiquetas(t)}</span>${v ? `<span class="g-3 ${cerca ? 'rojo' : 'gris'}">${v}</span>` : ''}</span></button>`;
 }
+const COL = { fecha: ['Fecha', 'fecha'], comercio: ['Comercio', 'comercio'], cat: ['Categoría', 'cat'], quien: ['Quién', 'quien'], fac: ['Factura'], vence: ['Vence'], monto: ['Monto', 'monto'] };
+function celda(k, t, o) {
+  if (k === 'fecha') return `<span class="c-f">${dia(fechaDe(t))}</span>`; if (k === 'cat') return `<span>${esc(C(t.categoria) || 'Otros')}</span>`; if (k === 'quien') return `<span>${esc(t.nombre || 'Timbre')}</span>`; if (k === 'fac') return `<span>${est(t).replace('Pidiendo la factura', 'Pidiendo').replace('Pedida a mano', 'Pedida').replace('Pedida, falta el XML', 'Pedida').replace('Recibo de EE. UU.', 'Recibo')}</span>`;
+  if (k === 'vence') { const v = t.limite ? plazo(t.limite, S.d.hoy).replace('El plazo pasó el', 'Pasó el').replace('Vence en', 'En').replace('Vence ', '').replace(/^./, (c) => c.toUpperCase()) : 'Sin fecha'; return `<span class="${/asó|oy|añana|En [1-5] d/.test(v) ? 'rojo fuerte' : ''}">${v}</span>`; }
+  if (k === 'monto') return `<strong>${t.total == null ? (['nuevo', 'leyendo'].includes(t.estado) ? '…' : 'Sin monto') : pesos(o.monto ? t.monto_r : t.total, t.moneda)}</strong>`;
+  return `<span class="c-n"><b>${esc(t.comercio || (['nuevo', 'leyendo'].includes(t.estado) ? 'Ticket nuevo' : 'No se pudo leer'))}</b>${o.motivo ? `<small class="rojo">${esc(t.motivo_texto || 'Hay que pedirla a mano')}</small>` : ''}${o.sinTag ? '' : `<span class="g-3">${etiquetas(t)}</span>`}</span>`;
+}
+/** The computer's list. `cols` names the columns; the headers of Gastos sort. */
+const cabeza = (cols, sort) => `<div class="tr th" data-cols="${cols.join(' ')}">${S.sel ? '<span></span>' : ''}${cols.map((k) => { const [t, o] = COL[k], on = sort && o && S.orden.replace('-', '') === o; return sort && o ? `<button class="${k === 'monto' ? 'der' : ''}" data-col="${o}" ${on ? 'aria-pressed="true"' : ''}>${t}${on ? `<i class="${S.orden[0] === '-' || ['comercio', 'cat', 'quien'].includes(o) ? 'arr' : ''}"></i>` : ''}</button>` : `<span class="${k === 'monto' ? 'der' : ''}">${t}</span>`; }).join('')}</div>`;
+const filasT = (l, cols, o = {}) => l.map((t) => `<button class="tr ${t.personal ? 'es-per' : ''}" data-cols="${cols.join(' ')}" data-abre="${t.id}" ${S.sel ? `role="checkbox" aria-checked="${S.sel.has(t.id)}"` : S.abierto?.id === t.id ? 'aria-current="true"' : ''}>${S.sel ? `<span class="marca-c">${S.sel.has(t.id) ? ico('ok') : ''}</span>` : ''}${cols.map((k) => celda(k, t, o)).join('')}</button>`).join('');
+const kpis = (l) => `<div class="kp">${l.filter(Boolean).map(([t, v, n, a]) => `<${a ? `button ${a}` : 'div'} class="k"><span>${t}</span><strong>${v}</strong>${n ? `<small>${n}</small>` : ''}</${a ? 'button' : 'div'}>`).join('')}</div>`;
+const menuF = (k, t, l) => { const n = Array.isArray(S.f[k]) ? S.f[k].length : S.f[k] ? 1 : 0; return `<details class="dd" data-dd="${k}" ${S.dd === k ? 'open' : ''}><summary class="${n ? 'puesto' : ''}">${t}${n ? ` (${n})` : ''}</summary><div>${l.map(([v, x]) => { const on = Array.isArray(S.f[k]) ? S.f[k].includes(v) : S.f[k] === v; return `<button type="button" data-op="${k}" data-v="${esc(v)}" aria-pressed="${on}"><i>${on ? ico('ok') : ''}</i>${esc(x)}</button>`; }).join('')}</div></details>`; };
 const vacio = (i, t, s, x = '') => `<div class="vacio">${ico(i)}<b>${t}</b><span>${s}</span>${x}</div>`;
 const lista = (l, o) => `<div class="lista-g">${l.map((t) => fila(t, o)).join('')}</div>`;
 
@@ -45,9 +59,22 @@ const numero = (l, nota) => `<div class="num"><strong>${l[0] || '$0.00'}</strong
 const pendientes = () => ts().filter((t) => t.estado === 'manual' && !t.personal).sort((a, b) => ((a.limite || '9') < (b.limite || '9') ? -1 : 1));
 const enCamino = () => ts().filter((t) => !t.personal && ['nuevo', 'leyendo', 'tramite', 'enviada', 'pedida', 'espera'].includes(t.estado));
 
+// Gastos on a computer: the month's figures across the band, every filter in one row, and the table.
+function gastosT(v, n, neg, ll, con) {
+  const s = S.f.tipo === 'personal' ? suma(v, (t) => (t.personal ? t.total : t.parte)) : suma(v), d = dinero(s), u = pendientes(), r = ts().filter((t) => t.reembolso === 'pendiente' && !t.debe && t.estado !== 'duplicado'), rd = dinero(suma(r, (t) => t.monto_r)), m = /^\d{4}-\d\d$/.test(S.periodo);
+  const mx = (l) => (suma(l).find(([k]) => k === 'MXN') || [0, 0])[1], ant = m ? mx(ts().filter((t) => fechaDe(t).startsWith(mesMas(S.periodo, -1)))) : 0, dif = ant ? Math.round((mx(v) - ant) / ant * 100) : 0;
+  const canales = pestanas([['', 'Todos'], ['fisico', 'Tickets'], ['linea', 'En línea'], ['eeuu', 'EE. UU.']], S.f.canal);
+  const cinta = kpis([[periodo(), d[0] || '$0.00', [d.slice(1).map((x) => '+ ' + x).join(' '), ant && !n && !S.f.q ? `${Math.abs(dif)}% ${dif > 0 ? 'más' : 'menos'} que el mes anterior` : ''].filter(Boolean).join(', ')], ['Con factura', ll.length ? `${con} de ${ll.length}` : '0', ll.length > con ? `Faltan ${dinero(suma(ll.filter((t) => t.estado !== 'facturado'))).join(' + ')}` : 'Completo', 'data-ver="fac"'], ['Por resolver', u.length, u.length ? (u[0].limite ? plazo(u[0].limite, S.d.hoy) : 'Necesitan a alguien') : 'Nada pendiente', 'data-ir="resolver"'], ['Se debe a personas', rd[0] || '$0.00', rd.slice(1).map((x) => '+ ' + x).join(' ') || (r.length ? `${r.length} por pagar` : 'Nada por pagar'), 'data-ir="reembolsos"']]);
+  const g = agrupa(v, S.orden, N()), k = S.orden.replace('-', ''), cols = ['fecha', 'comercio', 'cat', 'quien', 'fac', 'monto'].filter((c) => c !== k || !['cat', 'quien'].includes(k)), usados = new Set(ts().map((t) => t.categoria || 'otros')); S.ids = g.flatMap((x) => x.ts.map((t) => t.id)); let q = S.tope;
+  if (!ts().length && !cola.length) return [cinta, vacio('camara', 'Sube tu primer ticket', 'Arrastra aquí una foto o un PDF, o toca Ticket. Timbre lo lee, pide la factura y lo guarda.')];
+  return [cinta, `<div class="barra-f"><label class="busca">${ico('busca')}<input id="q" type="search" value="${esc(S.f.q)}" placeholder="Buscar comercio, monto, folio o nota" aria-label="Buscar"></label>${menuF('cat', 'Categoría', S.d.categorias.filter(([c]) => usados.has(c)).map(([c]) => [c, C(c)]))}${menuF('quien', 'Quién', [...new Set(ts().map((t) => t.nombre || 'Timbre'))].sort().map((x) => [x, x]))}${menuF('fac', 'Factura', Object.entries(FACTURA))}${menuF('tipo', 'Tipo', [['negocio', 'Negocio'], ['personal', 'Personal']])}${menuF('pago', 'Pagó', [['empresa', 'La empresa'], ['persona', 'Una persona']])}</div>
+    <div class="cab-l">${canales}<span>${v.length === 1 ? '1 gasto' : `${v.length} gastos`}${n || S.f.q ? '<button class="lnk" data-limpia>Quitar filtros</button>' : ''}</span>${v.length ? `<button class="lnk" data-sel>${S.sel ? 'Cancelar' : 'Seleccionar varios'}</button>` : ''}</div>${subiendo()}
+    ${v.length ? `<div class="tabla ${S.sel ? 'con-sel' : ''}">${cabeza(cols, true)}${g.map((x) => { if (q <= 0) return ''; const l = x.ts.slice(0, q); q -= l.length; return `${x.titulo && k !== 'fecha' ? `<div class="grupo-t"><h2>${esc(x.titulo)}</h2><span>${dinero(suma(x.ts)).join(' + ')}</span></div>` : ''}${filasT(l, cols)}`; }).join('')}</div>${S.ids.length > S.tope ? '<button class="btn" data-mas-g>Ver más</button>' : ''}` : vacio('busca', 'Nada con esos filtros', S.periodo === 'todo' ? 'Prueba con otra búsqueda.' : `Solo se está viendo ${esc(nomPer(S.periodo).toLowerCase())}.`, S.periodo === 'todo' ? '' : '<button class="btn" data-todo>Buscar en todas las fechas</button>')}`];
+}
 const P = {
   gastos() {
     const v = filtra(ts(), S.f, S.periodo, N()), n = cuantosFiltros(S.f), neg = v.filter((t) => !t.personal && t.estado !== 'duplicado'), ll = neg.filter((t) => factura(t) !== 'na'), con = ll.filter((t) => t.estado === 'facturado').length;
+    if (ancho()) return gastosT(v, n, neg, ll, con);
     const cinta = periodo() + numero(dinero(S.f.tipo === 'personal' ? suma(v, (t) => (t.personal ? t.total : t.parte)) : suma(v)), ll.length ? `${con} de ${ll.length} con factura` : v.length ? '' : 'Sin gastos') + pestanas([['', 'Todos'], ['fisico', 'Tickets'], ['linea', 'En línea'], ['eeuu', 'EE. UU.']], S.f.canal);
     const g = agrupa(v, S.orden, N()), k = S.orden.replace('-', ''); S.ids = g.flatMap((x) => x.ts.map((t) => t.id)); let q = S.tope;
     const chips = [...S.f.quien.map((x) => ['quien', x, x]), ...S.f.cat.map((x) => ['cat', x, C(x)]), ...S.f.fac.map((x) => ['fac', x, FACTURA[x]]), ...(S.f.tipo ? [['tipo', '', S.f.tipo === 'personal' ? 'Personal' : 'Negocio']] : []), ...(S.f.pago ? [['pago', '', S.f.pago === 'persona' ? 'Lo pagó una persona' : 'Lo pagó la empresa']] : []), ...(S.f.min || S.f.max ? [['monto', '', `${S.f.min ? 'desde $' + S.f.min : ''} ${S.f.max ? 'hasta $' + S.f.max : ''}`.trim()]] : [])];
@@ -61,13 +88,14 @@ const P = {
   resolver() {
     const u = pendientes(), c = enCamino(), v = S.sub.resolver ||= u.length || !c.length ? 'u' : 'c', l = v === 'u' ? u : c; S.ids = l.map((t) => t.id);
     return [numero([l.length === 1 ? '1 compra' : `${l.length} compras`], l.length ? `${dinero(suma(l)).join(' + ')} sin factura` : '') + pestanas([['u', 'Necesitan a alguien'], ['c', 'En camino']], v, { u: u.length, c: c.length }),
-      l.length ? lista(l, { fecha: true, plazo: true, motivo: v === 'u', sinTag: true }) : v === 'u' ? vacio('ok', 'Nada por resolver', 'Lo que Timbre no pueda facturar solo aparece aquí, con lo que hace falta.') : vacio('reloj', 'Nada en camino', 'Aquí se ve lo que ya se pidió y todavía no llega.')];
+      l.length ? ancho() ? `<div class="tabla">${cabeza(v === 'u' ? ['comercio', 'fecha', 'vence', 'monto'] : ['comercio', 'fecha', 'fac', 'monto'])}${filasT(l, v === 'u' ? ['comercio', 'fecha', 'vence', 'monto'] : ['comercio', 'fecha', 'fac', 'monto'], { motivo: v === 'u', sinTag: true })}</div>` : lista(l, { fecha: true, plazo: true, motivo: v === 'u', sinTag: true }) : v === 'u' ? vacio('ok', 'Nada por resolver', 'Lo que Timbre no pueda facturar solo aparece aquí, con lo que hace falta.') : vacio('reloj', 'Nada en camino', 'Aquí se ve lo que ya se pidió y todavía no llega.')];
   },
   reembolsos() {
     const r = ts().filter((t) => t.reembolso && t.estado !== 'duplicado'), pend = r.filter((t) => t.reembolso === 'pendiente'), a = pend.filter((t) => !t.debe), b = pend.filter((t) => t.debe), z = r.filter((t) => t.reembolso === 'pagado').sort((x, y) => (x.pagado_en < y.pagado_en ? 1 : -1)), v = S.sub.reembolsos ||= a.length || !b.length ? 'a' : 'b', l = { a, b, z }[v]; S.ids = l.map((t) => t.id);
     const mr = (x) => dinero(suma(x, (t) => t.monto_r)), g = {}; for (const t of l) (g[t.a_quien || 'Sin nombre'] ||= []).push(t);
     return [numero(mr(l), v === 'a' ? 'que la empresa debe' : v === 'b' ? 'que le deben a la empresa' : 'ya liquidados') + pestanas([['a', 'Por pagar'], ['b', 'Por devolver'], ['z', 'Listos']], v, { a: a.length, b: b.length }),
       !l.length ? vacio('reembolsos', { a: 'No se le debe a nadie', b: 'Nadie le debe a la empresa', z: 'Aún no hay pagos' }[v], { a: 'Los recibos de Estados Unidos y lo que alguien pague de su dinero aparece aquí.', b: 'Un gasto personal pagado con dinero de la empresa aparece aquí hasta que se devuelva.', z: 'Los pagos registrados quedan aquí con su fecha y referencia.' }[v])
+        : ancho() ? v === 'z' ? `<div class="tabla">${cabeza(RC)}${filasT(z, RC, { monto: true, sinTag: true })}</div>` : Object.entries(g).map(([q, x]) => `<div class="grupo-t persona-t"><h2>${esc(q)}</h2><span>${mr(x).join(' + ')}</span><button class="btn pri" data-pagar="${esc(q)}">Registrar ${v === 'a' ? 'el pago' : 'la devolución'}</button></div><div class="tabla">${filasT(x, RC, { monto: true, sinTag: true })}</div>`).join('')
         : v === 'z' ? lista(z, { fecha: true, monto: true, sinEstado: true, sinTag: true }).replace(/<span class="g-3"><\/span>/g, '') : Object.entries(g).map(([q, x]) => `<div class="grupo-t persona-t"><h2>${esc(q)}</h2><span>${mr(x).join(' + ')}</span></div>${lista(x, { fecha: true, monto: true, sinTag: true, sinEstado: true, sinQuien: true })}<button class="btn ancho" data-pagar="${esc(q)}">Registrar ${v === 'a' ? 'el pago' : 'la devolución'}</button>`).join('')];
   },
   resumen() {
@@ -75,11 +103,14 @@ const P = {
     const dif = ant ? Math.round((tot - ant) / ant * 100) : 0, cinta = periodo() + numero(dinero(suma(v)), m && ant ? `${Math.abs(dif)}% ${dif > 0 ? 'más' : 'menos'} que en ${nomMes(mesMas(S.periodo, -1)).split(' ')[0].toLowerCase()} (${pesos(ant)})` : `${v.length} ${v.length === 1 ? 'gasto' : 'gastos'}`);
     if (!v.length) return [cinta, vacio('resumen', 'Sin gastos en estas fechas', 'Cambia de mes con las flechas.') + extras()];
     const ll = v.filter((t) => factura(t) !== 'na'), con = ll.filter((t) => t.estado === 'facturado'), pct = ll.length ? Math.round(con.length / ll.length * 100) : 100, falta = dinero(suma(ll.filter((t) => t.estado !== 'facturado')));
-    const barras = (k, nom) => { const g = {}; for (const t of v) (g[k(t)] ||= []).push(t); const l = Object.entries(g).map(([a, x]) => [a, x, mx(x), dinero(suma(x))]).sort((a, b) => b[2] - a[2]), max = Math.max(1, ...l.map((x) => x[2])); return l.map(([a, x, n, d]) => `<button class="cat" data-ver="${nom}" data-v="${esc(a)}"><span>${esc(nom === 'cat' ? C(a) : a)}<em>${d.join(' + ') || '$0.00'}</em></span><i style="width:${Math.max(1, n / max * 100)}%"></i><small>${x.length === 1 ? '1 gasto' : `${x.length} gastos`}</small></button>`).join(''); };
-    return [cinta, `${ll.length ? `<div class="grupo-t"><h2>Facturas</h2><span>${pct}%</span></div><button class="cat" data-ver="fac" data-v="falta"><i class="riel"><i style="width:${pct}%"></i></i><small>${con.length} de ${ll.length} ya tienen factura${falta.length ? `. Faltan ${falta.join(' + ')}` : ''}</small></button>` : ''}
-      <div class="grupo-t"><h2>Por categoría</h2></div>${barras((t) => t.categoria || 'otros', 'cat')}<div class="grupo-t"><h2>Por persona</h2></div>${barras((t) => t.nombre || 'Timbre', 'quien')}${extras()}`];
+    const barras = (k, nom, tantos = 99) => { const g = {}; for (const t of v) (g[k(t)] ||= []).push(t); const l = Object.entries(g).map(([a, x]) => [a, x, mx(x), dinero(suma(x))]).sort((a, b) => b[2] - a[2]).slice(0, tantos), max = Math.max(1, ...l.map((x) => x[2])); return l.map(([a, x, n, d]) => `<button class="cat" data-ver="${nom}" data-v="${esc(a)}"><span>${esc(nom === 'cat' ? C(a) : a)}<em>${d.join(' + ') || '$0.00'}</em></span><i style="width:${Math.max(1, n / max * 100)}%"></i><small>${x.length === 1 ? '1 gasto' : `${x.length} gastos`}</small></button>`).join(''); };
+    const meses = [...new Set(ts().map((t) => fechaDe(t).slice(0, 7)))].sort().slice(-12), porMes = meses.map((x) => [x, mx(ts().filter((t) => fechaDe(t).startsWith(x) && !t.personal && t.estado !== 'duplicado'))]), tope = Math.max(1, ...porMes.map((x) => x[1]));
+    const linea = porMes.length > 1 ? `<div class="grupo-t"><h2>Mes por mes</h2></div><div class="meses">${porMes.map(([x, n]) => `<button data-per="${x}" ${x === S.periodo ? 'aria-current="true"' : ''}><small>${pesos(Math.round(n)).replace('.00', '')}</small><i style="height:${Math.max(2, n / tope * 100)}px"></i><span>${nomMes(x).slice(0, 3)}</span></button>`).join('')}</div>` : '';
+    return [cinta, `<div class="res-g"><section>${linea}${ll.length ? `<div class="grupo-t"><h2>Facturas</h2><span>${pct}%</span></div><button class="cat" data-ver="fac" data-v="falta"><i class="riel"><i style="width:${pct}%"></i></i><small>${con.length} de ${ll.length} ya tienen factura${falta.length ? `. Faltan ${falta.join(' + ')}` : ''}</small></button>` : ''}
+      <div class="grupo-t"><h2>Por categoría</h2></div>${barras((t) => t.categoria || 'otros', 'cat')}</section><section><div class="grupo-t"><h2>Por persona</h2></div>${barras((t) => t.nombre || 'Timbre', 'quien')}<div class="grupo-t"><h2>Dónde se gasta más</h2></div>${barras((t) => t.comercio || 'Sin nombre', 'q', 6)}</section><section>${extras()}</section></div>`];
   },
 };
+const RC = ['fecha', 'comercio', 'cat', 'monto'];
 const extras = () => { const mes = /^\d{4}(-\d\d)?$/.test(S.periodo) ? S.periodo : ''; return `<div class="grupo-t"><h2>Para contabilidad</h2></div><div class="acciones">${mes ? `<a class="btn ancho" href="api/paquete.zip?mes=${mes}" download>${ico('baja')}Todas las facturas y fotos (ZIP)</a><a class="btn ancho" href="api/gastos.csv?mes=${mes}" download>${ico('baja')}Lista para Excel</a>` : '<p class="note">Elige un mes o un año para descargar.</p>'}${S.d.yo.admin ? `<button class="btn ancho" data-tarjetas>${ico('tarjeta')}Revisar una tarjeta</button>` : ''}</div>`; };
 const diaLargo = (f) => { const d = Math.round((Date.parse(S.d.hoy) - Date.parse(f)) / 864e5); if (d === 0) return 'Hoy'; if (d === 1) return 'Ayer'; const x = new Date(f + 'T12:00:00Z').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC', ...(f.slice(0, 4) !== S.d.hoy.slice(0, 4) ? { year: 'numeric' } : {}) }); return x.charAt(0).toUpperCase() + x.slice(1); };
 const subiendo = () => (cola.length ? `<div class="lista-g">${cola.map((x) => `<div class="gasto sube"><span class="mini">${x.url ? `<img src="${x.url}" alt="">` : ico('pdf')}</span><span class="g-c"><b>${x.error ? 'No se subió' : 'Subiendo'}</b><span class="g-3 ${x.error ? 'rojo' : 'gris'}">${esc(x.error || x.paso)}</span>${x.error ? `<span class="dos"><button class="btn sm" data-otra="${x.id}">Reintentar</button><button class="btn sm" data-tira="${x.id}">Quitar</button></span>` : ''}</span></div>`).join('')}</div>` : '');
@@ -91,29 +122,36 @@ function tabs() {
 }
 function pinta() {
   if (!S.d) return; const foco = document.activeElement?.id === 'q' ? $('#q').selectionStart : -1; tabs(); $('#cuenta .avatar').textContent = (S.d.yo.nombre || '?')[0];
-  const [c, m] = P[S.vista](); $('#cinta').innerHTML = `<div>${c}</div>`;
+  document.body.dataset.vista = S.vista; const [c, m] = P[S.vista](); $('#cinta').innerHTML = `<div>${c}</div>`;
   $('#main').innerHTML = (S.d.listo ? '' : `<div class="bloque-rojo"><b>Faltan los datos fiscales</b><span>Sin ellos no se puede pedir ninguna factura.</span>${S.d.yo.admin ? '<button class="btn sep" data-ajustes>Ponerlos</button>' : ''}</div>`) + (S.vista !== 'gastos' ? subiendo() : '') + m;
-  if (foco >= 0) { $('#q')?.focus(); $('#q')?.setSelectionRange(foco, foco); } lote(); recuerda();
+  if (foco >= 0) { $('#q')?.focus(); $('#q')?.setSelectionRange(foco, foco); } lote(); panel(); recuerda();
+}
+/** The expense beside the list: the first one until another is picked, and none if it was closed. */
+function panel() {
+  const hay = ancho() && S.vista !== 'resumen' && !S.sinPanel && !S.sel && S.ids.length > 0; $('#panel').hidden = !hay; if (!hay || S.pide) return;
+  if (!S.abierto || !S.ids.includes(S.abierto.id)) { S.pide = true; abre(S.ids[0]).finally(() => { S.pide = false; }); }
 }
 function lote() {
   const l = $('#lote'), n = S.sel?.size || 0; l.hidden = !S.sel; document.body.classList.toggle('eligiendo', !!S.sel); if (!S.sel) return;
   const x = [...S.sel].map(de).filter(Boolean); l.innerHTML = `<div><div class="lote-t"><b>${n ? (n === 1 ? '1 elegido' : `${n} elegidos`) : 'Toca los gastos'}</b><span>${dinero(suma(x, (t) => t.total)).join(' + ')}</span><button class="lnk" data-sel-todos>${n === S.ids.length ? 'Ninguno' : 'Todos'}</button></div><div class="lote-b"><button class="btn" data-lote="categoria" ${n ? '' : 'disabled'}>Categoría</button><button class="btn" data-lote="tipo" ${n ? '' : 'disabled'}>Tipo de gasto</button><button class="btn" data-lote="bajar" ${n ? '' : 'disabled'}>Descargar</button><button class="btn peligro" data-lote="borrar" ${n ? '' : 'disabled'}>Borrar</button></div></div>`;
 }
 async function carga() {
-  try { S.d = await pide('api/estado'); if (!S.periodo) { const h = S.d.hoy.slice(0, 7), u = ts().map((t) => fechaDe(t).slice(0, 7)).sort().pop(); S.periodo = ts().some((t) => fechaDe(t).startsWith(h)) || !u ? h : u; } pinta(); return true; }
+  try { S.d = await pide('api/estado'); if (!S.periodo) { const h = S.d.hoy.slice(0, 7), u = ts().map((t) => fechaDe(t).slice(0, 7)).sort().pop(); S.periodo = ts().some((t) => fechaDe(t).startsWith(h)) || !u ? h : u; } pinta(); al(); return true; }
   catch (e) { if (S.d) toast(e.message, 'mal'); else $('#main').innerHTML = vacio('alerta', 'No cargó', esc(e.message), '<button class="btn" data-recarga>Intentar otra vez</button>'); return false; }
 }
+/** What changed on the server shows in the open expense too, unless somebody is typing in it. */
+function al() { const a = S.abierto, t = a && ancho() && de(a.id); if (t && !$('#panel').contains(document.activeElement) && ['estado', 'reembolso', 'total', 'comercio', 'categoria', 'personal'].some((k) => t[k] !== a[k])) abre(a.id, true); }
 setInterval(() => { if (!document.hidden && S.d && ts().some((t) => ['nuevo', 'leyendo', 'tramite'].includes(t.estado)) && !$('#dlg').open && !S.sel) carga(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.d && !$('#dlg').open && !S.sel) carga(); });
 
 // ---------- sheets ----------
-function hoja(titulo, html, o = {}) { const d = $('#dlg'); d.dataset.vista = o.vista || ''; d.innerHTML = `<div class="hoja-cab">${o.nav || ''}<h2 id="dlg-t" tabindex="-1" autofocus>${titulo}</h2><button class="ico" data-cerrar aria-label="Cerrar">${ico('x')}</button></div><div class="cuerpo">${html}</div>${o.pie ? `<div class="pie">${o.pie}</div>` : ''}`; if (!d.open) d.showModal(); if (!o.quieta) d.scrollTop = 0; }
-const cierra = () => { if ($('#dlg').open) $('#dlg').close(); S.abierto = null; };
+function hoja(titulo, html, o = {}) { const lado = ancho() && o.vista === 'ficha', d = lado ? $('#panel') : $('#dlg'); d.dataset.vista = o.vista || ''; d.innerHTML = `<div class="hoja-cab">${o.nav || ''}<h2 ${lado ? '' : 'id="dlg-t" tabindex="-1" autofocus'}>${titulo}</h2><button class="ico" data-cerrar aria-label="Cerrar">${ico('x')}</button></div><div class="cuerpo">${html}</div>${o.pie ? `<div class="pie">${o.pie}</div>` : ''}`; if (lado) { d.hidden = S.vista === 'resumen'; for (const b of document.querySelectorAll('#main .tr[data-abre]')) b.toggleAttribute('aria-current', +b.dataset.abre === S.abierto?.id); } else if (!d.open) d.showModal(); if (!o.quieta) d.scrollTop = 0; }
+const cierra = () => { if ($('#dlg').open) $('#dlg').close(); if (!ancho()) S.abierto = null; };
 const opciones = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const seg = (nom, l, v) => `<div class="seg" role="radiogroup" aria-label="${nom}">${l.map(([k, t]) => `<button type="button" role="radio" data-${nom}="${k}" aria-checked="${k === v}">${t}</button>`).join('')}</div>`;
 const gente = () => [...new Set([S.d.yo.nombre, ...ts().flatMap((t) => [t.nombre, t.a_quien])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 
-async function abre(id, quieta = false) { let t; try { t = await pide(`api/tickets/${id}`); } catch (e) { return toast(e.message, 'mal'); } S.abierto = t; ficha(quieta); }
+async function abre(id, quieta = false) { if (ancho() && $('#dlg').open) $('#dlg').close(); let t; try { t = await pide(`api/tickets/${id}`); } catch (e) { return toast(e.message, 'mal'); } S.abierto = t; ficha(quieta); }
 function ficha(quieta) {
   const t = S.abierto, id = t.id, m = t.estado === 'manual' && !t.personal, us = t.canal === 'eeuu', i = S.ids.indexOf(id), ped = ['manual', 'pedida', 'espera'].includes(t.estado) && !us && !t.personal, cerrado = t.reembolso === 'pagado', tipo = S.parte === id ? 'parte' : t.personal ? 'personal' : t.parte ? 'parte' : 'negocio';
   const archivo = `<label class="foto-campo">${ico('pdf')}<span>Subir el XML o el PDF<i>El que mandó el comercio</i></span><input type="file" data-archivo accept=".xml,.pdf,application/pdf,text/xml,application/xml" multiple></label>`;
@@ -170,7 +208,7 @@ function pagar(q) {
 // ---------- the card audit ----------
 const rango = (e) => (e.desde ? `${dia(e.desde)} al ${dia(e.hasta)}` : '');
 async function tarjetas() {
-  let r; try { r = await pide('api/tarjetas'); } catch (e) { return toast(e.message, 'mal'); } S.abierto = null;
+  let r; try { r = await pide('api/tarjetas'); } catch (e) { return toast(e.message, 'mal'); } if (!ancho()) S.abierto = null;
   hoja('Tarjetas', `<p class="note">Sube el estado de cuenta y Timbre dice qué compras no tienen factura. El archivo se borra al terminar de leerlo; quedan las compras.</p><label class="foto-campo">${ico('tarjeta')}<span>Subir un estado de cuenta<i>PDF o CSV, un mes a la vez</i></span><input type="file" data-estado accept=".pdf,.csv,application/pdf,text/csv"></label>
     <div class="menu">${r.estados.map((e) => `<button data-estado-id="${e.id}" ${e.estado === 'leyendo' ? 'disabled' : ''}><span>${esc(e.nombre || 'Estado de cuenta')}${e.tarjeta ? ` ···${esc(e.tarjeta)}` : ''}${rango(e) ? `<small>${rango(e)}</small>` : ''}${e.estado === 'leyendo' ? `<span class="est gris gira">${ico('gira')}<span>Leyendo, tarda unos minutos</span></span>` : e.estado === 'error' ? `<span class="est rojo">${ico('alerta')}<span>${esc(e.error)}</span></span>` : e.faltan ? `<span class="est rojo">${ico('alerta')}<span>${e.faltan === 1 ? 'A 1 compra le falta factura' : `A ${e.faltan} compras les falta factura`}</span></span>` : `<span class="est verde">${ico('ok')}<span>Nada por pedir</span></span>`}</span></button>`).join('')}</div>`, { vista: 'tarjetas' });
   clearTimeout(tarjetas.t); if (r.estados.some((e) => e.estado === 'leyendo')) tarjetas.t = setTimeout(() => { if ($('#dlg').open && $('#dlg').dataset.vista === 'tarjetas') tarjetas(); }, 6000);
@@ -189,7 +227,7 @@ const seguro = async (b, fn) => { if (b) b.disabled = true; try { await fn(); } 
 let porBorrar = null;
 /** Gone from the screen at once, from the server six seconds later: time to say Deshacer. */
 function borra(ids) {
-  porBorrar?.ya(); const antes = S.d.tickets; S.d.tickets = antes.filter((t) => !ids.includes(t.id)); cierra(); S.sel = null; pinta();
+  porBorrar?.ya(); const antes = S.d.tickets; S.d.tickets = antes.filter((t) => !ids.includes(t.id)); cierra(); S.abierto = null; S.sel = null; pinta();
   const ya = () => { clearTimeout(reloj); porBorrar = null; fetch('api/tickets/lote', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids, borrar: true }) }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) toast(d.error || 'No se pudo borrar.', 'mal'); else if (d.no) toast(`${d.no === 1 ? 'Uno no se borró' : `${d.no} no se borraron`}: son de otra persona.`, 'mal'); carga(); }).catch(() => { toast('Sin conexión: no se borró.', 'mal'); carga(); }); }, reloj = setTimeout(ya, 6000);
   porBorrar = { ya }; toast(ids.length === 1 ? 'Borrado' : `${ids.length} borrados`, '', ['Deshacer', () => { clearTimeout(reloj); porBorrar = null; S.d.tickets = antes; pinta(); }]);
 }
@@ -198,6 +236,9 @@ const enLote = async (c, msg) => { const r = await manda('api/tickets/lote', { i
 const filtro = (c) => { Object.assign(S.f, c); S.tope = 80; pinta(); if ($('#dlg').open && $('#dlg').dataset.vista === 'filtros') filtros(); };
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s), id = S.abierto?.id; let b;
+  if (S.dd && !q('.dd')) { S.dd = ''; for (const x of document.querySelectorAll('.dd[open]')) x.open = false; }
+  if ((b = q('.dd summary'))) { e.preventDefault(); const k = b.parentNode.dataset.dd; S.dd = S.dd === k ? '' : k; for (const x of document.querySelectorAll('.dd')) x.open = x.dataset.dd === S.dd; return; }
+  if (q('#panel [data-cerrar]')) { S.sinPanel = true; S.abierto = null; return pinta(); }
   if (e.target === $('#dlg') || q('[data-cerrar]')) return cierra();
   if (q('#visor')) return $('#visor').close();
   if (q('[data-camara]')) return $('#camara').click();
@@ -207,7 +248,9 @@ document.addEventListener('click', (e) => {
   if ((b = q('[data-otra]'))) return reintenta(b.dataset.otra); if ((b = q('[data-tira]'))) return quita(b.dataset.tira);
   // the list
   if (S.sel && (b = q('main [data-abre]'))) { const i = +b.dataset.abre; S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); return pinta(); }
-  if ((b = q('[data-abre]'))) return abre(+b.dataset.abre);
+  if ((b = q('[data-abre]'))) { S.sinPanel = false; $('#panel').hidden = !ancho(); return abre(+b.dataset.abre); }
+  if ((b = q('[data-ir]'))) { location.hash = b.dataset.ir; return; }
+  if ((b = q('[data-col]'))) { const k = b.dataset.col; S.orden = S.orden === k && ['fecha', 'monto'].includes(k) ? '-' + k : k; return pinta(); }
   if ((b = q('[data-va]'))) return abre(S.ids[S.ids.indexOf(id) + +b.dataset.va]);
   if ((b = q('[data-sub]'))) { if (S.vista === 'gastos') return filtro({ canal: b.dataset.sub }); S.sub[S.vista] = b.dataset.sub; return pinta(); }
   if ((b = q('[data-mes]'))) { S.periodo = mesMas(S.periodo, +b.dataset.mes); S.tope = 80; return pinta(); }
@@ -216,7 +259,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-filtros]')) return filtros(); if (q('[data-orden]')) return elige('Ordenar por', Object.entries(ORDEN), S.orden, 'ord'); if ((b = q('[data-ord]'))) { S.orden = b.dataset.ord; cierra(); return pinta(); }
   if ((b = q('[data-op]'))) { const { op, v } = b.dataset, a = S.f[op]; return filtro({ [op]: Array.isArray(a) ? (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]) : a === v ? '' : v }); }
   if ((b = q('[data-quita]'))) { const { quita: k, v } = b.dataset; return filtro(k === 'monto' ? { min: '', max: '' } : { [k]: Array.isArray(S.f[k]) ? S.f[k].filter((x) => x !== v) : '' }); }
-  if ((b = q('[data-ver]'))) { const { ver, v } = b.dataset; S.f = { ...VACIO, quien: [], cat: [], fac: ver === 'fac' ? ['resolver', 'camino', 'sin'] : [], ...(ver === 'fac' ? {} : { [ver]: [v] }) }; location.hash = 'gastos'; return; }
+  if ((b = q('[data-ver]'))) { const { ver, v } = b.dataset; S.f = { ...VACIO, quien: [], cat: [], fac: ver === 'fac' ? ['resolver', 'camino', 'sin'] : [], ...(ver === 'fac' ? {} : { [ver]: ver === 'q' ? v : [v] }) }; if (S.vista === 'gastos') return pinta(); location.hash = 'gastos'; return; }
   if (q('[data-mas-g]')) { S.tope += 120; return pinta(); }
   if (q('[data-sel]')) { S.sel = S.sel ? null : new Set(); return pinta(); } if (q('[data-sel-todos]')) { S.sel = S.sel.size === S.ids.length ? new Set() : new Set(S.ids); return pinta(); }
   if ((b = q('[data-lote]'))) { const k = b.dataset.lote, ids = [...S.sel]; if (k === 'borrar') return borra(ids); if (k === 'categoria') return elige('Cambiar la categoría', S.d.categorias, '', 'lcat'); if (k === 'tipo') return elige('Tipo de gasto', [['negocio', 'Negocio'], ['personal', 'Personal']], '', 'ltipo'); return hoja('Descargar', `<div class="acciones"><a class="btn ancho" href="api/paquete.zip?ids=${ids}" download>${ico('baja')}Facturas y fotos (ZIP)</a><a class="btn ancho" href="api/gastos.csv?ids=${ids}" download>${ico('baja')}Lista para Excel</a></div>`); }
@@ -261,7 +304,10 @@ document.addEventListener('submit', (e) => {
     if (quien === 'f-cargos') { if (!sel.length) throw new Error('Marca al menos una.'); const r = await manda(`api/tarjetas/${S.tarjeta}/pedir`, { ids: sel }); toast(r.cuantos === 1 ? '1 compra pasó a Por resolver' : `${r.cuantos} compras pasaron a Por resolver`, 'ok'); await carga(); await tarjeta(S.tarjeta); }
   });
 });
-$('#dlg').addEventListener('close', () => { S.abierto = null; S.parte = 0; });
-document.addEventListener('keydown', (e) => { if (S.abierto && $('#dlg').open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) $(`[data-va="${e.key === 'ArrowLeft' ? -1 : 1}"]:not([disabled])`)?.click(); if (e.key === '/' && !$('#dlg').open && document.activeElement === document.body && $('#q')) { e.preventDefault(); $('#q').focus(); } });
-const ruta = () => { const h = location.hash.slice(1); S.vista = P[h] ? h : 'gastos'; S.sel = null; S.tope = 80; pinta(); scrollTo(0, 0); };
+$('#dlg').addEventListener('close', () => { if (!ancho()) S.abierto = null; S.parte = 0; });
+mq.addEventListener('change', () => { if ($('#dlg').open) $('#dlg').close(); S.abierto = null; pinta(); });
+// On a computer a photo or a PDF can be dropped anywhere.
+for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); if (k === 'drop') { const f = [...e.dataTransfer.files].filter((x) => /^image\/|pdf$/.test(x.type)); if (f.length) { if (S.vista !== 'gastos') location.hash = 'gastos'; agrega(f); } else toast('Suelta una foto o un PDF.', 'mal'); } });
+document.addEventListener('keydown', (e) => { const lado = ancho() && !$('#dlg').open && !$('#panel').hidden; if (S.abierto && ($('#dlg').open || lado) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && (lado || /L|R/.test(e.key[5]))) { e.preventDefault(); $(`[data-va="${/Left|Up/.test(e.key) ? -1 : 1}"]:not([disabled])`)?.click(); setTimeout(() => $('#main .tr[aria-current]')?.scrollIntoView({ block: 'nearest' }), 250); } if (e.key === 'Escape' && S.dd) { S.dd = ''; pinta(); } if (e.key === '/' && !$('#dlg').open && document.activeElement === document.body && $('#q')) { e.preventDefault(); $('#q').focus(); } });
+const ruta = () => { const h = location.hash.slice(1); S.vista = P[h] ? h : 'gastos'; S.sel = null; S.tope = 80; S.dd = ''; pinta(); scrollTo(0, 0); $('#main').scrollTop = 0; };
 addEventListener('hashchange', ruta); ruta(); carga().then(() => inicia(() => S.d && pinta(), async () => { await carga(); }));
