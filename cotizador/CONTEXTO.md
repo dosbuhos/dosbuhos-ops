@@ -41,7 +41,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Tables and chairs**: we cover 100 guests by default; adjustable per quote (a casual event can mix pieces from other
   spaces). Beyond that, the client rents the rest outside; the proposal says so.
 - **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced. Since 19 dic 2026 it is one pool
-  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: chef 1.4, coordinator 1.2
+  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: chef 1.3, coordinator 1.3
   (head of the floor), sous 1.1, cook and dishwasher 1 (the base), external kitchen help 0.5, external waiter or bartender 0.6; shares = role points × hours on
   site, and every share is worth the same. Chef sits above the coordinator because most of the chef's
   event work (menu, ordering, prep) happens outside event hours; sous is just under the coordinator, no gulf. The scale is set so that, at BNI, no cook or
@@ -155,6 +155,8 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   supplier contacts printed on the service order.
 - Coordinator pay on rent-only nights was discussed against Lino's $300/h floor; the 2× guaranteed minimum covers it.
 
-- Puntos de propina (21 dic 2026, Eric): se probó bajar al lavaloza a 0.9, pero así ganaba menos que antes; se queda en 1, igual que cocinero. Escala: chef 1.4, coordinación 1.2, sous 1.1, cocinero 1, lavaloza 1, externos de cocina 0.5, meseros del proveedor 0.6.
+- Puntos de propina (21 dic 2026, Eric): se probó bajar al lavaloza a 0.9, pero así ganaba menos que antes; se queda en 1, igual que cocinero. Escala: chef 1.3, coordinación 1.3, sous 1.1, cocinero 1, lavaloza 1, externos de cocina 0.5, meseros del proveedor 0.6.
 
 - Meseros y propina en la propuesta (21 dic 2026, Eric): van en un bloque propio en "Cómo seguimos", como paso 4 "El día del evento". Texto: costumbre en México de pagar directo y en efectivo al equipo; meseros (cuántos y su tarifa) y propina (15 %) en efectivo; total en efectivo que se entrega al coordinador al llegar; recordatorio una semana antes. El cliente marca: pagar la propina en efectivo, o incluirla en nuestra factura con 4 % de cargo administrativo. Pagarle nosotros a los meseros (con cargo) todavía NO se ofrece.
+
+- Puntos de chef y coordinación (23 dic 2026, Eric): los dos en 1.3 (antes chef 1.4, coordinación 1.2). Son los dos líderes del evento, uno de cocina y otro de piso. Aplica igual a Jess y a Fer cuando coordinan.
