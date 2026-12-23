@@ -19,7 +19,8 @@ export const CONOCIDOS = [
   { re: /volaris|concesionaria vuela/i, url: 'https://factura.volaris.com/', dias: 30, captcha: true },
   { re: /corntech|luka pokes/i, dias: 7 },
   // TotalGas: each station has its own portal; these are the two in San Miguel. The rest are picked on its page.
-  { re: /picachos/i, url: 'http://picachos.totalgasonline.com:8439/facturacion/' }, { re: /total\s*gas.*ventanas|ventanas.*total\s*gas/i, url: 'http://ventanas.totalgasonline.com:8439/facturacion/' }, { re: /total\s*gas/i, url: 'https://www.totalgas.com/facturacion/' },
+  // Picachos gives only two or three days, whatever its ticket says (Eric, 22 dic 2026): 48 hours to be safe.
+  { re: /picachos/i, url: 'http://picachos.totalgasonline.com:8439/facturacion/', plazo: '48' }, { re: /total\s*gas.*ventanas|ventanas.*total\s*gas/i, url: 'http://ventanas.totalgasonline.com:8439/facturacion/' }, { re: /total\s*gas/i, url: 'https://www.totalgas.com/facturacion/' },
   // The QR on its tickets is a survey; this page asks for the branch and opens that branch's portal.
   { re: /maison\s*-?kayser/i, url: 'https://www.maison-kayser.com.mx/general-4', correo: 'facturas@maison-kayser.com.mx' },
   // Asked for inside the buyer's own account, so the robot never tries. What Amazon itself sells it invoices alone; other sellers have to be asked.
