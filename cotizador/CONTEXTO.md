@@ -69,7 +69,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 ## Staff pay (decided 19 dic 2026; Antonio still to confirm)
 
 - Everyone is on site 1 h before and 1 h after the event.
-- **Overtime by the clock**, double, no cap: Friday–Sunday from 19:00, Wednesday–Thursday from 18:00, Monday–Tuesday
+- **Overtime by the clock**, triple (since 23 dic 2026; before, double), no cap: Friday–Sunday from 19:00, Wednesday–Thursday from 18:00, Monday–Tuesday
   (closed, their days off) every hour. Hours before the line are their normal day; kitchen prep before it is normal time.
 - **Set-up time (21 dic 2026, Melanie's rule):** 10 minutes per table of 10 guests, rounded up to the half hour, never
   under 1 h, plus 1 h of breakdown (100 guests: 2 h + 1 h). The quote's "Montaje y cierre" field is blank = automatic; type
@@ -164,3 +164,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - Lavaloza a 0.8 puntos (23 dic 2026, Eric): decidido sabiendo que en BNI gana menos que con el esquema anterior ($245 contra $275 por hora); sigue arriba del piso de 2x su hora normal.
 
 - Propina por puntos, sin horas (23 dic 2026, Eric): cada quien que trabaja el servicio cuenta una vez con los puntos de su puesto, llegue a la hora que llegue. Las horas de antes y después ya se pagan (tiempo extra a los nuestros, tarifa por hora a los externos). Es lo más común en banquetes y no castiga a los meseros que solo vienen al servicio.
+- Tiempo extra de eventos al triple (23 dic 2026, Eric): desde la primera hora, siempre, sin revisar si pasaron las 9 horas
+  semanales. Los eventos son pesados y así ayudamos al equipo con una regla sencilla. El costo entra a la cotización (operación),
+  no sale del margen. Contabilidad decide cómo se paga (nómina, IMSS, propina). Los días normales del restaurante siguen al doble.
+  Con el triple, el mínimo garantizado (2× la hora normal) ya casi nunca se activa; se deja como red.
+- Bono de Michael Dunlop en BNI (23 dic 2026): lo que gana la coordinación (tiempo extra al triple más su propina), sin desglose
+  por hora, como gasto del evento. En adelante Michael solo trabaja eventos cuando falte coordinación.

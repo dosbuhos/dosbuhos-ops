@@ -10,10 +10,12 @@
     // the coordinator (head of floor) for the prep done outside event hours; sous just under the coordinator (Eric, 19 dic 2026)
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
-    extra: { coordinador: 143, chef: 142, sous: 129, cocinero: 104, lavaloza: 89 },       // tiempo extra por hora (al doble)
+    extra: { coordinador: 214.5, chef: 213, sous: 193.5, cocinero: 156, lavaloza: 133.5 },   // tiempo extra por hora, al triple. 23 dic 2026 (Eric):
+    // events always pay overtime at triple from the first hour (no weekly 9-hour check); the cost goes into the quote, not our margin.
+    // The accountants decide how it is paid (nómina, IMSS). Restaurant days are not in Velada and stay at double.
     // Payroll side, validated by the accountants in the "Velada · Supuestos" Google Sheet (Ajustes → Traer de la hoja).
     // salarioDiario / jornadaHoras × factorExtra = extra (the sheet computes it; Velada uses extra).
-    salarioDiario: { coordinador: 572, chef: 568, sous: 516, cocinero: 416, lavaloza: 356 }, jornadaHoras: 8, factorExtra: 2,
+    salarioDiario: { coordinador: 572, chef: 568, sous: 516, cocinero: 416, lavaloza: 356 }, jornadaHoras: 8, factorExtra: 3,
     isn: 0.03,             // impuesto sobre nómina, Guanajuato
     extraExentasDia: 3,    // overtime hours a day that stay out of the IMSS base (art. 27 IX LSS); from the next one, costoNomina applies
     prestacionesEvento: 0, // accrual for aguinaldo / vacaciones / prima on event pay, if the accountants say it applies (0.05 = 5 %)
