@@ -41,7 +41,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Tables and chairs**: we cover 100 guests by default; adjustable per quote (a casual event can mix pieces from other
   spaces). Beyond that, the client rents the rest outside; the proposal says so.
 - **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced. Since 19 dic 2026 it is one pool
-  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: chef 1.3, coordinator 1.3
+  shared by **points** (one share per person who works the service; hours dropped 23 dic 2026) among everyone who works the event, ours and the provider's waiters: chef 1.3, coordinator 1.3
   (head of the floor), sous 1.1, cook and dishwasher 1 (the base), external kitchen help 0.5, external waiter or bartender 0.6; shares = role points × hours on
   site, and every share is worth the same. Chef sits above the coordinator because most of the chef's
   event work (menu, ordering, prep) happens outside event hours; sous is just under the coordinator, no gulf. The scale is set so that, at BNI, no cook or
@@ -162,3 +162,5 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - Puntos de chef y coordinación (23 dic 2026, Eric): los dos en 1.3 (antes chef 1.4, coordinación 1.2). Son los dos líderes del evento, uno de cocina y otro de piso. Aplica igual a Jess y a Fer cuando coordinan.
 
 - Lavaloza a 0.8 puntos (23 dic 2026, Eric): decidido sabiendo que en BNI gana menos que con el esquema anterior ($245 contra $275 por hora); sigue arriba del piso de 2x su hora normal.
+
+- Propina por puntos, sin horas (23 dic 2026, Eric): cada quien que trabaja el servicio cuenta una vez con los puntos de su puesto, llegue a la hora que llegue. Las horas de antes y después ya se pagan (tiempo extra a los nuestros, tarifa por hora a los externos). Es lo más común en banquetes y no castiga a los meseros que solo vienen al servicio.

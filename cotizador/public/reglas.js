@@ -179,16 +179,18 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     // Hours on site, the same for everyone: event + set-up + breakdown. Overtime = the part of that window past the day's line.
     // 21 dic 2026: the quote sends its own set-up hours (10 min per table of 10, or typed by hand); older quotes use the rule.
     const antes = calc.montajeAntes ?? cfg.montajeAntes ?? 1, despues = cfg.montajeDespues ?? 1, sitioH = hrs ? hrs + antes + despues : H;
-    // One tip pool by points × hours (19 dic 2026): everyone who works the event, ours and the provider's waiters, earns
+    // One tip pool by points (19 dic 2026; hours dropped 23 dic 2026): everyone who works the event, ours and the provider's waiters, earns
     // shares = role points × hours on site, and every share is worth the same. A dinner-only waiter has a waiter's points
     // for fewer hours. The recorrido's part of the tip goes only to our team (the provider's waiters don't work it).
     const ptMes = cfg.puntos.mesero ?? 0.6;
     const nLino = (calc.crew?.meseros || 0) + (calc.crew?.bar || 0), nMdb = calc.crew?.mdb || 0, nMes = nLino + nMdb;
     const nCena = Math.min(Math.max(0, calc.crew?.cena || 0), calc.crew?.meseros || 0), hCena = nCena ? Math.min(H, Math.max(0, calc.crew?.cenaH || 0)) : 0;
-    const hSlot = rol => (rol === 'cocExt' || rol === 'lavExt') ? H : sitioH;
+    // 23 dic 2026 (Eric): points only, no hours. Everyone who works the service counts once with their role's points; the hours
+    // before and after are already paid (overtime for ours, the hourly rate for the provider's). The tip is earned in service.
+    const hSlot = () => 1;
     const accOurs = slots.reduce((s, x) => s + ptsDe(x.rol) * hSlot(x.rol), 0);
-    const accMes = ptMes * ((nLino - nCena + nMdb) * H + nCena * hCena), acc = accOurs + accMes;
-    const punto = acc ? rResto / acc : 0;                    // value of one point for one hour
+    const accMes = ptMes * (nLino + nMdb), acc = accOurs + accMes;
+    const punto = acc ? rResto / acc : 0;                    // value of one point
     const tourAcc = slots.filter(x => x.rol !== 'cocExt' && x.rol !== 'lavExt').reduce((s, x) => s + ptsDe(x.rol) * sitioH, 0);
     const puntoTour = tourAcc ? rTour / tourAcc : 0;
     const puntos = slots.reduce((s, x) => s + ptsDe(x.rol), 0) + ptMes * nMes;
@@ -229,7 +231,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     // Waiters: the provider's (paid by the client) plus any mesero Dos Búhos (billed by us at the provider's rate, paid through
     // payroll). All of them share the waiters' part of the tip equally.
     const ext = meserosExt(calc.crew || {}, H, cfg, opts.proveedor);
-    const parte = ptMes * H * punto, parteCena = ptMes * hCena * punto;
+    const parte = ptMes * punto, parteCena = ptMes * punto;   // a dinner-only waiter gets the same share
     const grupos = [{ n: nLino - nCena, horas: H, propina: parte }, ...(nCena ? [{ n: nCena, horas: hCena, propina: parteCena }] : [])]
       .filter(g => g.n > 0).map(g => Object.assign(g, { pago: g.horas * ext.hora, cadaUno: g.horas * ext.hora + g.propina, porHora: g.horas ? (g.horas * ext.hora + g.propina) / g.horas : 0 }));
     const lino = { n: nLino, horas: H, hora: ext.hora, porPersona: nLino ? ext.total / nLino : 0, total: ext.total, propina: parte, prov: ext.prov, det: ext, grupos, cena: nCena, cenaH: hCena };
