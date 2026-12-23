@@ -143,7 +143,9 @@ export async function tramita(browser, t, fiscal, { decide, notas = '', soloDesc
   try {
     const destino = urlSegura(t.url); if (!destino) return { resultado: 'alto', motivo: 'sin_portal', texto: 'No hay página para facturar.', ...arch, pasos, host };
     host = new URL(destino).hostname;
-    await page.goto(destino, { waitUntil: 'domcontentloaded', timeout: 40_000 }); await dormir(3500);
+    // Some portals run on a small server at the store: slow, and never quite done loading. If there is something to read, go on.
+    try { await page.goto(destino, { waitUntil: 'domcontentloaded', timeout: 75_000 }); } catch (e) { if (!(await conTope(page.evaluate(() => /^http/.test(location.href) && document.querySelectorAll('input,a,button').length), 5000).catch(() => 0))) throw new Error(`La página no abrió (${String(e.message || e).slice(0, 120)})`); }
+    await dormir(3500);
     for (let n = 0; n < PASOS && Date.now() < fin; n++) {
       await recoge();
       if (arch.xml && arch.pdf) return cierra('listo', '', 'XML y PDF guardados.');
