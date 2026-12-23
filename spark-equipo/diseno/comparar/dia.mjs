@@ -75,7 +75,7 @@ const tel = ancho < 600;
     const D = await datos(p), id = Number(ir.split('/').pop());
     debe((D.tareas || []).find((t) => t.id === id)?.estado === 'hecha', '7: la tarea quedó hecha');
     await p.goto(U + '#/inicio'); await w(p, 900); debe(!(await p.locator(`[data-ir="${ir}"]`).count()), '7: ya no sale en Inicio'); }
-  else fallas.push('7: no hay tareas en Inicio'); await p.close(); }
+  else if (process.env.ROL !== 'dir') fallas.push('7: no hay tareas en Inicio'); await p.close(); } // Dirección asks for tasks; none are addressed to it
 
 console.log(JSON.stringify({ ancho, pasan: ok.length, fallas }, null, 1));
 await b.close();

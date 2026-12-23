@@ -32,7 +32,9 @@ for (let i = 0; i < pasos; i++) {
   // back, now and then
   if (rnd() < 0.12) { await p.goBack().catch(() => {}); await p.waitForTimeout(400); if (!(await p.evaluate(() => location.href)).startsWith(U)) { await p.goto(U + '#/inicio'); await p.waitForTimeout(800); } continue; }
   const C = await p.evaluate((no) => { const re = new RegExp(no, 'i');
-    return [...document.querySelectorAll('button, a[href], [data-ir]')].filter((x) => { const r = x.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !x.disabled)) return false; if (x.checkVisibility && !x.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    for (const x of document.querySelectorAll('[data-mono]')) delete x.dataset.mono; // stale tags from earlier taps would point at old elements
+    const modal = [...document.querySelectorAll('[data-filtro-hoja]')].find((h) => getComputedStyle(h).display !== 'none'); // an open filter sheet is modal: only its own controls are tappable
+    return [...(modal || document).querySelectorAll('button, a[href], [data-ir]')].filter((x) => { const r = x.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !x.disabled)) return false; if (x.checkVisibility && !x.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
         const e = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width / 2), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2))); return !!e && (e === x || x.contains(e)); })
       .map((x, i) => { x.dataset.mono = i; return { i, t: (x.getAttribute('aria-label') || x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: x.getAttribute('href') || '' }; })
       .filter((x) => !re.test(x.t) && !/^(https?:|mailto:|tel:|whatsapp:)/.test(x.href)); }, NO.source);
