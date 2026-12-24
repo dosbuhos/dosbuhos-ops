@@ -21,3 +21,4 @@ const P = {
               garden:{lj:75, vd:124,clj:60000,cvd:99000, std:8,est:80000,xlj:7500, xvd:12400} },
   minPax: 30, minHrs: 3, cortesiaMax: 20,
 };
+if (typeof globalThis !== 'undefined') globalThis.VELADA_PRECIOS = P;   // src/worker.js reads the same list

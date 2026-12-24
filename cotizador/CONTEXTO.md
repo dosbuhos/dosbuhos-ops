@@ -203,7 +203,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
    de venta; ligar esa orden de venta de Zoho al evento para comprobar que sale exactamente lo presupuestado. En barra libre: inventario
    inicial al entregar, conteo de regreso al final de la noche y reingreso a inventario con Angel; lo consumido queda en el evento.
 5. Revisar el mínimo por evento de la cocina (un día normal por evento), con el ojo en el IMSS.
-6. Qué ve Luis (ventas): propuesta, orden de servicio de solo lectura, su comisión y un semáforo de margen; sin costos ni Plantilla.
+6. **Qué ve Luis (ventas)** — hecho el 24 dic 2026 (Eric): entra con eventos@ a velada.dosbuhos.com, ve solo las cotizaciones que él prepara, arma y manda la propuesta, y saca la orden de servicio sin montos ni notas internas (`/orden/<id>`). No le llegan costos, margen, pagas, comisiones, contabilidad ni Cambios: se quitan en el servidor (`src/venta.js`) y la página no dice que falte algo. Sin paso de aprobación: Eric no quiere quitarle autonomía. No borra cotizaciones. Falta: correos automáticos a Eric, Melanie y contabilidad al confirmar.
 7. Sección de vinos con selector de Zoho (precio de distribuidor con IEPS e IVA), filas de montaje especial, y la hoja de costos de
    Lalo para eventos.
 8. Contrato (Melanie): cláusula de música y salida. La música termina 30 minutos antes de la hora de fin; a la hora de fin los

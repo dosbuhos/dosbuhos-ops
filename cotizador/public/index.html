@@ -883,7 +883,7 @@
         </div>
         <button type="button" class="hb dsk" onclick="menu(true)" aria-label="Menú"><span></span><span></span><span></span></button>
       </div>
-      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><a class="dsk tabx" id="tab_hoja" target="_blank" rel="noopener">Hoja del evento ↗</a><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button><span class="tmd dsk" id="hero_md"></span><div class="tmeta dsk"><button type="button" onclick="openList()">Cotizaciones guardadas</button><span class="savestat" id="savestat">&nbsp;</span></div></nav>
+      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><!--[i--><a class="dsk tabx" id="tab_hoja" target="_blank" rel="noopener">Hoja del evento ↗</a><!--i]--><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button><span class="tmd dsk" id="hero_md"></span><div class="tmeta dsk"><button type="button" onclick="openList()">Cotizaciones guardadas</button><span class="savestat" id="savestat">&nbsp;</span></div></nav>
     </div>
   </header>
   <div class="wrap">
@@ -913,7 +913,7 @@
             <div class="f" data-o="7" id="hrs_f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
             <div class="sw" data-o="7"><span>El cliente trae música<small id="mus_sm">DJ, grupo o bocinas. Se apaga media hora antes del fin</small></span><label class="tog"><input type="checkbox" id="cv_musica"><i></i></label></div>
             <div class="f" data-o="4"><label for="fb_pax">Invitados</label><div class="step"><button type="button" onclick="bump('fb_pax',-10)" aria-label="Diez menos">−10</button><input id="fb_pax" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_pax',10)" aria-label="Diez más">+10</button></div></div>
-            <div class="f full" data-o="8"><label>Prepara la cotización</label><div class="seg h" style="--n:3" data-for="cv_por"><button type="button" data-v="Melanie">Melanie</button><button type="button" data-v="Luis">Luis</button><button type="button" data-v="Eric">Eric</button></div><input type="hidden" id="cv_por"></div>
+            <div class="f full adm" data-o="8"><label>Prepara la cotización</label><div class="seg h" style="--n:3" data-for="cv_por"><button type="button" data-v="Melanie">Melanie</button><button type="button" data-v="Luis">Luis</button><button type="button" data-v="Eric">Eric</button></div><input type="hidden" id="cv_por"></div>
           </div>
         </div>
       </section>
@@ -935,7 +935,7 @@
             <details class="aux nrest" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · tú pones el precio</small></span></summary>
               <div id="aux_list"></div><input type="hidden" id="sp_aux"><input type="hidden" id="sp_auxx"><input type="hidden" id="sp_auxnota">
             </details>
-            <div class="sw" id="sup_row" hidden><span>Supervisa: coordinador(a) de Dos Búhos<small>Jess o Luis cuida el evento; su costo va dentro de la renta</small></span><label class="tog"><input type="checkbox" id="sp_sup" checked><i></i></label></div>
+            <div class="sw" id="sup_row" hidden><span>Supervisa: coordinador(a) de Dos Búhos<!--[i--><small>Jess o Luis cuida el evento; su costo va dentro de la renta</small><!--|<small>Alguien de nuestro equipo cuida el evento</small>i]--></span><label class="tog"><input type="checkbox" id="sp_sup" checked><i></i></label></div>
             <div id="sob_box" hidden>
               <div class="hint" id="sob_hint"></div>
               <div class="sw" id="sob_row"><span>Sobremesa de cortesía<small id="sob_sm"></small></span><label class="tog"><input type="checkbox" id="sp_sobz"><i></i></label></div>
@@ -954,7 +954,7 @@
           <div class="whyb" id="why_mesa" hidden></div>
           <div class="f fbm"><label>Menú</label><div class="tiles" data-for="fb_menu"></div></div>
           <select id="fb_menu" class="vh" tabindex="-1" aria-hidden="true"><option value="">Sin menú</option><option value="342">Menú Esencial · tres tiempos · $342</option><option value="470">Menú Selección · tres tiempos · $470</option><option value="640">Menú Reserva · tres tiempos · $640</option><option value="412.29">Parrillada de la huerta · $412</option><option value="637.18">Parrillada fuego y bodega · $637</option></select>
-          <div class="f fbm fbo"><label for="fb_menu_pp">Precio por persona acordado<span class="lx">solo si se pactó otro precio; vacío = precio de lista</span></label><input id="fb_menu_pp" type="number" inputmode="decimal" min="0" placeholder="Precio de lista"></div>
+          <div class="f fbm fbo adm"><label for="fb_menu_pp">Precio por persona acordado<span class="lx">solo si se pactó otro precio; vacío = precio de lista</span></label><input id="fb_menu_pp" type="number" inputmode="decimal" min="0" placeholder="Precio de lista"></div>
           <div class="card g2">
             <div class="f full"><label>Barra libre<span class="lx" id="bar_hint"></span></label><div class="seg h two" style="--n:3" id="bar_seg"><button type="button" data-v="est">Estándar</button><button type="button" data-v="gr">Gran Reserva</button><button type="button" data-v="">Sin barra</button></div><button type="button" class="lk" onclick="barInfo(this)" aria-expanded="false">Qué incluye cada barra</button><div class="mdet" id="bar_info" hidden></div></div>
             <div class="tiles t3 vhide" id="bar_tiles"></div>
@@ -997,12 +997,12 @@
           <div class="crew" id="crew_txt"></div>
           <div id="st_warn"></div>
           <div class="sw" id="val_row" hidden><span>Valet de estacionamiento<small id="val_sm"></small></span><label class="tog"><input type="checkbox" id="sp_val_on" checked><i></i></label></div>
-          <details class="aux" id="sp_apoyod"><summary><span>Personal de apoyo<small id="apoyo_sum">Estacionamiento y sanitarios · efectivo</small></span></summary>
+          <details class="aux" id="sp_apoyod"><summary><span>Personal de apoyo<small id="apoyo_sum"><!--[i-->Estacionamiento y sanitarios · efectivo</small><!--|Estacionamiento y sanitarios</small>i]--></span></summary>
             <div class="apg">
               <div class="f valf"><label for="sp_val_n">Estacionamiento · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_val_n',-1)" aria-label="Una persona menos">−</button><input id="sp_val_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_val_n',1)" aria-label="Una persona más">+</button></div></div>
-              <div class="f valf"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
+              <div class="f valf adm"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
               <div class="f"><label for="sp_ban_n">Sanitarios · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_ban_n',-1)" aria-label="Una persona menos">−</button><input id="sp_ban_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_ban_n',1)" aria-label="Una persona más">+</button></div></div>
-              <div class="f"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
+              <div class="f adm"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
             </div>
             <div class="hint" id="apoyo_hint"></div>
           </details>
@@ -1011,10 +1011,10 @@
               <div class="f fbo"><label for="st_fmt">Tipo de servicio</label><select id="st_fmt"><option value="auto">Automático</option><option value="formal">Emplatada</option><option value="casual">Casual</option><option value="compartida">Mesa compartida</option><option value="parrillada">Parrillada o buffet</option><option value="coctel">Cóctel</option></select></div>
               <div class="f fbo"><label for="st_mdb">Meseros de Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select><div class="hint">Excepción: en lugar de los del proveedor y a su tarifa, en nuestra factura.</div></div>
               <div class="sw fbo"><span>Colchón de cocina<small>Una persona más en cocina, por si acaso</small></span><label class="tog"><input type="checkbox" id="st_cc"><i></i></label></div>
-              <div class="sw fbo"><span>Dos Búhos les paga a los meseros<small>Solo si el precio pactado ya los cubre; salen de los pagos directos y su costo entra al margen</small></span><label class="tog"><input type="checkbox" id="st_mescasa"><i></i></label></div>
-              <div class="sw fbo"><span>Apoyo para transporte de nuestro equipo<small>Presupuesto por persona; se paga solo a quien necesite que lo lleven. Es una aportación, no el taxi completo</small></span><label class="tog"><input type="checkbox" id="st_trans"><i></i></label></div>
-              <div class="f fbo"><label for="st_comida">Comida del equipo</label><select id="st_comida"><option value="auto">Automática: si el evento pasa la línea del día</option><option value="si">Sí, aunque no pase la línea</option><option value="no">No</option></select><div class="hint" id="comida_hint"></div></div>
-              <div class="f fbo"><label for="st_trans_m">Apoyo por persona</label><input id="st_trans_m" type="number" inputmode="numeric" min="0" placeholder="150"></div>
+              <div class="sw fbo adm"><span>Dos Búhos les paga a los meseros<!--[i--><small>Solo si el precio pactado ya los cubre; salen de los pagos directos y su costo entra al margen</small><!--i]--></span><label class="tog"><input type="checkbox" id="st_mescasa"><i></i></label></div>
+              <div class="sw fbo adm"><span>Apoyo para transporte de nuestro equipo<!--[i--><small>Presupuesto por persona; se paga solo a quien necesite que lo lleven. Es una aportación, no el taxi completo</small><!--i]--></span><label class="tog"><input type="checkbox" id="st_trans"><i></i></label></div>
+              <div class="f fbo adm"><label for="st_comida">Comida del equipo</label><select id="st_comida"><option value="auto">Automática: si el evento pasa la línea del día</option><option value="si">Sí, aunque no pase la línea</option><option value="no">No</option></select><div class="hint" id="comida_hint"></div></div>
+              <div class="f fbo adm"><label for="st_trans_m">Apoyo por persona</label><input id="st_trans_m" type="number" inputmode="numeric" min="0" placeholder="150"></div>
             </div>
             <div class="stg crew" id="st_grid"></div>
           </details>
@@ -1036,12 +1036,12 @@
       <section class="ac" id="ac_ct">
         <button type="button" class="ach" onclick="acc('ct')" aria-expanded="false"><span class="k">Notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
         <div class="acb">
-          <p class="hint" style="margin:0 0 10px">Lo que haya que explicarle al cliente y no quepa en las secciones de arriba: acuerdos, condiciones, detalles del día. Las dos primeras salen en la propuesta; las internas, solo en la orden de servicio.</p>
+          <p class="hint" style="margin:0 0 10px">Lo que haya que explicarle al cliente y no quepa en las secciones de arriba: acuerdos, condiciones, detalles del día. <!--[i-->Las dos primeras salen en la propuesta; las internas, solo en la orden de servicio.<!--|Las dos primeras salen en la propuesta; las de la orden de servicio son para el equipo.i]--></p>
       <div class="card">
             <div class="f"><label for="fb_notas">Para el cliente · salen en la propuesta</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
             <div class="f"><label for="sp_notas">Para el cliente · condiciones y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
             <div class="f"><label for="cz_dep">Depósito de seguridad · en efectivo<span class="lx" id="cz_dep_s">Velada sugiere un monto; escribe otro solo si hace falta</span></label><input id="cz_dep" type="number" inputmode="numeric" min="0" step="1000"></div>
-            <div class="f"><label for="cz_nint">Internas · no las ve el cliente; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
+            <div class="f adm"><label for="cz_nint">Internas · no las ve el cliente; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
             <div class="f"><label for="on_menu">Orden de servicio · menú<span class="lx">conteos, vegetarianos, cambios; no lo ve el cliente</span></label><textarea class="textarea" id="on_menu" placeholder="Ej. risotto vegetariano para 3 a 5 personas"></textarea></div>
             <div class="f"><label for="on_barra">Orden de servicio · barra y vinos<span class="lx">qué vinos se sirven y cuántas botellas</span></label><textarea class="textarea" id="on_barra" placeholder="Ej. copa con la cena: nuestro Sémillon y nuestro Mosaico Tinto"></textarea></div>
             <div class="f"><label for="on_montaje">Orden de servicio · montaje<span class="lx">horarios de montaje, proveedores del cliente, quién abre</span></label><textarea class="textarea" id="on_montaje" placeholder="Ej. 08:00 llega la pantalla del cliente; Jess abre la Bodega"></textarea></div>
@@ -1055,7 +1055,7 @@
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
       <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><div class="dpdf"><button type="button" class="dbtn" onclick="makePDF(this,'es')">PDF en español</button><button type="button" class="dbtn" onclick="makePDF(this,'en')">PDF in English</button></div></div>
-      <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><span class="qpp" id="q_pp"></span></div>
+      <div class="qtop"><!--[i--><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><!--|<div id="int_seg" hidden></div>i]--><span class="qpp" id="q_pp"></span></div>
       <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
       <div class="qcols">
@@ -1075,7 +1075,7 @@
           <div class="note" id="o_grand_pp"></div>
           <div id="o_aparte" class="note" style="white-space:pre-line"></div>
           <div id="o_min_note" class="note" style="white-space:pre-line"></div>
-          <div class="internal">
+          <!--[i--><div class="internal">
             <h3 class="ch ci">Solo interno</h3>
             <div id="in_alert"></div>
             <div class="lines intl"><div class="ln"><b>Renta neta para la casa<span class="d">sin IVA</span></b><i id="in_net"></i></div><div class="ln" id="in_op_r"><b>Personal de operación<span class="d" id="in_op_d"></span></b><i id="in_op"></i></div><div class="ln" id="in_lz_r" hidden><b>Loza rentada, dentro del precio<span class="d" id="in_lz_d"></span></b><i id="in_lz"></i></div></div>
@@ -1083,7 +1083,7 @@
             <div class="lines intl" id="in_margen"></div>
             <div class="note">Las pagas por persona y las comisiones están en la hoja del evento (Contabilidad y Personal), solo para Eric y Melanie.</div>
           </div>
-        </div>
+<!--i]-->        </div>
       </div>
     </div>
 
@@ -1108,11 +1108,11 @@
       <div class="docs">
         <button type="button" onclick="showProp()"><span><b>Propuesta</b><small>Para el cliente · el PDF, con el contrato si está incluido</small></span><em>Ver</em></button>
         <button type="button" onclick="openDoc('orden')"><span><b>Orden de servicio</b><small>Para cocina y piso</small></span><em>Ver</em></button>
-        <button type="button" onclick="openDoc('conta')"><span><b>Contabilidad</b><small>Facturación, pagos, propina y nómina</small></span><em>Ver</em></button>
+        <!--[i--><button type="button" onclick="openDoc('conta')"><span><b>Contabilidad</b><small>Facturación, pagos, propina y nómina</small></span><em>Ver</em></button>
         <button type="button" onclick="openDoc('personal')"><span><b>Personal</b><small>Plantilla con nombres y pagos</small></span><em>Ver</em></button>
         <a class="golink" id="st_go" href="#">Abrir la hoja del evento ↗</a>
         <div class="note" id="st_go_note">Plantilla con nombres, pagos, orden de servicio, contabilidad y cierre. Solo Eric y Melanie.</div>
-      </div>
+<!--i]-->      </div>
       <h2 class="eh">Estado</h2>
       <div class="seg h g2m" style="--n:4" data-for="cz_estado"><button type="button" data-v="borrador">Borrador</button><button type="button" data-v="enviada">Enviada</button><button type="button" data-v="confirmada">Confirmada</button><button type="button" data-v="cancelada">Cancelada</button></div>
       <select id="cz_estado" class="vh" tabindex="-1" aria-hidden="true"><option value="borrador">Borrador</option><option value="enviada">Enviada</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select>
@@ -1132,21 +1132,21 @@
     <button onclick="menu(false);openList()"><b>Guardadas</b><span>Busca, abre, duplica o cambia el estado</span></button>
     <button onclick="menu(false);shareWA()"><b>Resumen por WhatsApp (texto)</b><span>Las líneas principales y el total, sin PDF</span></button>
     <button onclick="menu(false);showProp()"><b>Propuesta y PDF</b><span>Lo que recibe el cliente, con el contrato</span></button>
-    <a href="https://apps.dosbuhos.com/velada/"><b>Hojas de evento</b><span>Plantilla, pagos y cierre · Eric y Melanie</span></a>
+    <!--[i--><a href="https://apps.dosbuhos.com/velada/"><b>Hojas de evento</b><span>Plantilla, pagos y cierre · Eric y Melanie</span></a><!--i]-->
     <button onclick="menu(false);$('howm').classList.add('on')"><b>Cómo funciona</b><span>Las reglas: precios, mínimo, espacio, personal y pagos</span></button>
-    <button onclick="menu(false);cambios()"><b>Cambios</b><span>Qué se cambió en Velada, cuándo y quién lo pidió</span></button>
+    <!--[i--><button onclick="menu(false);cambios()"><b>Cambios</b><span>Qué se cambió en Velada, cuándo y quién lo pidió</span></button><!--i]-->
     <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo, paso a paso</span></a>
     <button id="lang_b" data-noi18n onclick="menu(false);VELADA_LANG.toggle()"><b>Idioma · Language</b><span>Español · switch to English</span></button>
     <button class="x" onclick="menu(false)">Cerrar</button>
   </nav>
 </div>
 
-<div class="rv" id="cambm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cambios en Velada">
+<!--[i--><div class="rv" id="cambm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cambios en Velada">
   <h3>Cambios</h3><p class="rvs">Cada cambio queda en GitHub; se puede ver completo y regresar a cualquier versión.</p>
   <div id="camb_l"></div>
   <button type="button" class="rvc" onclick="$('cambm').classList.remove('on')">Cerrar</button>
 </div></div>
-<div class="rv" id="howm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cómo funciona el cotizador">
+<!--i]--><div class="rv" id="howm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cómo funciona el cotizador">
   <h3>Cómo funciona</h3><p class="rvs">Las reglas del cotizador: precios, mínimo, espacio, personal y pagos. La guía completa está en el menú.</p>
   <div class="howb" id="how_b"></div>
   <button type="button" class="rvc" onclick="$('howm').classList.remove('on')">Cerrar</button>
@@ -1167,8 +1167,8 @@
 <!-- ================= PROPUESTA ================= -->
 <div id="prop">
   <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="makePDF(this,'es')" id="pp_pdf">PDF español</button><button onclick="makePDF(this,'en')">PDF English</button></div>
-  <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button></div>
-  <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn">Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). ¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
+  <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><!--[i--><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button><!--i]--></div>
+  <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn"><!--[i-->Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). <!--|La orden de servicio es para el equipo, no para el cliente. i]-->¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
   <form id="pdfform" method="post" action="/pdf" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
   <div class="page" data-noi18n>
     <div class="hd"><img src="/icons/logo-dark.png" alt="Dos Búhos"><div class="k">Su cotización</div></div>
@@ -1205,9 +1205,22 @@ const R = {
   estacionamiento: [[59, 0], [149, 1], [9999, 2]], sanitarios: [[59, 0], [149, 1], [9999, 2]],
 };
 // Client-facing tip and provider terms; Ajustes (event page) overrides them through /api/settings?scope=quote.
-const Q = { margenOperacion: 25, minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000, propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67,
+const Q = { /*[i*/margenOperacion: 25, /*i]*/minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000, propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6,/*[i*/ valet: 0, banos: 0, efectivoFactor: 1.67,/*i]*/
   sobremesaHoras: 3, sobremesaCopa: 120, mobiliarioMax: 100 };   // our tables and chairs reach this many guests; beyond, the client rents them outside (18 dic 2026)   // restaurant groups: hours included, then one glass per guest per extra hour (18 dic 2026)
-let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the margin and the commissions behind it
+let LAST = null/*[i*/, ADMIN = false/*i]*/;   // ADMIN: Hub admin (Eric, Melanie): sees the margin and the commissions behind it
+/*[i*//*|
+let YO = "", OPK = "", OPT = null, OPULT = { op: 0, nOp: 0, sup: false, ayuda: 0 };
+const OPC = new Map();
+function opServ(q) {
+  const k = JSON.stringify(q); OPK = k; if (OPC.has(k)) return (OPULT = OPC.get(k));
+  clearTimeout(OPT); OPT = setTimeout(() => opPide(k), 120); return OPULT;
+}
+async function opPide(k) {
+  try { const r = await fetch("/api/operacion", { method: "POST", headers: { "content-type": "application/json" }, body: k }); if (!r.ok) return false;
+    OPC.set(k, await r.json()); if (OPK === k) recalc(); return true; } catch (e) { return false; }
+}
+async function opListo() { for (let i = 0; i < 4 && OPK && !OPC.has(OPK); i++) { clearTimeout(OPT); await opPide(OPK); } return !OPK || OPC.has(OPK); }
+i]*/
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
@@ -1245,7 +1258,7 @@ function oxField(i, k, v) { const L = oxGet(); if (!L[i]) return; L[i][k] = v; o
   if (row && (k === "iva" || k === "tip" || k === "co")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
   oxNote(i, L[i]); }
 function oxNote(i, x) { const el = document.querySelector(`#ox_list .oxr[data-i="${i}"] .oxn`); if (!el) return; const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a, tot = sub * (1 + P.iva);
-  el.innerHTML = !a ? "" : oxPropio(x) ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)} · lleva propina y cuenta para el consumo mínimo${oxCoord(x) ? "; lleva coordinación" : ""}` : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
+  el.innerHTML = !a ? "" : oxPropio(x) ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)} · lleva propina y cuenta para el consumo mínimo${oxCoord(x) ? "; lleva coordinación" : ""}`/*[i*/ : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>`/*| : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br>Pide la factura del proveedor a nombre de Dos Búhos.`i]*/ : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
 function oxRender() {
   const L = oxGet(), pills = (i, k, opts, cur) => `<div class="oxs" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${cur === v ? "on" : ""}" onclick="oxField(${i},'${k}','${v}')">${t}</button>`).join("")}</div>`;
   $("ox_list").innerHTML = L.map((x, i) => `<div class="oxr" data-i="${i}">
@@ -1300,7 +1313,7 @@ function calcFB() {
   // events (regular hours, restaurant line) never carry it. The client never sees it apart; "Números internos" does.
   const LZ = Q.loza, lzOn = !!(LZ && !renta && (sps === "bodega" || sps === "garden"));
   const lzKit = !lzOn ? 0 : menu ? ((menu == 412.29 || menu == 637.18) ? LZ.parrillada : LZ.tiempos) : (canpp || bot ? LZ.bocados : 0) + (h ? LZ.barra : 0);
-  const lzPg = lzKit ? Math.ceil(lzKit * (1 + (LZ.margen || 0))) : 0; let lzTot = lzPg * pax; const lzRenta = !!(lzKit && pax > (LZ.desde || 50));
+  const lzPg = lzKit ? Math.ceil(lzKit/*[i*/ * (1 + (LZ.margen || 0))/*i]*/) : 0; let lzTot = lzPg * pax; const lzRenta = !!(lzKit && pax > (LZ.desde || 50));
   // Prices end in 5 (19 dic 2026): menus and bites per guest round to the nearest $…5, tableware included in private events
   // ($398 → $395, $526 → $525; restaurant $342 → $345). The bar keeps its own round prices; tableware on a bar-only event rides on the bar.
   const lzTo = !lzPg ? "" : menu ? "a" : canpp ? "cnv" : bot ? "b" : "c";
@@ -1423,7 +1436,7 @@ function calcSP(fbpax, X) {
   }
   const est = (s && s !== "rest" && $("sp_estate").checked) ? r.est : 0;
   const op = (pax && s && s !== "rest") ? X.op : 0;   // personal de operación (opCalc), never discounted
-  const ayuda = (pax && s && s !== "rest") ? (X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor : 0;   // estacionamiento y sanitarios: efectivo × 1.67
+  const ayuda = (pax && s && s !== "rest") ? /*[i*/(X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor : 0;   // estacionamiento/*|X.ayuda : 0;i]*/
   // Manual discount on the rent (never on the after-hours operation): a percentage, or pesos when sp_desc_t is "mxn".
   const D = auxDet(), auxNota = String($("sp_auxnota").value || "").trim();
   const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: auxT(k), nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
@@ -1435,7 +1448,7 @@ function calcSP(fbpax, X) {
   // attendants folded into the rent. Their real cost still counts in the margin; partial discounts never touch them.
   const total100 = base > 0 && (pct >= 100 || inclOn());
   const L = [["Renta del espacio", s === "rest" ? "Sin costo" : m(space)]];
-  if (op) L.push([`Personal de operación · ${X.nOp} de Dos Búhos${X.sup ? " (supervisa)" : ""} · costo ${m(X.cost)} + ${Q.margenOperacion} %`, m(op)]);
+  if (op) L.push([`Personal de operación · ${X.nOp} de Dos Búhos${X.sup ? " (supervisa)" : ""}${/*[i*/` · costo ${m(X.cost)} + ${Q.margenOperacion} %`/*|``i]*/}`, m(op)]);
   if (extra) L.push(["Horas adicionales", m(extra)]);
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
@@ -1469,15 +1482,16 @@ function opCalc(F0, ST) {
   const hAp = Math.ceil(Number($("sp_hrs").value) || horasDelHorario() || 3) + 1, tAuto = Math.round((Q.stdMesero || 150) * hAp);
   const X = { op: 0, cost: 0, nOp: 0, renta, sup: false, nValAuto, nBanAuto, valOn, hAp, tAuto,
     nVal: !valOn ? 0 : blank("sp_val_n") ? nValAuto : Math.floor(n("sp_val_n")), nBan: blank("sp_ban_n") ? nBanAuto : Math.floor(n("sp_ban_n")),
-    tVal: blank("sp_val_t") ? (Q.valet || tAuto) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || tAuto) : n("sp_ban_t") };
+    /*[i*/tVal: blank("sp_val_t") ? (Q.valet || tAuto) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || tAuto) : n("sp_ban_t")/*|tVal: blank("sp_val_t") ? tAuto : n("sp_val_t"), tBan: blank("sp_ban_t") ? tAuto : n("sp_ban_t")i]*/ };
   if (!priv || !pax) return Object.assign(X, { nVal: 0, nBan: 0 });
   const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0, lav: ST.rbar ? ST.lav : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
   const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, montajeAntes: Math.max(0, ST.setup - (CV.montajeDespues ?? 1)), hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew, transporte: transp(), comida: $("st_comida").value || "auto", fechaIso: $("cv_fecha").value, inicio: $("cv_inicio").value, postre: $("st_postre").value, cocinaFin: $("st_cocina").value, meserosCasa: $("st_mescasa").checked };
-  const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
+/*[i*/  const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
   X.cost = K.extraCosto + K.externos + K.transporte + K.comida + (renta ? K.complementoCosto : 0);
   X.nOp = PG.filas.length; X.sup = renta && crew.lider > 0;
   X.op = X.cost > 0.5 ? Math.ceil(X.cost * (1 + (Q.margenOperacion || 0) / 100) / 100) * 100 : 0;
-  return X;
+/*|  Object.assign(X, opServ({ calc, renta, nVal: X.nVal, nBan: X.nBan, tVal: blank("sp_val_t") ? null : X.tVal, tBan: blank("sp_ban_t") ? null : X.tBan, hAp }));
+i]*/  return X;
 }
 function bumpApoyo(id, d) { const X = (LAST && LAST.X) || {}, auto = id === "sp_val_n" ? X.nValAuto : X.nBanAuto;
   const cur = String($(id).value).trim() === "" ? (auto || 0) : Math.floor(n(id)); $(id).value = Math.max(0, cur + d); recalc(); }
@@ -1531,12 +1545,12 @@ function renderApoyo(X, S) {
   const priv = S.s === "bodega" || S.s === "garden", renta = $("cz_modo").value === "renta";
   $("sup_row").hidden = !(priv && renta); $("sp_apoyod").hidden = !priv; $("val_row").hidden = !priv;
   document.querySelectorAll(".valf").forEach(e => e.hidden = !X.valOn);
-  $("val_sm").textContent = X.valOn ? `${X.nVal} ${X.nVal === 1 ? "persona" : "personas"} · como mesero: ${m(Q.stdMesero || 150)} × ${X.hAp} h, en efectivo` : "Sin valet: el cliente se estaciona solo";
+  $("val_sm").textContent = X.valOn ? `${X.nVal} ${X.nVal === 1 ? "persona" : "personas"}${/*[i*/` · como mesero: ${m(Q.stdMesero || 150)} × ${X.hAp} h, en efectivo`/*|` · incluido en la renta`i]*/}` : "Sin valet: el cliente se estaciona solo";
   $("sp_val_n").placeholder = String(X.nValAuto || 0); $("sp_ban_n").placeholder = String(X.nBanAuto || 0);
-  $("sp_val_t").placeholder = String(Q.valet || X.tAuto || ""); $("sp_ban_t").placeholder = String(Q.banos || X.tAuto || "");
-  const tot = (X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor, falta = (X.nVal && !X.tVal) || (X.nBan && !X.tBan);
-  $("apoyo_sum").textContent = !priv ? "" : `${X.nVal} de estacionamiento · ${X.nBan} de sanitarios · ${falta ? "falta la tarifa" : tot ? m(tot) + " en la renta" : "sin costo"}`;
-  $("apoyo_hint").textContent = `Se les paga en efectivo y no es deducible, así que se cotiza × ${Q.efectivoFactor}. En blanco, según invitados (ninguno con menos de 60, 1 desde 60, 2 desde 150): ${X.nValAuto} de estacionamiento y ${X.nBanAuto} de sanitarios; se cambian aquí. Se les paga como a un mesero (${m(Q.stdMesero || 150)} por hora × ${X.hAp} h: las del evento y una más).${falta ? " Escribe la tarifa para que se cobre." : ""}`;
+  /*[i*/$("sp_val_t").placeholder = String(Q.valet || X.tAuto || ""); $("sp_ban_t").placeholder = String(Q.banos || X.tAuto || "");/*i]*/
+  const tot = /*[i*/(X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor, falta = (X.nVal && !X.tVal) || (X.nBan && !X.tBan)/*|X.ayuda, falta = falsei]*/;
+  $("apoyo_sum").textContent = !priv ? "" : `${X.nVal} de estacionamiento · ${X.nBan} de sanitarios · ${falta ? "falta la tarifa" : /*[i*/tot ? m(tot) + " en la renta" : "sin costo"/*|"incluido en la renta"i]*/}`;
+/*[i*/  $("apoyo_hint").textContent = `Se les paga en efectivo y no es deducible, así que se cotiza × ${Q.efectivoFactor}. En blanco, según invitados (ninguno con menos de 60, 1 desde 60, 2 desde 150): ${X.nValAuto} de estacionamiento y ${X.nBanAuto} de sanitarios; se cambian aquí. Se les paga como a un mesero (${m(Q.stdMesero || 150)} por hora × ${X.hAp} h: las del evento y una más).${falta ? " Escribe la tarifa para que se cobre." : ""}`;/*|  $("apoyo_hint").textContent = `En blanco, según invitados (ninguno con menos de 60, 1 desde 60, 2 desde 150): ${X.nValAuto} de estacionamiento y ${X.nBanAuto} de sanitarios; se cambian aquí. Va incluido en la renta.`;i]*/
 }
 function renderST(ST, S, X) {
   const g = $("st_grid"); g.innerHTML = "";
@@ -1547,8 +1561,8 @@ function renderST(ST, S, X) {
     g.insertAdjacentHTML("beforeend", `<div class="hd">Puesto</div><div class="hd num">Personas</div><div class="sec">Solo renta del espacio</div>`);
     row("Coordinación", "supervisa el evento · Jess o Luis", X.sup ? 1 : 0, X.sup ? "Dos Búhos, dentro de la renta" : "");
     if (ST.rbar) { row("Lavaloza", "cristalería de la barra", ST.lav, "Dos Búhos, dentro de la renta"); row("Bartenders", `del proveedor · ${ST.H} h en sitio`, ST.bar, "el cliente, directo"); }
-    row("Estacionamiento", "efectivo, cotizado × " + Q.efectivoFactor, X.nVal || 0, X.tVal ? "En la renta" : "Falta la tarifa");
-    row("Sanitarios", "efectivo, cotizado × " + Q.efectivoFactor, X.nBan || 0, X.tBan ? "En la renta" : "Falta la tarifa");
+    /*[i*/row("Estacionamiento", "efectivo, cotizado × " + Q.efectivoFactor,/*|row("Estacionamiento", "incluido en la renta",i]*/ X.nVal || 0, X.tVal ? "En la renta" : "Falta la tarifa");
+    /*[i*/row("Sanitarios", "efectivo, cotizado × " + Q.efectivoFactor,/*|row("Sanitarios", "incluido en la renta",i]*/ X.nBan || 0, X.tBan ? "En la renta" : "Falta la tarifa");
     $("st_warn").innerHTML = ""; const ours = (X.sup ? 1 : 0) + (ST.rbar ? ST.lav : 0); $("st_sum").textContent = [`${ours} ${ours === 1 ? "nuestro" : "nuestros"}`, ST.rbar ? `${ST.bar} de barra del proveedor` : "", `${(X.nVal || 0) + (X.nBan || 0)} de apoyo`].filter(Boolean).join(" · "); return;
   }
   if (!ST.on) { g.innerHTML = `<div class="nm" style="grid-column:1/-1;min-height:48px"><span>${S.s === "rest" ? "Restaurante en horario regular: el equipo está en turno, sin plantilla de evento." : "Captura invitados y un espacio de uso privado."}</span></div>`; $("st_warn").innerHTML = ""; $("st_sum").textContent = ""; return; }
@@ -1562,19 +1576,19 @@ function renderST(ST, S, X) {
   row("Barra del proveedor", ST.bar ? "barra libre" : "sin barra libre: los meseros sirven", ST.bar, "Cliente, directo");
   if (ST.mdb) row("Meseros Dos Búhos", "excepción · en nuestra factura", ST.mdb, "Cliente, factura");
   g.insertAdjacentHTML("beforeend", `<div class="sec">Apoyo</div>`);
-  row("Estacionamiento", "efectivo, cotizado × " + Q.efectivoFactor, X.nVal || 0, X.tVal ? "En la renta" : "Falta la tarifa");
-  row("Sanitarios", "efectivo, cotizado × " + Q.efectivoFactor, X.nBan || 0, X.tBan ? "En la renta" : "Falta la tarifa");
+  /*[i*/row("Estacionamiento", "efectivo, cotizado × " + Q.efectivoFactor,/*|row("Estacionamiento", "incluido en la renta",i]*/ X.nVal || 0, X.tVal ? "En la renta" : "Falta la tarifa");
+  /*[i*/row("Sanitarios", "efectivo, cotizado × " + Q.efectivoFactor,/*|row("Sanitarios", "incluido en la renta",i]*/ X.nBan || 0, X.tBan ? "En la renta" : "Falta la tarifa");
   row("Total", `${ST.H} h (${ST.hrsEv} h evento + ${ST.setup} h montaje y cierre)`, ST.total, "", "tt");
   $("st_warn").innerHTML = ST.pax > R.cocinaConfirmadoHasta ? `<div class="warn">Lalo confirmó la cocina hasta 100 invitados; arriba de eso es un estimado, confírmalo con él.</div>` : "";
   $("st_sum").textContent = `${ST.lider + ST.coc + ST.lav} nuestros · ${ST.lino} del proveedor`;
 }
 // The event page lives behind the Hub (Google sign-in, Eric and Melanie). It needs a saved quote.
 function setGo() {
-  const a = $("st_go"), hub = "https://apps.dosbuhos.com/velada/";
+/*[i*/  const a = $("st_go"), hub = "https://apps.dosbuhos.com/velada/";
   { const h = $("tab_hoja"); if (quoteId) { h.href = `${hub}evento?id=${encodeURIComponent(quoteId)}`; h.classList.remove("off"); } else { h.removeAttribute("href"); h.classList.add("off"); } }
   if (quoteId) { a.href = `${hub}evento?id=${encodeURIComponent(quoteId)}`; a.target = "_blank"; a.classList.remove("off"); $("st_go_note").textContent = "Plantilla con nombres, pagos, orden de servicio, contabilidad y cierre. Solo Eric y Melanie, con su cuenta de Google."; }
   else { a.removeAttribute("href"); a.classList.add("off"); $("st_go_note").textContent = "Se activa en cuanto la cotización se guarda (cliente, evento o invitados)."; }
-}
+/*i]*/}
 
 // ===================== CONSTRUCTOR VISUAL =====================
 // Photo cards for the kind of evening and the space, tiles for menu, bar, welcome and bites. The original selects stay
@@ -1602,7 +1616,7 @@ const TBASE = { fb_menu: [0, 342, 470, 640, 412.29, 637.18], fb_bot: [0, 205, 17
 let TPRIV = null;
 function relabelTiles(priv) {
   const LZ = Q.loza; priv = !!(priv && LZ && $("cz_modo").value !== "renta"); if (priv === TPRIV) return; TPRIV = priv;
-  const add = (id, i) => !priv || !i ? 0 : id === "fb_menu" ? Math.ceil((i >= 4 ? LZ.parrillada : LZ.tiempos) * (1 + (LZ.margen || 0))) : Math.ceil(LZ.bocados * (1 + (LZ.margen || 0)));
+  const add = (id, i) => !priv || !i ? 0 : id === "fb_menu" ? Math.ceil((i >= 4 ? LZ.parrillada : LZ.tiempos)/*[i*/ * (1 + (LZ.margen || 0))/*i]*/) : Math.ceil(LZ.bocados/*[i*/ * (1 + (LZ.margen || 0))/*i]*/);
   ["fb_menu", "fb_bot"].forEach(id => { const tl = document.querySelector(`.tiles[data-for="${id}"]`); if (!tl) return;
     tl.querySelectorAll(".tl span").forEach((sp, i) => { if (!i) return;
       // same rounding as calcFB: bites combos are canapés (with tableware) plus botanera, each rounded
@@ -1723,7 +1737,7 @@ function syncDesc(S) {
   const h = $("desc_hint"), over = S && S.pct > P.cortesiaMax;
   h.className = over ? "hint warnh" : "hint";
   h.textContent = !S || !S.desc ? `En ${mxn ? "pesos" : "porcentaje"} sobre la renta (toca ${mxn ? "$" : "%"} para cambiar). Hasta ${P.cortesiaMax} % a tu criterio; más, con autorización de Eric. El personal de operación no se descuenta.`
-    : S.total100 ? `Cortesía total: el cliente no paga nada por el espacio, tampoco el personal de operación (${m(S.op + (S.ayuda || 0))}); ese costo sigue contando en el margen. Sale como "Espacio incluido por consumo mínimo".` : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
+    : S.total100 ? `Cortesía total: el cliente no paga nada por el espacio${/*[i*/`, tampoco el personal de operación (${m(S.op + (S.ayuda || 0))}); ese costo sigue contando en el margen`/*|``i]*/}. Sale como "Espacio incluido por consumo mínimo".` : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
@@ -1798,19 +1812,20 @@ const WHY = {
       ["Hacienda completa en exclusiva (además)", m(r.est)]])); }).join("") +
     WH("Restaurante", WP("En horario regular, sin renta hasta 3 horas. Más tiempo, se cotiza aparte.")) +
     WH("Cómo se calcula", WP(`Renta = tarifa × invitados × horas, con mínimo ${P.minPax} invitados y ${P.minHrs} horas, y nunca más que el tope del espacio completo (el tope sube con las horas adicionales).`) +
-      WP(`Personal de operación: el costo real de la gente de Dos Búhos que trabaja el evento (hora extra con cargas, cocina externa y comida, con las tarifas que valida contabilidad), más ${Q.margenOperacion} %, redondeado a $100. Crece con el equipo del evento, no con las horas: nadie cobra más de ${CV.topeExtra} horas extra. El cliente lo ve dentro de "Renta del espacio · incluye personal de operación". No tiene descuento.`) +
+/*[i*/      WP(`Personal de operación: el costo real de la gente de Dos Búhos que trabaja el evento (hora extra con cargas, cocina externa y comida, con las tarifas que valida contabilidad), más ${Q.margenOperacion} %, redondeado a $100. Crece con el equipo del evento, no con las horas: nadie cobra más de ${CV.topeExtra} horas extra. El cliente lo ve dentro de "Renta del espacio · incluye personal de operación". No tiene descuento.`) +
       WP(`Solo renta del espacio: no hay cocina ni meseros nuestros. Si un(a) coordinador(a) supervisa (Jess o Luis), su costo con su garantía va dentro de la renta; se quita con el interruptor "Supervisa". Estacionamiento y sanitarios se cotizan en "Personal de apoyo", en cualquier evento privado.`) +
-      WP(`Solo renta con extras de Dos Búhos: el cliente trae su banquete y nos puede contratar barra libre, copa de bienvenida, recorrido y cata o botellas. No hay consumo mínimo. Con barra libre, los bartenders son del proveedor (estándar o premium; los paga el cliente, directo) y ponemos una persona de lavaloza para la cristalería, dentro de la renta. La propina para el equipo es el ${Q.propina} % de lo que servimos.`) +
+/*|      WP(`La renta incluye la coordinación del evento y, si aplica, estacionamiento y sanitarios atendidos.`) +
+i]*/      WP(`Solo renta con extras de Dos Búhos: el cliente trae su banquete y nos puede contratar barra libre, copa de bienvenida, recorrido y cata o botellas. No hay consumo mínimo. Con barra libre, los bartenders son del proveedor (estándar o premium; los paga el cliente, directo) y ponemos una persona de lavaloza para la cristalería, dentro de la renta. La propina para el equipo es el ${Q.propina} % de lo que servimos.`) +
       WP(`Descuento en el espacio: en porcentaje o en pesos, sobre toda la renta (espacio principal, horas adicionales, hacienda completa y espacios adicionales; no sobre el personal de operación). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica al personal de operación ni al de apoyo.`) +
-      WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : `Valet de estacionamiento y sanitarios atendidos: se les paga como a un mesero estándar, ${m(Q.stdMesero)} por hora, por las horas del evento y una más; en efectivo, cotizado × ${Q.efectivoFactor}, dentro de la renta. El valet se apaga con su interruptor en El espacio.`) +
-      WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
+/*[i*/      WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : `Valet de estacionamiento y sanitarios atendidos: se les paga como a un mesero estándar, ${m(Q.stdMesero)} por hora, por las horas del evento y una más; en efectivo, cotizado × ${Q.efectivoFactor}, dentro de la renta. El valet se apaga con su interruptor en El espacio.`) +
+/*i]*/      WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
   mesa: () => WH("Qué incluye cada menú", `<div class="wmenu">${menuHTML(["esencial", "seleccion", "reserva", "huerta", "fuego"], true)}</div>`) +
     WH("Bocados", `<div class="wmenu">${menuHTML(["canapes", "botanera"], true)}</div>`) +
-    WH("Menús por persona, antes de IVA", WR(Object.entries(P.menus).map(([v, nm]) => [nm, m(Number(v))])) + WP("Regla de la casa: costo de alimentos de Lalo × 3.33. Cubre nuestra cocina y la coordinación.")) +
+    WH("Menús por persona, antes de IVA", WR(Object.entries(P.menus).map(([v, nm]) => [nm, m(Number(v))]))/*[i*/ + WP("Regla de la casa: costo de alimentos de Lalo × 3.33. Cubre nuestra cocina y la coordinación.")/*i]*/) +
     WH("Barra libre por persona", WP("Estándar: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.bar[h])}`).join(" · ")) + WP("Gran Reserva: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barGR[h])}`).join(" · ")) + WP("Sin alcohol: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barNA[h])}`).join(" · ")) + WP("Siempre las mismas horas que el evento. Incluye cerveza; destilados no.")) +
     WH("Bienvenida, bocados y extras", WR([["Copa de espumoso cobrada", m(P.copa) + " p/p"], ["Canapés, 6 piezas", m(P.canapes) + " p/p"], ["Barra botanera hasta 2 h", m(P.botanera2h) + " p/p"], ["Barra botanera hasta 5 h", m(P.botanera5h) + " p/p"], ["Recorrido, por copa", m(P.tourCopa)], ["Recorrido sin alcohol", m(P.tourCopa) + " p/p"], ["Botella de obsequio, IVA incluido", m(P.botella)]])) +
     WH("Consumo mínimo en uso privado", WP(`Aplica a todo evento privado en la Bodega de Arte o el Winegarden con alimentos y bebidas de Dos Búhos, a cualquier hora (no por ser fuera de horario): ${m(P.minimoPax)} por invitado (nunca menos de ${m(P.minimo)}) antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por cada hora adicional. Cuenta solo el consumo: menú, barra, bocados, copa, recorridos y botellas, sin IVA. La renta del espacio y la operación no cuentan. No aplica en el restaurante en horario regular ni en "Solo renta del espacio". Se ajusta en Ajustes.`)) +
-    WH("Propina", WP(`${Q.propina} % de lo que servimos antes de IVA (alimentos, bebidas y recorrido; las botellas y la loza rentada no), en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
+    WH("Propina", WP(`${Q.propina} % de lo que servimos antes de IVA (alimentos, bebidas y recorrido; las botellas y la loza rentada no), en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura${/*[i*/` (el 4 % cubre la nómina del servicio)`/*|``i]*/}.`)),
   cotizacion: () => WH("Total del evento", WP("Alimentos y bebidas más IVA, más el espacio más IVA. Recorridos y botellas ya traen IVA.")) +
     WH("Pago directo", WP(`Meseros banqueteros externos (contratación externa; Dos Búhos no tiene meseros propios para eventos), por hora en sitio, montaje incluido. Estándar, con nuestros proveedores de convenio (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium, con Lino Sanabria, para eventos de lujo o pequeños de alto nivel: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} (uno desde ${Q.jefeDesde} meseros). Se elige en Personal del evento. Propina: ${Q.propina} % del consumo, en efectivo, con el pago final.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
     WH("Meseros Dos Búhos", WP(`Solo como excepción: van en nuestra factura a ${m(Q.linoHora)} por hora, en lugar de uno del proveedor.`)),
@@ -1818,8 +1833,8 @@ const WHY = {
     WH("Coordinación de Dos Búhos", WP(`Siempre una persona (Jess, Fer o Michael); dos desde ${R.lider2Desde} invitados. Con menos de ${R.liderDesde} invitados la coordinación ocupa uno de los lugares de mesero.`)) +
     WH("Barra", WP(`Con barra libre en la Bodega o el Winegarden, siempre un bartender del proveedor, y uno más por cada ${R.barCada} invitados. Los meseros sirven la comida; la barra (y los cócteles que traiga el cliente) la atiende el bartender.`)) +
     WH("Cocina y lavaloza", WP("Cocina (chef, sous y cocineros) según Lalo: " + steps(R.cocineros) + `; una menos en mesa compartida y cóctel; mínimo 2. Confirmado por Lalo hasta ${R.cocinaConfirmadoHasta} invitados.`) + WP("Lavaloza: " + steps(R.lavaloza) + ".")) +
-    WH("Estacionamiento y baños", WP("Estacionamiento: " + steps(R.estacionamiento) + ". Sanitarios: " + steps(R.sanitarios) + ". Se pagan en efectivo y van dentro de la renta; se ajustan en Personal.")) +
-    WH("Horas", WP("Horas de trabajo = horas del evento + montaje y cierre (2 por omisión). Las pagas por persona y el reparto de la propina están en la hoja del evento.")),
+    WH("Estacionamiento y baños", WP("Estacionamiento: " + steps(R.estacionamiento) + ". Sanitarios: " + steps(R.sanitarios) + /*[i*/". Se pagan en efectivo y van dentro de la renta; se ajustan en Personal."/*|". Van dentro de la renta; se ajustan en Personal."i]*/)) +
+    WH("Horas", WP("Horas de trabajo = horas del evento + montaje y cierre (2 por omisión)." /*[i*/+ " Las pagas por persona y el reparto de la propina están en la hoja del evento."/*i]*/)),
   contrato: () => WH("Contrato", WP("El contrato de arrendamiento de espacios para eventos de Melanie (21 páginas) va al final del PDF. Su carátula sale llena con esta cotización: cliente, evento, fecha, espacio, invitados, horario, precio antes de IVA, IVA, total, calendario de pago y servicios; el nombre del cliente va en la hoja de firmas. Firma por Dos Búhos Diane Maycotte, representante legal. Lo demás (RFC, domicilio, planeador, planta, vigilancia, permiso) se llena a mano.")) +
     WH("Ojo", WP("El contrato está escrito para renta de espacio con planeador externo (bodas): exige planeador full service, dice que Dos Búhos no coordina eventos, limita nuestro banquete a 100 invitados y no incluye mobiliario. Para eventos con nuestra comida falta la versión adaptada.")) +
     WH("Quién firma", WP("Por el cliente: el nombre que escribas; si lo dejas vacío, el del cliente. Por Dos Búhos: el nombre que escribas, o Melanie Harris, por Comercializadora Dos Búhos, S. de R.L. de C.V.")) +
@@ -1839,17 +1854,17 @@ function renderHow() {
     R1("Propina", `${Q.propina} % de alimentos, bebidas y recorrido antes de IVA, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo junto con el pago final (el saldo). No se factura y no es condición para reservar.`),
     R1("Meseros banqueteros externos", `Contratación externa que el cliente paga directo, en efectivo, por hora en sitio. Estándar (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium (Lino, para eventos de lujo; se elige en Personal): mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)}. Lino también es el respaldo si los de convenio no están disponibles. Sale bajo alimentos y bebidas, dentro del total del evento como pago directo.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o necesita pagar la propina por transferencia, activa "Propina en la factura" en Cotización (bajo alimentos y bebidas): la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
-    R1("Loza", `En la Bodega y el Winegarden el precio de cada paquete incluye la loza: el costo completo de rentarla, con margen, sin importar el tamaño (una sola lista de precios). Con más de ${(Q.loza && Q.loza.desde) || 50} invitados se renta toda (no se lava: se raspa y regresa en sus cajas); con menos se usa la nuestra. En el restaurante no se cobra. El cliente no lo ve aparte; Números internos sí. Piezas y precios: hoja de Lalo, pestaña Loza rentada.`),
+/*[i*/    R1("Loza", `En la Bodega y el Winegarden el precio de cada paquete incluye la loza: el costo completo de rentarla, con margen, sin importar el tamaño (una sola lista de precios). Con más de ${(Q.loza && Q.loza.desde) || 50} invitados se renta toda (no se lava: se raspa y regresa en sus cajas); con menos se usa la nuestra. En el restaurante no se cobra. El cliente no lo ve aparte; Números internos sí. Piezas y precios: hoja de Lalo, pestaña Loza rentada.`),/*|    R1("Loza", `En la Bodega y el Winegarden el precio de cada paquete incluye la loza, sin importar el tamaño. En el restaurante no se cobra. El cliente no la ve aparte.`),i]*/
     R1("Mesas y sillas", `Nuestro mobiliario alcanza para ${Q.mobiliarioMax} invitados; en cada cotización se ajusta en El espacio (un evento casual puede juntar piezas de otros espacios y cubrir más). Con más, la propuesta y el WhatsApp le dicen al cliente que las mesas y sillas restantes las renta con un proveedor externo, por su cuenta; la orden de servicio lo marca.`),
     R1("Sobremesa en el restaurante", `Un grupo en el restaurante tiene ${Q.sobremesaHoras} horas incluidas. Si el horario pasa de ahí, cada hora extra es consumo mínimo de una copa por invitado (${m(Q.sobremesaCopa)} antes de IVA): vino, café o postres, y lo que no se consuma se lleva en botellas. Si su barra libre dura todo el evento, ya está cubierta. Para regalarla, enciende "Sobremesa de cortesía" en El espacio: sale con su valor y sin costo. Si se quedan más sin haberlo cotizado, el capitán ofrece la sobremesa con la misma tarifa.`),
     R1("Consumo mínimo", `Uso privado (Bodega o Winegarden) con nuestros alimentos y bebidas, a cualquier hora: ${m(P.minimoPax)} por invitado (nunca menos de ${m(P.minimo)}) antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por hora adicional. Solo cuenta el consumo, no la renta. No aplica en "Solo renta del espacio". Si falta, sale el aviso naranja.`),
     R1("Rápido", "Elige el tipo de velada y el espacio con las fotos: el menú, la barra y la bienvenida se llenan solos, y la barra libre siempre dura lo mismo que el evento. Luego ajusta con los botones."),
     R1("Contrato", "La propuesta lleva una página de contrato con los nombres de quienes firman; ahí el cliente marca la propina. Se apaga en Enviar."),
-    R1("Personal", "La cotización fija cuántas personas van por puesto. Melanie asigna los nombres en la hoja del evento; agregar a alguien fuera de la regla pide motivo y queda registrado. Meseros de Dos Búhos solo como excepción, cobrados a la tarifa del proveedor."),
+/*[i*/    R1("Personal", "La cotización fija cuántas personas van por puesto. Melanie asigna los nombres en la hoja del evento; agregar a alguien fuera de la regla pide motivo y queda registrado. Meseros de Dos Búhos solo como excepción, cobrados a la tarifa del proveedor."),/*|    R1("Personal", "La cotización fija cuántas personas van por puesto; los nombres se asignan después."),i]*/
     R1("Descuento en el espacio", `En % o en pesos, sobre la renta; hasta ${P.cortesiaMax} % a tu criterio; más, solo con autorización de Eric.`),
     R1("Pagos", "Como en el contrato: 50 % para apartar la fecha, saldo 30 días antes. Menú y número final de invitados, 14 días antes. Propuesta vigente 15 días."),
     R1("Depósito de seguridad", `Siempre sale en la propuesta: ${m(CV.deposito.pax)} por invitado, nunca menos de ${m(CV.deposito.min)}, redondeado a ${m(CV.deposito.redondeo)}. En efectivo, en sobre cerrado al coordinador al llegar; se devuelve al día hábil siguiente, o el saldo con el detalle firmado. Se puede cambiar el monto en Notas (por ejemplo, un cliente de confianza); cobrarlo o no se decide en el evento.`),
-    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito. ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda. Máximo ${CV.tarde.maxHoras} h después de la hora de fin. El permiso municipal lo tramita el cliente, con copia 15 días antes.`),
+    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito.${/*[i*/` ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda.`/*|``i]*/} Máximo ${CV.tarde.maxHoras} h después de la hora de fin. El permiso municipal lo tramita el cliente, con copia 15 días antes.`),
     R1("Música y hora de fin", `La hora de fin es cuando los invitados ya salieron de la propiedad, no cuando se apaga la música. ${CV.tarde.antesMin ?? 30} minutos antes se sirve la última ronda, cierra la barra y se apaga la música, para que la gente se despida con calma. Marca "El cliente trae música" en Evento cuando haya DJ, grupo o bocinas: sale en la propuesta y en la orden de servicio.`),
     R1("Más detalle", `<a href="/guia">Guía completa del cotizador</a>`),
   ].join("");
@@ -1879,7 +1894,7 @@ function recalc() {
   ST.est = X.nVal; ST.ban = X.nBan; ST.total = ST.lider + ST.meseros + ST.bar + ST.coc + ST.lav + X.nVal + X.nBan;
   lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total); lines($("dir_lines"), A.lines.concat(A.check ? [[`☐ ${A.check}`, "", "chk"]] : []));
   $("o_pp").textContent = F.pax ? `${m(F.total / F.pax)} por invitado · MXN, ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}` : "";
-  lines($("sp_lines"), document.body.classList.contains("int") ? S.L : S.LC, "Total espacio", S.total);   // client view: what the proposal says
+  lines($("sp_lines"), /*[i*/document.body.classList.contains("int") ? S.L : S.LC/*|S.LCi]*/, "Total espacio", S.total);   // client view: what the proposal says
   $("o_sp_basis").textContent = S.basis; syncDesc(S);
   $("o_sp_pp").textContent = (S.pax && S.total) ? `${m(S.total / S.pax)} por invitado · MXN, IVA incluido` : "";
   // grand = what Dos Búhos invoices (deposit, billing, event page); todo = the event total the client sees, direct payments included.
@@ -1899,18 +1914,18 @@ function recalc() {
       : "";
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
-  $("in_net").textContent = priv ? m(Math.max(0, S.sub - S.op)) : "—";
+/*[i*/  $("in_net").textContent = priv ? m(Math.max(0, S.sub - S.op)) : "—";/*i]*/
   renderST(ST, S, X); renderApoyo(X, S); $("st_sum").dataset.base = $("st_sum").textContent;
   const al = [];
   if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. El cliente no lo ve: complétalo (mejor menú, barra, recorrido o botellas de obsequio) o pide autorización a Eric antes de enviar.`);
   if (F.h && S.h && F.h != S.h) al.push(`ATENCIÓN · La barra libre (${F.h} h) debe cubrir las mismas horas del evento (${S.h} h).`);
   if (S.pct > P.cortesiaMax) al.push(`ATENCIÓN · Descuento de ${S.pct} %: más de ${P.cortesiaMax} % requiere autorización de Eric antes de enviar.`);
-  // Margin (18 dic 2026): what Dos Búhos keeps after every cost, from the same rules as the event page.
+/*[i*/  // Margin (18 dic 2026): what Dos Búhos keeps after every cost, from the same rules as the event page.
   const MG = ADMIN ? margenQuote(F, S, X, ST) : null;
   if (MG && MG.bajo && (F.pax || 0) > 0) al.push(`MARGEN BAJO · Dos Búhos se queda con ${Math.round(MG.pct)} % (${MG.nota}); la meta es ${CV.margenMin} % o más.`);
-  if (F.prv && F.gap > 0) al.push(`El consumo mínimo solo se perdona con autorización de Eric.`);
-  renderMargen(MG);
-  $("in_alert").innerHTML = al.length ? `<div class="alert">${al.join("\n")}</div>` : `<div class="ok">Sin alertas.</div>`;
+/*i]*/  if (F.prv && F.gap > 0) al.push(`El consumo mínimo solo se perdona con autorización de Eric.`);
+/*[i*/  renderMargen(MG);
+/*i]*//*[i*/  $("in_alert").innerHTML = al.length ? `<div class="alert">${al.join("\n")}</div>` : `<div class="ok">Sin alertas.</div>`;/*i]*/
   let t;
   if (!F.prv) t = "Consumo mínimo: no aplica (restaurante en horario regular o sin espacio elegido).";
   else if (F.gap <= 0) t = `Cumple el mínimo · consumo de ${m(F.spend)} antes de IVA.`;
@@ -1921,8 +1936,8 @@ function recalc() {
     if (F.copaup) o.push(`cobrar la copa de bienvenida suma ${m(F.copaup)}`);
     if (F.bargr) o.push(`barra Gran Reserva suma ${m(F.bargr)}${F.bargr >= F.gap ? " (cubre el mínimo)" : ""}`);
     if (o.length) t += ` Opciones: ${o.join("; ")}; o botellas de obsequio ($${P.botella} c/u).`; }
-  $("in_gap").textContent = t;
-  $("o_minflag").innerHTML = bajo ? `<div class="minflag"><b>Bajo el consumo mínimo</b>Consumo de ${m(F.spend)} antes de IVA; el mínimo para ${F.shh} h es ${m(F.MIN)}. Faltan ${m(F.gap)}.${t.includes("Opciones:") ? " " + t.slice(t.indexOf("Opciones:")) : ""} La renta del espacio no cuenta para el mínimo. Si se manda así, que lo autorice Eric.</div>`
+/*[i*/  $("in_gap").textContent = t;
+/*i]*/  $("o_minflag").innerHTML = bajo ? `<div class="minflag"><b>Bajo el consumo mínimo</b>Consumo de ${m(F.spend)} antes de IVA; el mínimo para ${F.shh} h es ${m(F.MIN)}. Faltan ${m(F.gap)}.${t.includes("Opciones:") ? " " + t.slice(t.indexOf("Opciones:")) : ""} La renta del espacio no cuenta para el mínimo. Si se manda así, que lo autorice Eric.</div>`
     : F.incl ? `<div class="minok">Espacio incluido · consumo mínimo para ${F.shh} h: ${m(F.MIN)} antes de IVA (${m(inclTarifa().pp)} por invitado las primeras 3 h + ${m(inclTarifa().hx)} por invitado por hora adicional). Lleva ${m(F.spend)}. ✓</div>`
     : F.prv ? `<div class="minok">Consumo mínimo de alimentos y bebidas para ${F.shh} h: ${m(F.MIN)} antes de IVA (${m(P.minimoPax)} por invitado, mínimo ${m(P.minimo)}, hasta 3 h + ${m(P.minimoHoraExtra)} por hora adicional). Lleva ${m(F.spend)}. ✓</div>`
     : $("cz_modo").value === "renta" ? `<div class="minok">Solo renta del espacio: sin consumo mínimo.</div>` : "";
@@ -1982,7 +1997,7 @@ function showProp() {
 }
 // Propuesta tabs: the client proposal here; orden de servicio, contabilidad and personal come from the event page (Hub, Google
 // sign-in) as an embedded preview with its own PDF and WhatsApp. The quote is saved first so the documents use the latest numbers.
-const HUBV = "https://apps.dosbuhos.com/velada/";
+/*[i*/const HUBV = "https://apps.dosbuhos.com/velada/";/*i]*/
 async function pdoc(d) {
   document.querySelectorAll("#ptabs button").forEach(b => b.classList.toggle("on", b.dataset.d === d));
   document.body.classList.toggle("pdoc", d !== "prop"); window.scrollTo(0, 0);
@@ -1990,9 +2005,10 @@ async function pdoc(d) {
   $("pdoc_msg").textContent = "Guardando la cotización y armando el documento…"; $("pdoc_f").removeAttribute("src");
   clearTimeout(saveTimer); await saveRemote();
   if (!quoteId) { $("pdoc_msg").textContent = "Captura cliente, evento o invitados: la cotización se guarda y el documento se arma solo."; return; }
-  $("pdoc_open").href = `${HUBV}evento?id=${encodeURIComponent(quoteId)}#${d}`;
+/*[i*/  $("pdoc_open").href = `${HUBV}evento?id=${encodeURIComponent(quoteId)}#${d}`;
   $("pdoc_f").src = `${HUBV}evento?id=${encodeURIComponent(quoteId)}&doc=${d}&embed=1&t=${Date.now()}`;
-  $("pdoc_msg").textContent = "";
+/*|  $("pdoc_open").href = $("pdoc_f").src = `/orden/${encodeURIComponent(quoteId)}`;
+i]*/  $("pdoc_msg").textContent = "";
 }
 $("ptabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pdoc(b.dataset.d); });
 // Contract page (placeholder until the real contract is ready): who signs, and the tip acceptance box.
@@ -2073,7 +2089,8 @@ async function sendPDF() {
   if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
   const g = id => String($(id).value || "").trim(), nm = VELADA.nombreArchivo("Propuesta", g("cv_fecha"), g("cv_cliente"));
   waBtns("Preparando el PDF…", true);
-  try {
+/*[i*//*|  if (!await opListo()) { waBtns("WhatsApp con PDF", false); alert("Revisa tu conexión e inténtalo de nuevo."); return; }
+i]*/  try {
     const fd = new FormData(); fd.set("q", JSON.stringify(proposalData()));
     const r = await fetch(`/pdf/${encodeURIComponent(nm)}.pdf`, { method: "POST", body: fd });
     if (!r.ok || !/pdf/.test(r.headers.get("content-type") || "")) throw new Error(await r.text().catch(() => ""));
@@ -2103,7 +2120,8 @@ async function makePDF(btn, lang) {
 function markSent() { if (($("cz_estado").value || "borrador") !== "borrador") return; $("cz_estado").value = "enviada";
   document.querySelectorAll('.seg[data-for="cz_estado"] button').forEach(b => b.classList.toggle("on", b.dataset.v === "enviada")); save(); }
 function shareWA() {
-  markSent();
+/*[i*//*|  if (OPK && !OPC.has(OPK)) { alert("Un segundo, se está calculando la renta. Inténtalo de nuevo."); return; }
+i]*/  markSent();
   const { F, S, ST, grand, pax } = recalc(), WA_A = aparte(F, ST);
   const g = id => String($(id).value || "").trim();
   const t = [`*Dos Búhos · Cotización*`, [g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" · "), [fechaTexto(), horaTexto(), pax ? pax + " invitados" : ""].filter(Boolean).join(" · "), "",
@@ -2116,7 +2134,7 @@ function shareWA() {
 }
 
 // ===================== MARGEN =====================
-function margenQuote(F, S, X, ST) {
+/*[i*/function margenQuote(F, S, X, ST) {
   if (!F || !F.pax) return null;
   const calc = { pax: F.pax, consumo: F.sub || 0, priv: (S.s === "bodega" || S.s === "garden") && $("cz_modo").value !== "renta", hrs: 0, H: 0, crew: {},
     espacio: S.s, sp: S.s ? { renta: Math.max(0, S.sub - S.op - (S.ayuda || 0)) } : null, por: String($("cv_por").value || ""),
@@ -2142,10 +2160,10 @@ function renderMargen(MG) {
     (C.melRenta ? row("Renta · Melanie y fondo", `${CV.rentaMelanie} % inversión, ${CV.rentaFondo} % mantenimiento`, "−" + m(C.melRenta + C.fondo)) : "") +
     row(`Queda para Dos Búhos · ${MG.nota}`, `${Math.round(MG.pct)} % · antes de gastos fijos; con tarjeta, ${CV.tarjetaPct} % menos de lo cobrado así`, m(MG.queda), "tot");
 }
-// ===================== ESTADO =====================
+/*i]*/// ===================== ESTADO =====================
 function snapshot() { const o = {}; IDS.forEach(i => o[i] = $(i).type === "checkbox" ? $(i).checked : $(i).value); o._int = document.body.classList.contains("int"); o._calc = calcSummary(); try { o._prop = LAST ? proposalData(LAST) : null; } catch (e) { o._prop = null; } return o; }
 // The numbers the event page works from (Velada): saved with every quote so the page never recomputes prices.
-// Cost inputs for the margin line (18 dic 2026): food at Lalo's cost when his sheet has it (else his top, price / 3.33),
+/*[i*/// Cost inputs for the margin line (18 dic 2026): food at Lalo's cost when his sheet has it (else his top, price / 3.33),
 // wine as bottles (priced in reglas.js at production cost, else distributor price), the alcohol-free bar at 30 % of price.
 function costInputs(F) {
   const pax = F.pax || 0, top = 1 / 3.33, CS = Q.costos || [];
@@ -2162,22 +2180,22 @@ function costInputs(F) {
   return { alimentos: Math.round(alimentos), botellas: Math.round(((F.grb ? 0 : barBot) + copas / 5) * 100) / 100, botellasGR: Math.round((F.grb ? barBot : 0) * 100) / 100,
     otros: Math.round(otros), fuente: (F.menu ? rm != null : true) && (!F.canpp || rc != null) && (!F.bot || rb != null) ? "lalo" : "tope" };
 }
-function calcSummary() {
+/*i]*/function calcSummary() {
   if (!LAST) return null;
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
-  return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0) + (F.tipPropio || 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
+  return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0) + (F.tipPropio || 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total)/*[i*/, costo: r(F.loza.kit * pax)/*i]*/, en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     tourIngreso: r(((F.tour || 0) + (F.tnv || 0)) / (1 + P.iva)), incluido: !!F.incl, priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, montajeAntes: Math.max(0, ST.setup - (CV.montajeDespues ?? 1)), H: ST.H, fmt: ST.fmt, transporte: transp(), comida: $("st_comida").value || "auto", postre: $("st_postre").value, cocinaFin: $("st_cocina").value, meserosCasa: $("st_mescasa").checked,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb, cena: ST.cena || 0, cenaH: ST.cena ? Math.round(ST.cenaH * 100) / 100 : 0 },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
-    operacion: X ? { cobro: r(S.total100 ? 0 : X.op), costo: r(X.cost), margen: Q.margenOperacion, personas: X.nOp } : null,
+    operacion: X ? { cobro: r(S.total100 ? 0 : X.op)/*[i*/, costo: r(X.cost), margen: Q.margenOperacion, personas: X.nOp/*i]*/ } : null,
     lino: (() => { const t = $("st_prem").checked ? "premium" : "estandar", X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena, cenaH: ST.cenaH }, ST.H, Q, t); return { n: ST.lino, tier: t, hora: r(X.hora), total: r(X.total) }; })(), mdbAmt: r(F.mdbAmt),
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
     sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op), ayuda: r(S.ayuda), renta: r(Math.max(0, S.sub - S.op - (S.ayuda || 0))) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: r(O.total), sub: r(O.sub), iva: r(O.iva) } : null; })(),
     // Subcontracted services billed by us: their provider's invoice (CFDI) must come back to Dos Búhos (event page, Contabilidad and Cierre).
     subcontratos: oxGet().filter(x => x.paga === "db" && (Number(x.v) || 0) > 0).map(x => { const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a; return { d: String(x.d || "Servicio").trim(), sub: r(sub), total: r(sub * (1 + P.iva)) }; }),
-    baseComision: r(F.sub + (F.tipPropio || 0) + (S.s ? Math.max(0, S.sub - S.op - (S.ayuda || 0)) : 0)), costIn: costInputs(F),
+    /*[i*/baseComision/*|basei]*/: r(F.sub + (F.tipPropio || 0) + (S.s ? Math.max(0, S.sub - S.op - (S.ayuda || 0)) : 0)), /*[i*/costIn: costInputs(F),/*|insumo: { menu: F.menu, canpp: F.canpp, bot: F.bot, h: F.h, nal: F.nal, bpx: F.bpx, grb: F.grb, cpv: F.cpv, cpz: F.cpz, sobH: F.sobH, sobV: F.sobV, sobCub: F.sobCub, tp: F.tp, tw: F.tw },i]*/
     grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
@@ -2218,7 +2236,8 @@ const stat = t => { $("savestat").textContent = t || "\u00a0"; };
 function meta() { const g = id => String($(id).value || "").trim(); return { por: g("cv_por"), cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), fecha_iso: String($("cv_fecha").value || ""), pax: Math.floor(n("fb_pax")), total: Math.round(Number(($("o_grand").textContent || "").replace(/[^0-9.-]/g, "")) || 0), estado: $("cz_estado").value || "borrador" }; }
 function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveRemote, 1500); }
 async function saveRemote() {
-  const M = meta(); if (!M.cliente && !M.evento && !M.pax) return;   // nothing worth keeping yet
+/*[i*//*|  if (!await opListo()) { stat("Sin guardar · revisa tu conexión"); return; }
+i]*/  const M = meta(); if (!M.cliente && !M.evento && !M.pax) return;   // nothing worth keeping yet
   if (!navigator.onLine) { stat("Sin conexión · sin guardar"); return; }
   try {
     if (CONFL) { stat("Sin guardar · decide arriba"); return; }
@@ -2306,10 +2325,10 @@ function uiC() {
     $("sob_box").hidden = !rest; $("sob_row").hidden = !F.sobV; document.querySelectorAll(".nrest").forEach(e => e.hidden = S.s === "rest");
     $("sob_hint").textContent = !rest ? "" : `El restaurante incluye ${inc} horas. Cada hora más es sobremesa: una copa por invitado (${m(cp)} con IVA), consumible en vino, café o postres; lo que no se consuma se lleva en botellas.` + (F.sobCub ? " Aquí la barra libre ya la cubre." : "");
     $("sob_sm").textContent = F.sobV ? `${F.sobH} h extra × ${F.pax} invitados = ${m(F.sobV * (1 + P.iva))}. Encendido, sale como cortesía de la casa, con su valor` : ""; }
-  $("in_op").textContent = X && X.op ? m(X.op) : "—";
-  $("in_lz_r").hidden = !F.loza; if (F.loza) { $("in_lz").textContent = m(F.loza.total); $("in_lz_d").textContent = F.loza.renta ? `se renta: ${F.pax} juegos, costo ${m(F.loza.kit * F.pax)} · ${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}` : `${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}; con ${F.pax} invitados se usa la nuestra`; }
+/*[i*/  $("in_op").textContent = X && X.op ? m(X.op) : "—";/*i]*/
+/*[i*/  $("in_lz_r").hidden = !F.loza; if (F.loza) { $("in_lz").textContent = m(F.loza.total); $("in_lz_d").textContent = F.loza.renta ? `se renta: ${F.pax} juegos, costo ${m(F.loza.kit * F.pax)} · ${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}` : `${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}; con ${F.pax} invitados se usa la nuestra`; }/*i]*/
   relabelTiles(S.s === "bodega" || S.s === "garden") ;
-  $("in_op_d").textContent = X && X.op ? `${X.nOp} de Dos Búhos · costo ${m(X.cost)} + ${Q.margenOperacion} %, va en la renta` : "Sin personal de operación";
+/*[i*/  $("in_op_d").textContent = X && X.op ? `${X.nOp} de Dos Búhos · costo ${m(X.cost)} + ${Q.margenOperacion} %, va en la renta` : "Sin personal de operación";/*i]*/
   $("env_terms").textContent = grand ? `Para apartar la fecha: ${m(grand * 0.5)} (50 % del pago a Dos Búhos) · saldo 30 días antes · depósito de ${m(n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(n("fb_pax"), CV))} en efectivo` : "";
   // Enviar: what to check before the quote goes out
   const C = [], ok = t => C.push(["y", "✓", t]), w = t => C.push(["w", "!", t]);
@@ -2389,7 +2408,7 @@ function rvEvento() {
   if (O && O.n && !O.coord) x.push("Hay otros servicios sin cargo por coordinación. ¿A propósito?");
   return x;
 }
-// Cambios (19 dic 2026): the change log from GitHub, newest first.
+/*[i*/// Cambios (19 dic 2026): the change log from GitHub, newest first.
 async function cambios() {
   $("cambm").classList.add("on"); $("camb_l").innerHTML = `<div class="rvr"><div class="d" style="margin-left:0">Cargando…</div></div>`;
   let it = []; try { it = (await (await fetch("/api/cambios")).json()).items || []; } catch (e) {}
@@ -2398,11 +2417,12 @@ async function cambios() {
     return `<div class="rvr"><div class="h" style="font-size:16px;font-weight:500">${esc2(x.msg.replace(/\s*(\(|)?(pidi[oó]|asked by)\s+\w+\.?\)?\s*$/i, ""))}</div><div class="d" style="margin-left:0">${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · ${d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}${who ? " · lo pidió " + esc2(who) : ""} · <a href="${x.url}" target="_blank" rel="noopener" style="color:inherit">${x.sha}</a></div></div>`; }).join("")
     : `<div class="rvr"><div class="d" style="margin-left:0">No se pudo leer el historial ahora. Inténtalo en un momento.</div></div>`;
 }
-async function revisar() {
+/*i]*/async function revisar() {
   if (!LAST) return; recalc();
-  const { F, S, A, O, grand, todo, pax } = LAST, g = id => String($(id).value || "").trim();
+/*[i*//*|  if (!await opListo()) { alert("Revisa tu conexión e inténtalo de nuevo."); return; }
+i]*/  const { F, S, A, O, grand, todo, pax } = LAST, g = id => String($(id).value || "").trim();
   $("rv").classList.add("on"); $("rv_s").textContent = [g("cv_cliente") || "Sin cliente", g("cv_evento"), fechaCorta(), pax ? pax + " invitados" : "", m(todo)].filter(Boolean).join(" · ");
-  const ST = [["precios", "Los precios no se movieron"], ["menus", "Costo de los menús"], ["cuentas", "Las cuentas cuadran"], ["evento", "El evento tiene sentido"], ["ia", "Segunda opinión"]];
+  const ST = [/*[i*/["precios", "Los precios no se movieron"], ["menus", "Costo de los menús"], /*i]*/["cuentas", "Las cuentas cuadran"], ["evento", "El evento tiene sentido"], ["ia", "Segunda opinión"]];
   $("rv_l").innerHTML = ST.map(([k, t]) => `<div class="rvr" id="rv_${k}"><div class="h"><span class="ic"></span>${t}</div><div class="d"></div></div>`).join(""); $("rv_end").className = ""; $("rv_end").textContent = "";
   const facts = { cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), hora: horaTexto(), invitados: pax, espacio: S.s ? SPN[S.s] : "", modo: $("cz_modo").value === "renta" ? "solo renta" : "con alimentos y bebidas",
     // 19 dic 2026: the second opinion sees the internal quote (every line, how the space is built, the group totals), not
@@ -2421,7 +2441,7 @@ async function revisar() {
   const wait = ms => new Promise(r => setTimeout(r, ms)); let pend = 0;
   for (const [k] of ST) $("rv_" + k).classList.add("run");
   const res = await srv;
-  // 1 · prices
+/*[i*/  // 1 · prices
   await wait(350);
   if (!res) show("precios", "na", ["No se pudo consultar el servidor. Revisa tu conexión."]);
   else if (res.base.nueva) show("precios", "ok", ["Primera revisión: los precios de hoy quedaron guardados como base. Desde ahora se avisa si algo se mueve más de 10 %."]);
@@ -2441,7 +2461,7 @@ async function revisar() {
     C.filter(c => c !== row && !c.costo).slice(0, 3).forEach(c => x.push(`${c.menu} no tiene costo en la hoja de Lalo.`));
     if (!res) show("menus", "na", ["Sin datos del servidor."]); else if (!C.length) show("menus", "na", ["La hoja de Lalo no tiene costos todavía."]);
     else if (x.length) { pend++; show("menus", "w", x); } else show("menus", "ok", [row ? `${row.menu}: costo ${m(row.costo)} por persona${row.tope ? `, dentro de su tope de ${m(row.tope)}` : ""}.` : "Todos los menús tienen costo y están dentro de su tope."]); }
-  // 3 · arithmetic
+/*i]*/  // 3 · arithmetic
   await wait(350); { const x = rvMath(); if (x.length) { pend++; show("cuentas", "w", x); } else show("cuentas", "ok", [`Renglones, IVA, propina y totales se volvieron a sumar: ${m(todo)}${pax ? `, ${m(todo / pax)} por invitado` : ""}.`]); }
   // 4 · the event
   await wait(350); { const x = rvEvento(); if (x.length) { pend++; show("evento", "w", x); } else show("evento", "ok", ["Cliente, fecha, horario, invitados, espacio y mínimo en orden."]); }
@@ -2451,7 +2471,7 @@ async function revisar() {
   else if (res.ia.puntos.length) { pend++; show("ia", "w", res.ia.puntos); } else show("ia", "ok", ["No vio nada raro."]);
   const end = $("rv_end"); end.className = pend ? "w" : "ok"; end.textContent = pend ? `Revisa ${pend} ${pend === 1 ? "punto" : "puntos"} antes de enviar.` : "✓ Listo para enviar.";
 }
-async function rvAprobar(b) { b.disabled = true; b.textContent = "…"; try { const r = await fetch("/api/revisar/aprobar", { method: "POST" }); b.textContent = r.ok ? "Aprobado: es la nueva base" : "No se pudo aprobar"; } catch (e) { b.textContent = "No se pudo aprobar"; } }
+/*[i*/async function rvAprobar(b) { b.disabled = true; b.textContent = "…"; try { const r = await fetch("/api/revisar/aprobar", { method: "POST" }); b.textContent = r.ok ? "Aprobado: es la nueva base" : "No se pudo aprobar"; } catch (e) { b.textContent = "No se pudo aprobar"; } }/*i]*/
 // Phone bottom bar: the open section's amount before IVA, or the price per guest; never the event total (it is in the band).
 function dockSync() {
   if (!LAST) return;
@@ -2490,17 +2510,18 @@ function renderList() {
 // Documents of a saved quote (19 dic 2026): the proposal opens straight from its last saved state; the event documents
 // open on the event page (Hub, Google sign-in), where each has its PDF button.
 function docLinks(x) {
-  const nm = VELADA.nombreArchivo("Propuesta", x.fecha_iso, x.cliente), ev = d => `${HUBV}evento?id=${encodeURIComponent(x.id)}#${d}`;
+  const nm = VELADA.nombreArchivo("Propuesta", x.fecha_iso, x.cliente), /*[i*/ev = d => `${HUBV}evento?id=${encodeURIComponent(x.id)}#${d}`/*|ev = () => `/orden/${encodeURIComponent(x.id)}`i]*/;
   return `<div class="dl"><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(nm)}.pdf" target="_blank" rel="noopener">Propuesta · PDF</a><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(VELADA.nombreArchivo("Proposal", x.fecha_iso, x.cliente))}.pdf?lang=en" target="_blank" rel="noopener">Proposal · PDF (English)</a>` +
-    `<a href="${ev("orden")}" target="_blank" rel="noopener">Orden de servicio</a><a href="${ev("conta")}" target="_blank" rel="noopener">Contabilidad</a><a href="${ev("personal")}" target="_blank" rel="noopener">Plantilla y pagos</a></div>` +
-    `<div class="dn">La propuesta sale de lo último guardado. Los demás se abren en la página del evento (piden entrar con Google).</div>`;
+    `<a href="${ev("orden")}" target="_blank" rel="noopener">Orden de servicio</a>` +
+    /*[i*/`<a href="${ev("conta")}" target="_blank" rel="noopener">Contabilidad</a><a href="${ev("personal")}" target="_blank" rel="noopener">Plantilla y pagos</a>` +/*i]*/ `</div>` +
+    /*[i*/`<div class="dn">La propuesta sale de lo último guardado. Los demás se abren en la página del evento (piden entrar con Google).</div>`/*|`<div class="dn">La propuesta sale de lo último guardado.</div>`i]*/;
 }
 function qsheet(id) {
   const s = $("qs"); if (!id) { s.classList.remove("on"); return; }
   const x = LIST.find(y => y.id === id); if (!x) return; const e = x.estado || "borrador";
   $("qs_n").innerHTML = `<h3>${escH(x.cliente || "Sin cliente")}${x.evento ? " · " + escH(x.evento) : ""}</h3><p>${[x.fecha, x.pax ? x.pax + " invitados" : "", m(x.total)].filter(Boolean).map(escH).join(" · ")}<br>${quien(x)}</p>` +
     `<div class="seg h g2" style="--n:2">${Object.keys(EN).map(k => `<button type="button" class="${k === e ? "on" : ""}" onclick="setEstado('${id}','${k}').then(() => qsheet('${id}'))">${EN[k]}</button>`).join("")}</div>` +
-    `<div style="margin:6px 18px 0" class="qdocs open">${docLinks(x)}</div><button type="button" class="qa p" onclick="qsheet();loadQuote('${id}')">Abrir</button><button type="button" class="qa" onclick="qsheet();dupQuote('${id}')">Duplicar</button><button type="button" class="qa d" onclick="qsheet();delQuote('${id}')">Eliminar</button><button type="button" class="x" onclick="qsheet()">Cerrar</button>`;
+    `<div style="margin:6px 18px 0" class="qdocs open">${docLinks(x)}</div><button type="button" class="qa p" onclick="qsheet();loadQuote('${id}')">Abrir</button><button type="button" class="qa" onclick="qsheet();dupQuote('${id}')">Duplicar</button>` + /*[i*/`<button type="button" class="qa d" onclick="qsheet();delQuote('${id}')">Eliminar</button>` + /*i]*/`<button type="button" class="x" onclick="qsheet()">Cerrar</button>`;
   s.classList.add("on");
 }
 function closeList() { document.body.classList.remove("list"); window.scrollTo(0, 0); dockSync(); }
@@ -2514,19 +2535,19 @@ addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";
 function fixPago(o) { if (o && o.sp_notas === OLD_PAGO) o.sp_notas = $("sp_notas").defaultValue; return o; }
-function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; if (o.fb_tourtip === undefined) o.fb_tourtip = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
+function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; if (o.fb_tourtip === undefined) o.fb_tourtip = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); /*[i*/if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int");/*i]*/ }
 async function loadQuote(id) {
   try { const r = await fetch(`/api/quotes/${id}`); if (!r.ok) throw 0; const x = await r.json();
     quoteId = x.id; QREV = x.rev ?? null; CONFL = false; banner(""); localStorage.setItem("cz_id", quoteId); applyData(x.data || {}); setGo(); if (x.estado) $("cz_estado").value = x.estado;
     document.body.classList.remove("list"); recalc(); SAVEDSIG = formSig(); tab("armar"); stat(`Abierta · ${x.por || "—"}`); aqui(false); } catch (e) { alert("No se pudo abrir."); }
 }
 async function setEstado(id, estado) { try { await fetch(`/api/quotes/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ estado }) }); const x = LIST.find(y => y.id === id); if (x) x.estado = estado; if (id === quoteId) $("cz_estado").value = estado; renderList(); } catch (e) { alert("No se pudo cambiar el estado."); } }
-async function delQuote(id) { const x = LIST.find(y => y.id === id); if (!confirm(`¿Eliminar la cotización de ${x && (x.cliente || x.evento) || "este cliente"}? No se puede deshacer.`)) return; try { await fetch(`/api/quotes/${id}`, { method: "DELETE" }); LIST = LIST.filter(y => y.id !== id); if (id === quoteId) { quoteId = ""; localStorage.removeItem("cz_id"); stat(""); } renderList(); } catch (e) { alert("No se pudo eliminar."); } }
+/*[i*/async function delQuote(id) { const x = LIST.find(y => y.id === id); if (!confirm(`¿Eliminar la cotización de ${x && (x.cliente || x.evento) || "este cliente"}? No se puede deshacer.`)) return; try { await fetch(`/api/quotes/${id}`, { method: "DELETE" }); LIST = LIST.filter(y => y.id !== id); if (id === quoteId) { quoteId = ""; localStorage.removeItem("cz_id"); stat(""); } renderList(); } catch (e) { alert("No se pudo eliminar."); } }/*i]*/
 async function dupQuote(id) { try { const r = await fetch(`/api/quotes/${id}`); const x = await r.json(); const d = x.data || {}; d.cz_estado = "borrador"; if (x.evento) d.cv_evento = x.evento + " (copia)";
     const r2 = await fetch("/api/quotes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ por: x.por, cliente: x.cliente, evento: x.evento ? x.evento + " (copia)" : "", fecha: x.fecha, pax: x.pax, total: x.total, estado: "borrador", data: d }) });
     const j = await r2.json(); if (j.id) loadQuote(j.id); } catch (e) { alert("No se pudo duplicar."); }
 }
-function load() { setTimeout(oxRender); try { const o = fixPago(JSON.parse(localStorage.getItem("cotizador") || "{}")); IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); } catch (e) {} }
+function load() { setTimeout(oxRender); try { const o = fixPago(JSON.parse(localStorage.getItem("cotizador") || "{}")); IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } });/*[i*/ if (o._int) document.body.classList.add("int");/*i]*/ } catch (e) {} }
 function resetAll(fromList) { setTimeout(oxRender); QREV = null; CONFL = false; banner(""); if (!fromList && !confirm("¿Empezar una cotización nueva? Lo capturado ya quedó guardado en Guardadas.")) return; clearTimeout(saveTimer); quoteId = ""; localStorage.removeItem("cz_id"); stat(""); document.body.classList.remove("list"); IDS.forEach(i => { if ($(i).type === "checkbox") $(i).checked = $(i).defaultChecked; else if ($(i).tagName === "SELECT") $(i).selectedIndex = 0; else if (!i.endsWith("_notas") && !i.startsWith("st_")) $(i).value = ""; }); $("st_setup").value = ""; $("st_mdb").value = "0"; $("ct_on").checked = true; $("cv_por").value = localStorage.getItem("cz_por") || ""; document.body.classList.remove("int"); setGo(); recalc(); tab("armar"); acc("evento", true); }
 // Horario en pasos de media hora, de 8:00 a 2:00 de la mañana; las horas del evento se llenan solas (redondeadas hacia arriba).
 (() => { const opts = ['<option value="">—</option>']; for (let t = 8 * 60; t <= 26 * 60; t += 30) { const h = Math.floor(t / 60) % 24, mm = t % 60, v = `${h}:${mm ? "30" : "00"}`; opts.push(`<option value="${v}">${v}${t >= 24 * 60 ? " (día sig.)" : ""}</option>`); } $("cv_inicio").innerHTML = opts.join(""); $("cv_fin").innerHTML = opts.join(""); $("st_cena_h").innerHTML = opts.join(""); $("st_postre").innerHTML = opts.join(""); $("st_cocina").innerHTML = opts.join("").replace('<option value="">—</option>', '<option value="">Automático: 1 h después del postre</option>'); })();
@@ -2561,9 +2582,10 @@ fetch("/api/settings?scope=quote").then(r => r.ok ? r.json() : null).then(j => {
 // The session ended while the page was open: go sign in again and come back. What is on screen is kept on this device.
 { const f0 = window.fetch; window.fetch = async (...a) => { const r = await f0(...a); if (r.status === 401 && navigator.onLine && Date.now() - Number(sessionStorage.getItem("vs_re") || 0) > 20000) { sessionStorage.setItem("vs_re", Date.now()); location.reload(); } return r; }; }
 fetch("/me").then(r => r.json()).then(j => {
-  // Admins get the full rules (commissions, rent split, real costs), so the margin matches the event page.
+/*[i*/  // Admins get the full rules (commissions, rent split, real costs), so the margin matches the event page.
   if (j.admin) { ADMIN = true; fetch("/api/settings").then(r => r.ok ? r.json() : null).then(k => { if (k && k.reglas) { CV = VELADA.config(Object.assign({}, k.reglas)); recalc(); } }).catch(() => {}); recalc(); }
-}).catch(() => {});
+/*|  if (j.name) { YO = String(j.name).split(" ")[0]; $("cv_por").value = YO; localStorage.setItem("cz_por", YO); recalc(); }
+i]*/}).catch(() => {});
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
 </script>
 <script src="/i18n-en.js"></script>

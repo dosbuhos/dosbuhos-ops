@@ -8,10 +8,13 @@ import puppeteer from '@cloudflare/puppeteer';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { firmar, leer, rolDe, rutaSana, cookieDe, galleta, ABIERTO, reglasLimpias } from './sesion.js';
+import { vistaVenta, inglesVenta, nombreDe, esSuya, datosParaVenta, operacion, completar, lozaVenta } from './venta.js';
 import '../public/reglas.js';   // the same file the pages load; here it leaves its functions in globalThis.VELADA
-const REGLAS = globalThis.VELADA;
+import '../public/precios.js';
+const REGLAS = globalThis.VELADA, PRECIOS = globalThis.VELADA_PRECIOS;
 import { proposalHTML, introText, temporada, deDia } from './proposal.js';
 import { docHTML } from './docs.js';
+import { ordenSinMontos } from './orden.js';
 import { withContract, contractOnly } from './contrato.js';
 import CONTRATO from './contrato-eventos.pdf';   // Melanie's event contract, bundled as data (wrangler rules), not served publicly
 
@@ -74,7 +77,11 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 // Who is saving: the Hub sign-in name when proxied through the Hub; otherwise the quote's "Prepara" field (the quoter on
 // velada.dosbuhos.com signs in through the Hub too since 24 dic 2026).
 const quien = (who, b) => str(who ? (who.name || String(who.email || '').split('@')[0]) : (b && (b.yo || b.por)), 80);   // b.yo: who is on this device (19 dic 2026)
-async function quotesApi(request, env, url, who) {
+// vende: the salesperson's version (src/venta.js): only the quotes prepared under their name, no deleting, no costs sent.
+async function quotesApi(request, env, url, who, vende) {
+  if (vende) { const m0 = url.pathname.match(/^\/api\/quotes\/([a-z0-9]+)/);
+    if (request.method === 'DELETE') return json({ error: 'Método' }, 405);
+    if (m0 && !esSuya(await env.DB.prepare('SELECT por FROM quotes WHERE id = ?').bind(m0[1]).first(), who)) return json({ error: 'No existe' }, 404); }
   // Presence (19 dic 2026): POST /api/quotes/:id/aqui {dev, yo} every 30 s from the open screen; answers who else has it open.
   const pa = url.pathname.match(/^\/api\/quotes\/([a-z0-9]+)\/aqui$/);
   if (pa && request.method === 'POST') {
@@ -100,12 +107,13 @@ async function quotesApi(request, env, url, who) {
     const rows = q
       ? await env.DB.prepare(`${SEL} WHERE lower(q.cliente || ' ' || q.evento || ' ' || q.fecha || ' ' || q.por || ' ' || q.created_by) LIKE ? ORDER BY updated_at DESC LIMIT 200`).bind(`%${q}%`).all()
       : await env.DB.prepare(`${SEL} ORDER BY updated_at DESC LIMIT 200`).all();
-    return json({ quotes: rows.results || [] });
+    return json({ quotes: (rows.results || []).filter(x => !vende || esSuya(x, who)) });
   }
   if (request.method === 'GET') {
     const row = await env.DB.prepare(`SELECT ${COLS}, data FROM quotes WHERE id = ?`).bind(id).first();
     if (!row) return json({ error: 'No existe' }, 404);
     try { row.data = JSON.parse(row.data); } catch { row.data = {}; }
+    if (vende) row.data = datosParaVenta(row.data);
     return json(row);
   }
   if (request.method === 'DELETE' && id) {
@@ -114,6 +122,11 @@ async function quotesApi(request, env, url, who) {
   }
   if ((request.method === 'POST' && !id) || (request.method === 'PUT' && id)) {
     let b; try { b = await request.json(); } catch { return json({ error: 'JSON' }, 400); }
+    if (vende) {
+      b.por = nombreDe(who); if (b.data && typeof b.data === 'object') { b.data.cv_por = b.por;
+        const ant = id ? await env.DB.prepare('SELECT data FROM quotes WHERE id = ?').bind(id).first() : null; let a = {}; try { a = ant ? JSON.parse(ant.data) : {}; } catch {}
+        b.data = completar(b.data, a, await lado(env)); }
+    }
     const estado = ESTADOS.has(b.estado) ? b.estado : 'borrador';
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(b.fecha_iso || '')) ? String(b.fecha_iso) : '';
     const vals = [str(b.por, 80), str(b.cliente), str(b.evento), str(b.fecha, 120), iso, Math.max(0, Math.floor(Number(b.pax) || 0)), Math.max(0, Math.round(Number(b.total) || 0)), estado, JSON.stringify(b.data && typeof b.data === 'object' ? b.data : {})];
@@ -143,6 +156,11 @@ async function quotesApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 
+// The cost side a salesperson's save and rent charge need: pay rules, Lalo's costs and the price list.
+async function lado(env) {
+  const { reglas } = await readReglas(env);
+  return { CFG: REGLAS.config(reglas), lalo: await menusLalo(env), P: PRECIOS };
+}
 // Event sheet per quote (D1 `events`, one JSON document) and the editable pay rules (D1 `settings`, key 'reglas').
 async function eventsApi(request, env, url, who) {
   const id = (url.pathname.match(/^\/api\/events\/([a-z0-9]+)\/?$/) || [])[1];
@@ -176,6 +194,15 @@ async function readReglas(env) {
   return { reglas: v, updated_by: row?.updated_by || '', updated_at: row?.updated_at || '' };
 }
 async function settingsApi(request, env, url, who, admin, ctx) {
+  if (!admin && request.method === 'GET' && url.searchParams.get('scope') === 'quote') {   // the salesperson: prices only
+    const { CFG, lalo } = await lado(env), quote = {};
+    for (const k of ['mobiliarioMax', 'minimo', 'minimoPax', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'menus', 'sobremesaHoras', 'sobremesaCopa', 'paxNocheMin', 'turnoMinimo', 'montajeDespues', 'deposito']) if (CFG[k] !== undefined) quote[k] = CFG[k];
+    quote.tarde = { ...CFG.tarde }; delete quote.tarde.equipo;
+    if (lalo.menus && Object.keys(lalo.menus).length) quote.menus = Object.assign({}, quote.menus, lalo.menus);
+    if (lalo.loza) quote.loza = lozaVenta(lalo.loza);
+    if (lalo.cocina && lalo.cocina.length) quote.cocina = lalo.cocina;
+    return json({ quote });
+  }
   if (request.method === 'GET' && url.searchParams.get('scope') === 'quote') {
     const { reglas } = await readReglas(env), quote = {};
     for (const k of QUOTE_KEYS) if (reglas[k] !== undefined) quote[k] = reglas[k];
@@ -398,6 +425,7 @@ async function revisarApi(request, env, ctx, who, admin) {
     for (const k of Object.keys(base)) if (cur.vals[k] === undefined && /^costo|^precio/.test(k)) cambios.push({ k, antes: base[k], ahora: null, pct: null });
   }
   const ia = body.facts ? await aiAudit(env, body.facts) : { ok: false, puntos: [] };
+  if (!admin) return json({ ia });
   return json({ base: { nueva: !base, at: row ? row.updated_at : '', por: row ? row.updated_by : '' }, cambios, costos: cur.costos, laloError: cur.laloError, ia });
 }
 async function menusLalo(env, ctx, fresh) {
@@ -462,7 +490,22 @@ export default {
     if (!sesion && !viaVelada && /^\/(fonts|img|icons)\/|^\/(favicon|robots|manifest)/.test(url.pathname)) { const r = await env.ASSETS.fetch(request); return /text\/html/.test(r.headers.get('content-type') || '') ? new Response('No existe', { status: 404 }) : r; }
     // The pay rules behind the prices: whole for Eric and Melanie, without rates or pay for anyone else.
     if (url.pathname === '/reglas.js' && !admin) return new Response(reglasLimpias(await (await env.ASSETS.fetch(new Request(new URL('/reglas.js', url)))).text(), REGLAS.DEFAULTS), { headers: { 'content-type': 'text/javascript;charset=utf-8', 'cache-control': 'no-cache' } });
-    if (vende) return new Response('Tu versión de Velada está casi lista.', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+    // The salesperson: an allow-list. Anything else on this address goes back to the quoter.
+    if (vende) {
+      const p = url.pathname, asset = async (ruta) => (await env.ASSETS.fetch(new Request(new URL(ruta, url)))).text();
+      const da = (t, tipo) => new Response(t, { headers: { 'content-type': tipo + ';charset=utf-8', 'cache-control': 'no-store' } });
+      if (p === '/' || p === '/index.html') return da(vistaVenta(await asset('/')), 'text/html');
+      if (p === '/guia') return da(vistaVenta(await asset('/guia')), 'text/html');
+      if (p === '/precios.js') return da(vistaVenta(await asset(p), true), 'text/javascript');
+      if (p === '/i18n-en.js') return da(inglesVenta(await asset(p)), 'text/javascript');
+      if (p === '/api/operacion' && request.method === 'POST') { let q; try { q = await request.json(); } catch { return json({ error: 'JSON' }, 400); }
+        const o = operacion(q, (await lado(env)).CFG); return json({ op: o.op, nOp: o.personas, sup: o.sup, ayuda: Math.round(o.ayuda * 100) / 100 }); }
+      const pdf = /^\/pdf\/q\/([^/]+)\//.exec(p);
+      if (pdf && !esSuya(await env.DB.prepare('SELECT por FROM quotes WHERE id = ?').bind(decodeURIComponent(pdf[1])).first(), who)) return new Response('No existe esa cotización.', { status: 404 });
+      const libre = pdf || /^\/orden\/[a-z0-9]+(\/|$)/.test(p) || p === '/i18n.js' || p === '/me' || /^\/api\/quotes(\/|$)/.test(p) || (p === '/api/settings' && request.method === 'GET' && url.searchParams.get('scope') === 'quote') || p === '/api/revisar'
+        || (/^\/pdf\/[^/]+(\/[^/]+)?$/.test(p) || p === '/pdf') && !/^\/pdf\/(doc|contrato)(\/|$)/.test(p) || ABIERTO.test(p);
+      if (!libre) return request.method === 'GET' && !p.startsWith('/api/') ? new Response(null, { status: 302, headers: { location: '/', 'cache-control': 'no-store' } }) : json({ error: 'No existe' }, 404);
+    }
 
     const viaHub = app === 'personal' && (url.pathname === '/' || url.pathname === '/index.html');
     const veladaPage = /^\/(evento|ajustes)(\.html)?\/?$/.test(url.pathname);
@@ -500,14 +543,14 @@ export default {
       return json(out);
     }
 
-    const ok = admin;   // the shared PIN is gone (24 dic 2026): a session, or Velada through the Hub
+    const ok = admin || vende;   // the shared PIN is gone (24 dic 2026): a session, or Velada through the Hub
     if (url.pathname === '/me') return json({ locked: !ok, user: who?.email || '', name: who?.name || '', admin });
 
     // Cotizaciones guardadas (D1 `quotes`). Same gate as the app.
     if (url.pathname.startsWith('/api/quotes')) {
       if (!ok) return json({ error: 'sesion' }, 401);
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
-      try { return await quotesApi(request, env, url, who); }
+      try { return await quotesApi(request, env, url, who, vende); }
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
     }
 
@@ -520,6 +563,21 @@ export default {
         if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
         return await eventsApi(request, env, url, who);
       } catch (e) { return json({ error: String(e && e.message || e) }, 500); }
+    }
+
+    // The service order without amounts: /orden/<quote> on screen, /orden/<quote>/<name>.pdf to send. Any session.
+    const ORD = /^\/orden\/([a-z0-9]+)(?:\/([^/]+\.pdf))?\/?$/.exec(url.pathname);
+    if (ORD && request.method === 'GET' && sesion) {
+      const txt = (t, c) => new Response(t, { status: c, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      const q = await env.DB.prepare('SELECT q.id, q.por, q.cliente, q.fecha_iso, q.estado, q.data, e.data AS ev FROM quotes q LEFT JOIN events e ON e.quote_id = q.id WHERE q.id = ?').bind(ORD[1]).first();
+      if (!q || (vende && !esSuya(q, who))) return txt('No existe esa cotización.', 404);
+      let ev = {}; try { q.data = JSON.parse(q.data); } catch { q.data = {}; } try { ev = JSON.parse(q.ev || '{}'); } catch {}
+      const { CFG, lalo } = await lado(env); if (lalo.menus) CFG.menus = { ...CFG.menus, ...lalo.menus };
+      const d = ordenSinMontos({ quote: q, evento: ev, CFG, V: REGLAS }); if (!d) return txt('Abre la cotización una vez en Velada para armar su orden.', 404);
+      const nm = REGLAS.nombreArchivo('Orden de servicio', q.fecha_iso, q.cliente);
+      if (!ORD[2]) return new Response(docHTML(d).replace(/<body[^>]*>/, x => x + `<style>@media screen{body{max-width:7.6in;margin:0 auto!important;padding:16px!important;background:#fff}}.oa{display:block;text-align:center;background:#5c1e33;color:#fff;text-decoration:none;padding:14px;border-radius:8px;font:500 16px Lato,sans-serif;margin:0 0 18px}@media print{.oa{display:none}}</style><a class="oa" target="_blank" href="/orden/${q.id}/${encodeURIComponent(nm)}.pdf">Abrir en PDF para enviar</a>`).replace('<head>', '<head><meta name="viewport" content="width=device-width,initial-scale=1">'), { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
+      try { return new Response(await renderPDF(env, docHTML(d), false), { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${nm}.pdf"`, 'cache-control': 'no-store' } }); }
+      catch (e) { return txt('No se pudo generar el PDF. Inténtalo de nuevo en un momento.', 500); }
     }
 
     // PDFs (19 dic 2026): POST stores the request as a short-lived job and answers 303 to a GET URL that ends in the file
