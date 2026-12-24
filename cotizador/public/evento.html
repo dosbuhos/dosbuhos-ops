@@ -515,6 +515,22 @@ function calcFor(final) {
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
 const nombre = f => (E.asign || {})[f.key] || "";
 const dias = f => f.diasNormales == null ? "" : `${f.diasNormales.toFixed(1)} días normales`;
+// 23 dic 2026 (Eric, after BNI stayed 75 min past its end): the end time is when guests are off the property. The last round
+// and the end of the music come `antesMin` minutes earlier. Returns null when the quote has no end time or it is a restaurant
+// table in regular hours (the restaurant's own closing applies).
+function cierreEv() {
+  if (!C || C.priv === false) return null;
+  const fin = C.fin || (String(C.hora || "").match(/–\s*(\d{1,2}:\d{2})/) || [])[1] || ""; if (!fin) return null;
+  const a = C.antesMin ?? CFG.tarde?.antesMin ?? 30, mx = C.tardeMax ?? CFG.tarde?.maxHoras ?? 1;
+  return { fin, ronda: V.horaMenos(fin, a), tope: V.horaMenos(fin, -60 * mx), mx, media: C.tardeMedia || V.tardeMedia(C.pax, CFG), musica: !!C.musica };
+}
+const laS = t => (/^0?1:/.test(String(t)) ? "la " : "las ") + t;   // Spanish: "la 1:00", "las 21:00"
+function cierreTxt() {
+  const K = cierreEv(); if (!K) return "";
+  return [`${K.ronda} · ÚLTIMA RONDA. La barra cierra con esta ronda y SE APAGA LA MÚSICA.${K.musica ? " El cliente trae música (DJ, grupo o bocinas): avísales 10 minutos antes." : ""}`,
+    `${K.fin} · FIN DEL EVENTO. Para esta hora los invitados ya salieron de la propiedad: no es la hora de apagar la música, es la hora de cerrar.`,
+    `Si a ${laS(K.fin)} siguen invitados: avísales que corre el tiempo después del cierre, ${m(K.media)} más IVA por cada media hora o fracción, que sale de su depósito. Máximo ${K.mx} h (${K.tope}): a esa hora se cierra, sin excepción. Anota en el cierre del evento a qué hora salió el último invitado.`].join("\n");
+}
 function DEF(k) {
   if (!C) return "";
   const NO = C.notasOrden || {};   // the quote's per-section notes for the service order (21 dic 2026)
@@ -529,7 +545,8 @@ function DEF(k) {
     const hh = x => `${String(Math.floor(((x % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(Math.round(((x % 60) + 60) % 60)).padStart(2, "0")}`;
     const antes = C.priv && mesas ? [`ANTES DEL DÍA, o a más tardar antes del montaje · Mesas y sillas: mover y acomodar ${mesas} mesas de 10 (unos ${mesas * 10} min). Tiene que estar listo antes de poner la loza.`,
       m ? `${hh(+m[1] * 60 + +m[2] - ant * 60)} · Llamado de piso. Montaje de mesas: mantelería, loza, cristalería y cubiertos (${mesas} mesas × 10 min, unos ${mesas * 10} min).` : ""].filter(Boolean) : [];
-    return antes.concat((C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`)).join("\n");
+    const K = cierreEv(), fin = K ? [`${K.ronda} · Última ronda y se apaga la música`, `${K.fin} · Fin del evento: invitados fuera de la propiedad (ver Cierre)`] : [];
+    return antes.concat((C.it || []).filter(x => x[3] !== "cierre").map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`), fin).join("\n");
   }
   if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || C.lino?.tier || "premium"] || ""} · ${C.crew?.cena ? `${C.lino.n - C.crew.cena} × ${C.H} h y ${C.crew.cena} × ${C.crew.cenaH} h (llegan para la cena)` : `${C.lino.n} personas × ${C.H} h`}` : "";
   if (k === "contactos") return `Coordinación Dos Búhos: \nChef: \nCapitán del proveedor de meseros: `;
@@ -673,7 +690,7 @@ function optText(P, F) {
 }
 function renderOrden() {
   const r = (a, b) => b ? `<div class="ln"><b>${a}</b><i style="white-space:normal;text-align:right">${esc(b)}</i></div>` : "";
-  $("o_auto").innerHTML = r("Cliente", C.cliente) + r("Evento", C.evento) + r("Fecha", C.fecha) + r("Horario", C.hora) + r("Invitados", C.pax) + r("Espacio", C.space + (C.estate ? " · hacienda completa" : "")) + ((C.aux || []).length ? r("Espacios adicionales", C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "")) : "") +
+  $("o_auto").innerHTML = r("Cliente", C.cliente) + r("Evento", C.evento) + r("Fecha", C.fecha) + r("Horario", C.hora) + (K => K ? r("Cierre", `Última ronda y música hasta ${laS(K.ronda)} · invitados fuera a ${laS(K.fin)}`) + r("Música del cliente", K.musica ? "Sí: DJ, grupo o bocinas" : "") : "")(cierreEv()) + r("Invitados", C.pax) + r("Espacio", C.space + (C.estate ? " · hacienda completa" : "")) + ((C.aux || []).length ? r("Espacios adicionales", C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "")) : "") +
     r("Menú", C.menu) + r("Bocados", C.bocados) + r("Bienvenida", C.copa && C.copa !== "Sin selección" ? C.copa : "") + r("Barra", C.bar ? `${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre") +
     r("Recorrido", C.tour ? `${C.tour} pers. · ${C.tourCopas} copas` : "") + r("Recorrido sin alcohol", C.tourNA ? `${C.tourNA} pers.` : "") + r("Botellas de obsequio", C.botellas || "") +
     r("Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor${C.crew.mdb ? ` · ${C.crew.mdb} meseros Dos Búhos` : ""}`) + r("Prepara", C.por);
@@ -860,7 +877,7 @@ function docBody(t) {
     const box = (h, k) => v(k) ? `<h2>${h}</h2><div class="box">${esc(v(k))}</div>` : "";
     return KV([["Cliente", C.cliente], ["Evento", C.evento], ["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", get(E, "orden.paxFinal") || C.pax], ["Niños", get(E, "orden.ninos") || ""], ["Espacio", C.space + (C.estate ? " · hacienda completa" : "")], ["Espacios adicionales", (C.aux || []).length ? C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "") : ""], ["Contacto el día", get(E, "orden.contacto") || ""], ["Llamado cocina", get(E, "orden.llamadoCocina") || ""], ["Llamado piso", get(E, "orden.llamadoPiso") || ""],
       ["Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor`], ["Prepara", C.por]]) +
-      box("Montaje", "montaje") + box("Menú", "menu") + box("Alergias y restricciones", "alergias") + box("Barra", "barra") + box("Cronograma", "cronograma") + (cocinaTxt(P) ? `<h2>Salida de cocina</h2><div class="box">${esc(cocinaTxt(P))}</div>` : "") + (comidaTxt(P) ? `<h2>Comida del equipo</h2><div class="box">${esc(comidaTxt(P))}</div>` : "") + (transpTxt(P) ? `<h2>Apoyo para transporte</h2><div class="box">${esc(transpTxt(P))}</div>` : "") + box("Peticiones especiales", "especiales") + box("Proveedores externos", "proveedores") + box("Contactos del día", "contactos") +
+      box("Montaje", "montaje") + box("Menú", "menu") + box("Alergias y restricciones", "alergias") + box("Barra", "barra") + box("Cronograma", "cronograma") + (cierreTxt() ? `<h2>Cierre</h2><div class="box">${esc(cierreTxt())}</div>` : "") + (cocinaTxt(P) ? `<h2>Salida de cocina</h2><div class="box">${esc(cocinaTxt(P))}</div>` : "") + (comidaTxt(P) ? `<h2>Comida del equipo</h2><div class="box">${esc(comidaTxt(P))}</div>` : "") + (transpTxt(P) ? `<h2>Apoyo para transporte</h2><div class="box">${esc(transpTxt(P))}</div>` : "") + box("Peticiones especiales", "especiales") + box("Proveedores externos", "proveedores") + box("Contactos del día", "contactos") +
       (C.loza ? `<h2>Loza rentada</h2><div class="box">Pedir ${C.loza.juegos} juegos al proveedor (piezas por invitado en la hoja de Lalo, pestaña Loza rentada). Costo estimado ${m(C.loza.costo)}; va cobrado dentro del precio por persona del ${C.loza.en}. Se raspa y regresa en sus cajas; el lavaloza se queda con ollas y cocina.</div>` : "") +
       (C.mobExterno ? `<h2>Mesas y sillas</h2><div class="box">Las nuestras alcanzan para ${C.pax - C.mobExterno} invitados. Las de ${C.mobExterno} invitados las renta el cliente con un proveedor externo: confirmar quién las trae y a qué hora llegan.</div>` : "") +
       (C.sobremesa ? `<h2>Sobremesa</h2><div class="box">Incluye ${C.sobremesa.incluidas} h. Cotizadas ${C.sobremesa.h} h más: ${C.sobremesa.barra ? "las cubre la barra libre" : C.sobremesa.cortesia ? "cortesía de la casa" : `${m(C.sobremesa.monto)} antes de IVA de consumo mínimo (una copa por invitado por hora); lo que no consuman se entrega en botellas para llevar`}. Si se quedan más de lo cotizado, el capitán ofrece la sobremesa a la misma tarifa.</div>` : "") +
@@ -914,7 +931,7 @@ function docText(t) {
   if (t === "personal") return optText(P, F);
   if (t === "orden") { const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", montaje: "montaje", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
     return [...hd, get(E, "orden.ninos") ? `Niños: ${get(E, "orden.ninos")}` : "", get(E, "orden.llamadoCocina") ? `Llamado cocina: ${get(E, "orden.llamadoCocina")}` : "", get(E, "orden.llamadoPiso") ? `Llamado piso: ${get(E, "orden.llamadoPiso")}` : "",
-      ...[["Montaje", "montaje"], ["Menú", "menu"], ["Alergias", "alergias"], ["Barra", "barra"], ["Cronograma", "cronograma"], ["Especiales", "especiales"], ["Proveedores", "proveedores"], ["Contactos", "contactos"]].filter(([, k]) => v(k)).map(([h, k]) => `\n*${h}*\n${v(k)}`), cocinaTxt(P) ? `\n*Salida de cocina*\n${cocinaTxt(P)}` : "", comidaTxt(P) ? `\n*Comida del equipo*\n${comidaTxt(P)}` : "", transpTxt(P) ? `\n*Apoyo para transporte*\n${transpTxt(P)}` : ""].filter(x => x !== "").join("\n"); }
+      ...[["Montaje", "montaje"], ["Menú", "menu"], ["Alergias", "alergias"], ["Barra", "barra"], ["Cronograma", "cronograma"], ["Especiales", "especiales"], ["Proveedores", "proveedores"], ["Contactos", "contactos"]].filter(([, k]) => v(k)).map(([h, k]) => `\n*${h}*\n${v(k)}` + (k === "cronograma" && cierreTxt() ? `\n\n*Cierre*\n${cierreTxt()}` : "")), cocinaTxt(P) ? `\n*Salida de cocina*\n${cocinaTxt(P)}` : "", comidaTxt(P) ? `\n*Comida del equipo*\n${comidaTxt(P)}` : "", transpTxt(P) ? `\n*Apoyo para transporte*\n${transpTxt(P)}` : ""].filter(x => x !== "").join("\n"); }
   if (t === "conta") { const pg = E.pagos || [], pagado = pg.reduce((s, x) => s + num(x.monto), 0);
     return [...hd, `Total a facturar: ${m(C.grand)}`, `Pagado: ${m(pagado)} · saldo ${m(Math.max(0, C.grand - pagado))}`, C.fact ? `Servicio por nómina: ${m(C.fb.serv)}` : `Propina: acordada ${m(P.acordada)} · recibida ${get(E, "propina.recibida") ? m(num(get(E, "propina.recibida"))) : "pendiente"} (no se factura)`,
       P.lino.n ? `Proveedor de meseros: ${get(E, "lino.pagado") ? "pagado por el cliente" : "pendiente de confirmar"}` : "", "", "*Nómina*",

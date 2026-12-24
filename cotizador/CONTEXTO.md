@@ -178,6 +178,17 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   (una boda grande pagaría $5,000 con gusto). 50 % para el equipo que se queda, encima del tiempo extra. Tope duro: 1 hora
   después de la hora de cierre (hay eventos que pasan de la 1:00; el tope es la hora, no el reloj). La barra cierra a la hora
   contratada. El permiso municipal lo tramita el cliente, copia 15 días antes. Pendiente: liquidarlo en el cierre del evento.
+- Hora de fin = invitados fuera de la propiedad (23 dic 2026, Eric, la noche del BNI: terminaba a las 21:00 y se quedaron hasta
+  las 22:15, sin depósito de dónde cobrar, y coordinación no siguió la orden de servicio). La hora de fin NO es la hora de apagar
+  la música: 30 minutos antes (tarde.antesMin) se sirve la última ronda, cierra la barra y se apaga la música, para que la gente
+  se despida con calma y no tengamos que "jalar el cable". Esto corrige la frase anterior de que la barra cierra a la hora
+  contratada. Cada cotización tiene el interruptor "El cliente trae música" (Evento): la regla sale siempre en la propuesta y,
+  si está marcado, se le pide al cliente acordarlo con su DJ o músicos. La propuesta lo dice en "Horario y cierre" y en la última
+  línea del itinerario ("La despedida"); la orden de servicio trae un cuadro "Cierre" con los pasos y el cobro por quedarse, que
+  no se pierde aunque editen el cronograma a mano. Mesa en el restaurante en horario regular: no lleva estas reglas (aplica la
+  sobremesa); solo el depósito. Falta ponerlo en el contrato de 21 páginas (ver pendientes).
+- Propuesta en inglés: la traducción guardada es de la cotización, no del diseño. Si la propuesta gana o cambia textos, solo se
+  traducen los que falten (antes, una cotización ya traducida mostraba en español los bloques nuevos).
 
 ## Pendientes para enero 2027 (pedidos por Eric, 23 dic 2026)
 1. Cierre del evento: liquidar el tiempo después del cierre. Minutos, cobro del depósito, 50 % al equipo que se quedó (a la hoja de
@@ -195,3 +206,6 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 6. Qué ve Luis (ventas): propuesta, orden de servicio de solo lectura, su comisión y un semáforo de margen; sin costos ni Plantilla.
 7. Sección de vinos con selector de Zoho (precio de distribuidor con IEPS e IVA), filas de montaje especial, y la hoja de costos de
    Lalo para eventos.
+8. Contrato (Melanie): cláusula de música y salida. La música termina 30 minutos antes de la hora de fin; a la hora de fin los
+   invitados ya salieron de la propiedad; el cobro por quedarse y el depósito, igual que en la propuesta. Poner en la carátula la
+   hora en que termina la música.

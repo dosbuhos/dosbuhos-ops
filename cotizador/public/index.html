@@ -912,6 +912,7 @@
             <div class="f" data-o="5"><label for="cv_inicio">Inicio</label><div class="step"><button type="button" onclick="shiftT('cv_inicio',-1)" aria-label="Empieza media hora antes">−</button><select id="cv_inicio" aria-label="Hora de inicio"><option value="">—</option></select><button type="button" onclick="shiftT('cv_inicio',1)" aria-label="Empieza media hora después">+</button></div></div>
             <div class="f" data-o="6"><label for="cv_fin">Fin<span class="lx" id="o_hora"></span></label><div class="step"><button type="button" onclick="shiftT('cv_fin',-1)" aria-label="Termina media hora antes">−</button><select id="cv_fin" aria-label="Hora de fin"><option value="">—</option></select><button type="button" onclick="shiftT('cv_fin',1)" aria-label="Termina media hora después">+</button></div><input type="hidden" id="t_ini"><input type="hidden" id="t_fin"></div>
             <div class="f" data-o="7" id="hrs_f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
+            <div class="sw" data-o="7"><span>El cliente trae música<small id="mus_sm">DJ, grupo o bocinas. Se apaga media hora antes del fin</small></span><label class="tog"><input type="checkbox" id="cv_musica"><i></i></label></div>
             <div class="f" data-o="4"><label for="fb_pax">Invitados</label><div class="step"><button type="button" onclick="bump('fb_pax',-10)" aria-label="Diez menos">−10</button><input id="fb_pax" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_pax',10)" aria-label="Diez más">+10</button></div></div>
             <div class="f full" data-o="8"><label>Prepara la cotización</label><div class="seg h" style="--n:3" data-for="cv_por"><button type="button" data-v="Melanie">Melanie</button><button type="button" data-v="Luis">Luis</button><button type="button" data-v="Eric">Eric</button></div><input type="hidden" id="cv_por"></div>
           </div>
@@ -1211,7 +1212,7 @@ let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the 
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cz_dep", "on_menu", "on_barra", "on_montaje", "sp_incl", "st_mescasa", "fb_menu_pp", "st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
+const IDS = ["cz_dep", "cv_musica", "on_menu", "on_barra", "on_montaje", "sp_incl", "st_mescasa", "fb_menu_pp", "st_postre", "st_cocina", "st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -1220,6 +1221,7 @@ const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "
 function fechaParts() { const v = String($("cv_fecha").value || ""); const mm = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!mm) return null; const d = new Date(Number(mm[1]), Number(mm[2]) - 1, Number(mm[3])); return isNaN(d) ? null : d; }
 function fechaTexto() { const d = fechaParts(); if (!d) return ""; const t = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; return t.charAt(0).toUpperCase() + t.slice(1); }
 const toMin = v => { const mm = String(v || "").match(/^(\d{1,2}):(\d{2})/); return mm ? Number(mm[1]) * 60 + Number(mm[2]) : -1; };
+const aLas = t => (/^0?1:/.test(String(t)) ? "a la " : "a las ") + t;   // Spanish: "a la 1:30", "a las 21:00"
 function horaInicioMin() { return toMin($("cv_inicio").value); }
 function horasDelHorario() { const a = toMin($("cv_inicio").value), b = toMin($("cv_fin").value); if (a < 0 || b < 0) return 0; let d = b - a; if (d <= 0) d += 1440; return d / 60; }   // fin <= inicio = pasa de medianoche
 function horaTexto() { const a = $("cv_inicio").value, b = $("cv_fin").value; return a && b ? `${a} – ${b}` : (a ? `desde ${a}` : ""); }
@@ -1848,7 +1850,8 @@ function renderHow() {
     R1("Descuento en el espacio", `En % o en pesos, sobre la renta; hasta ${P.cortesiaMax} % a tu criterio; más, solo con autorización de Eric.`),
     R1("Pagos", "Como en el contrato: 50 % para apartar la fecha, saldo 30 días antes. Menú y número final de invitados, 14 días antes. Propuesta vigente 15 días."),
     R1("Depósito de seguridad", `Siempre sale en la propuesta: ${m(CV.deposito.pax)} por invitado, nunca menos de ${m(CV.deposito.min)}, redondeado a ${m(CV.deposito.redondeo)}. En efectivo, en sobre cerrado al coordinador al llegar; se devuelve al día hábil siguiente, o el saldo con el detalle firmado. Se puede cambiar el monto en Notas (por ejemplo, un cliente de confianza); cobrarlo o no se decide en el evento.`),
-    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito. ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda. Máximo ${CV.tarde.maxHoras} h después de la hora de cierre; la barra cierra a la hora contratada. El permiso municipal lo tramita el cliente, con copia 15 días antes.`),
+    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito. ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda. Máximo ${CV.tarde.maxHoras} h después de la hora de fin. El permiso municipal lo tramita el cliente, con copia 15 días antes.`),
+    R1("Música y hora de fin", `La hora de fin es cuando los invitados ya salieron de la propiedad, no cuando se apaga la música. ${CV.tarde.antesMin ?? 30} minutos antes se sirve la última ronda, cierra la barra y se apaga la música, para que la gente se despida con calma. Marca "El cliente trae música" en Evento cuando haya DJ, grupo o bocinas: sale en la propuesta y en la orden de servicio.`),
     R1("Más detalle", `<a href="/guia">Guía completa del cotizador</a>`),
   ].join("");
 }
@@ -1865,6 +1868,10 @@ function recalc() {
   { const px = n("fb_pax"), sug = VELADA.deposito(px, CV), ov = n("cz_dep");   // 23 dic 2026: suggested deposit, always shown; override allowed
     $("cz_dep").placeholder = m(sug).replace("$", "");
     $("cz_dep_s").textContent = ov && ov !== sug ? `Sugerido ${m(sug)} · en la propuesta va ${m(ov)}` : `Sugerido ${m(sug)}: ${m(CV.deposito.pax)} por invitado, mínimo ${m(CV.deposito.min)}. Escribe otro solo si hace falta`; }
+  { // 23 dic 2026 (Eric): the end time is when guests are off the property; the music goes off before it.
+    const fin = $("cv_fin").value, a = CV.tarde.antesMin ?? 30, t = VELADA.horaMenos(fin, a), cu = a === 30 ? "media hora" : `${a} min`;
+    $("mus_sm").textContent = $("sp_space").value === "rest" ? "DJ, grupo o bocinas. Queda anotado en la orden de servicio"
+      : t ? `DJ, grupo o bocinas. Se apaga ${aLas(t)} (${cu} antes del fin); ${aLas(fin)} los invitados ya salieron` : `DJ, grupo o bocinas. Se apaga ${cu} antes del fin; a la hora de fin los invitados ya salieron`; }
   { const hh = horasDelHorario(); $("o_hora").textContent = hh ? (Number.isInteger(hh) ? `${hh} h de evento` : `${hh} h → se cotizan ${Math.ceil(hh)} h`) : ""; }
   const F0 = calcFB(), ST = calcST(F0, { s: $("sp_space").value, h: n("sp_hrs") }), X = opCalc(F0, ST), S = calcSP(F0.pax, X), F = taxFB(F0, ST), A = aparte(F, ST);
   { const ic = $("incl_cost"), sv = $("sp_space").value, ok = (sv === "bodega" || sv === "garden") && $("cz_modo").value !== "renta" && S.pax;
@@ -1935,6 +1942,10 @@ function itinerary(F) {
   if (F.tp || F.tnp) { S.push([tf(tt), "El recorrido", "Recorren el viñedo y la bodega con quien hace nuestros vinos" + (F.tp ? `, con una degustación de ${F.tw} copas` : "") + (F.tnp ? (F.tp ? `, y una versión sin alcohol para ${F.tnp} invitados` : `; versión sin alcohol para ${F.tnp} invitados`) : "") + "."]); tt += 45; }
   if (F.menu) { const pr = (F.menu == 412.29 || F.menu == 637.18); S.push([tf(tt), "La mesa", (P.menus[String(F.menu)] || "Nuestro menú") + (pr ? ": carne y verdura al carbón al centro de la mesa, con salsas y tortillas de la casa, para compartir." : ": tres tiempos emplatados, con ingredientes de nuestra huerta y del Bajío, y opción vegetariana.")]); }
   if (F.h || F.bot) { let b = F.h ? `Barra libre ${F.grb ? "Gran Reserva, con nuestros Tempranillo y Cabernet Sauvignon Gran Reserva y nuestro Sauvignon Blanc" : "con nuestros vinos de la casa"}, cerveza artesanal y bebidas sin alcohol, ${F.h} horas.` : ""; if (F.bot) b += (b ? " " : "") + `Barra botanera de feria para picar, hasta ${F.bot < 190 ? 2 : 5} horas.`; S.push([/^([0-9]|1[0-6]):/.test($("cv_inicio").value) ? "Toda la tarde" : "Toda la velada", "La barra", b]); }
+  // 23 dic 2026 (Eric): the last round and the end of the music come before the end time, which is when guests leave. The 4th
+  // item marks the line so the work order (which writes its own closing steps for the team) can skip it.
+  { const fin = $("cv_fin").value, t = VELADA.horaMenos(fin, CV.tarde.antesMin ?? 30);
+    if (t && $("sp_space").value !== "rest") S.push([t, "La despedida", `Servimos la última ronda${$("cv_musica").checked ? " y termina la música" : ""}, para despedirnos con calma. Su evento termina ${aLas(fin)}.`, "cierre"]); }
   if (F.bq) S.push(["Al despedirse", "Para llevar a casa", `${F.bq} botellas de obsequio de nuestra bodega.`]);
   return S;
 }
@@ -2043,7 +2054,7 @@ function proposalData(L) {
       ...(() => { const O = otros(), iv = (F.iva || 0) + (S.iva || 0) + (O.iva || 0); return { dbSinIva: m(grand - iv), ivaTot: m(iv), todoSinIva: m(todo - iv) }; })() }; })(),
     menu: menuSheet(F),
     minNote: MINNOTE, fact: F.fact, contrato: contrato(F, ST),
-    deposito: (() => { const sug = VELADA.deposito(pax, CV), ov = n("cz_dep"), t = CV.tarde; return { monto: m(ov > 0 ? ov : sug), fin: g("cv_fin"),
+    deposito: (() => { const sug = VELADA.deposito(pax, CV), ov = n("cz_dep"), t = CV.tarde; return { monto: m(ov > 0 ? ov : sug), fin: g("cv_fin"), musica: $("cv_musica").checked, antesMin: t.antesMin ?? 30,
       media: m(VELADA.tardeMedia(pax, CV)), porInv: m(t.pax), minMedia: m(t.min), maxHoras: t.maxHoras }; })(),
     notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), detail: document.body.classList.contains("det") };
 }
@@ -2173,7 +2184,7 @@ function calcSummary() {
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
     tour: F.tp, tourCopas: F.tw, tourNA: F.tnp, botellas: F.bq, gap: r(F.gap), MIN: F.MIN,
     cliente: g("cv_cliente"), evento: g("cv_evento"), por: g("cv_por"), fecha: fechaTexto(), fechaIso: g("cv_fecha"), hora: horaTexto(),
-    deposito: n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(F.pax, CV), depositoSugerido: VELADA.deposito(F.pax, CV), tardeMedia: VELADA.tardeMedia(F.pax, CV),
+    deposito: n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(F.pax, CV), depositoSugerido: VELADA.deposito(F.pax, CV), tardeMedia: VELADA.tardeMedia(F.pax, CV), musica: $("cv_musica").checked, antesMin: CV.tarde.antesMin ?? 30, tardeMax: CV.tarde.maxHoras,
     inicio: g("cv_inicio"), fin: g("cv_fin"), notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), notasInternas: g("cz_nint"), notasOrden: { menu: g("on_menu"), barra: g("on_barra"), montaje: g("on_montaje") }, it: itinerary(F) };
 }
 function save() { try { localStorage.setItem("cotizador", JSON.stringify(snapshot())); } catch (e) {} queueSave(); }

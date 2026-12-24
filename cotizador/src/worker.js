@@ -537,7 +537,10 @@ export default {
         let cache = null; try { cache = crow ? JSON.parse(crow.v) : null; } catch (e) {}
         if (!cache || cache.h !== h) cache = { h };
         if (cache.note == null) cache.note = await aiNote(d, env);
-        if (lang === 'en' && !cache.tr) cache.tr = await traducir(env, textosDe(proposalHTML(d, url.origin, cache.note)));
+        // The cached translation belongs to the saved quote, not to the layout: when the proposal gains or rewords a text (a new
+        // block, a changed line), only the texts it lacks are translated and the rest keeps reading as it did (23 dic 2026).
+        if (lang === 'en') { const falta = textosDe(proposalHTML(d, url.origin, cache.note)).filter(t => !(cache.tr && cache.tr[t]));
+          if (falta.length) cache.tr = Object.assign({}, cache.tr || {}, await traducir(env, falta)); }
         await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES (?, ?, 'pdf', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at").bind(ck, JSON.stringify(cache)).run();
         if (lang === 'en') d = Object.assign({}, d, { lang: 'en' });
         const note = cache.note, pdf = await renderProposal(env, d, note, url.origin, lang === 'en' ? cache.tr : null), name = decodeURIComponent(url.pathname.split('/').pop());

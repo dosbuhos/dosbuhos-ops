@@ -48,8 +48,11 @@
     // 23 dic 2026 (Eric): security deposit and late stay, on every proposal. Deposit: per guest, never less than the minimum, rounded
     // up; cash for now (card pre-authorization maybe later). It covers one full late-stay hour plus room for damage. Late stay: per
     // guest per half hour or part of one, never less than the minimum, before IVA, taken from the deposit; equipo is the share for
-    // the staff who stay; maxHoras is the hard cap after the contracted end. The bar closes at the contracted end.
-    deposito: { pax: 250, min: 20000, redondeo: 5000 }, tarde: { pax: 100, min: 5000, equipo: 0.5, maxHoras: 1 },
+    // the staff who stay; maxHoras is the hard cap after the contracted end.
+    // Later the same day (Eric, after BNI stayed 75 min past its end): the contracted end is when guests are OFF the property, not
+    // when the music stops. So the last round is served and the music goes off `antesMin` minutes before the end, and the bar
+    // closes with that round. Every proposal and work order says so; the quote's "el cliente trae música" switch names the DJ.
+    deposito: { pax: 250, min: 20000, redondeo: 5000 }, tarde: { pax: 100, min: 5000, equipo: 0.5, maxHoras: 1, antesMin: 30 },
     minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
     comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
     // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),
@@ -356,6 +359,8 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
   // Suggested deposit and late-stay rate for a number of guests (23 dic 2026).
   const deposito = (pax, cfg) => { const d = (cfg && cfg.deposito) || DEFAULTS.deposito, r = d.redondeo || 1; return Math.ceil(Math.max(d.min, d.pax * (+pax || 0)) / r) * r; };
   const tardeMedia = (pax, cfg) => { const t = (cfg && cfg.tarde) || DEFAULTS.tarde; return Math.max(t.min, t.pax * (+pax || 0)); };
-  const api = { deposito, tardeMedia, nombreArchivo, lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
+  // "21:00" minus 30 minutes = "20:30"; wraps at midnight and keeps the hour unpadded like the quote's time picker. "" if no time.
+  const horaMenos = (t, min) => { const mm = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); if (!mm) return ''; const x = (((+mm[1] * 60 + +mm[2] - (+min || 0)) % 1440) + 1440) % 1440; return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+  const api = { deposito, tardeMedia, horaMenos, nombreArchivo, lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

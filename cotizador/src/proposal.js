@@ -89,12 +89,26 @@ export function proposalHTML(d, base, note) {
     </div>${d.directo ? `<p class="tot">En total, consideren <b>${esc(d.directo)} en efectivo</b>, que se entregan a su coordinador de evento al llegar. Una semana antes les enviamos un recordatorio con el monto exacto.</p>` : ''}${ackOn ? `<div class="ack">${tipAparte ? `Para la propina, marquen una opción:<div>&#9744;&nbsp; Entiendo que la propina${tipAmt ? ' de ' + esc(tipAmt) : ''} se paga en efectivo, directo al equipo, el día del evento.</div><div>&#9744;&nbsp; Prefiero incluirla en la factura de Dos Búhos, más un cargo administrativo de 4 %${tipN ? ' (' + money(tipN * 0.04) + ')' : ''}.</div>` : `<div>&#9744;&nbsp; Entiendo que la tarifa de los meseros${mesAmt ? ', ' + esc(mesAmt) + ',' : ''} se paga en efectivo, directo a ellos, el día del evento.</div>`}</div>` : ''}</div>` : '';
   // 23 dic 2026 (Eric): closing time, late stay, security deposit and permits, always on the proposal. The deposit is the
   // quote's override or Velada's suggestion; the late-stay rate grows with the guests so it never feels cheap to stay.
-  const D = d.deposito || { monto: '$20,000', media: '$5,000', porInv: '$100', minMedia: '$5,000', maxHoras: 1 };
-  const finTxt = D.fin ? `a las ${esc(D.fin)}` : 'a la hora contratada', unaH = (D.maxHoras || 1) === 1 ? 'una hora' : `${D.maxHoras} horas`;
-  const dep = `<div class="svc dep"><h3>Horario, depósito y permisos</h3><div class="two">
-    <div><b>Horario y cierre</b>Su evento termina ${finTxt}. Media hora antes ofrecemos la última ronda; a la hora de cierre bajamos la música, encendemos las luces y la barra cierra. Si desean quedarse más tiempo, cada media hora adicional o fracción tiene un costo de ${esc(D.porInv)} por invitado (mínimo ${esc(D.minMedia)}), más IVA${D.media && D.media !== D.minMedia ? `: ${esc(D.media)} para su evento` : ''}, que se descuenta del depósito. Podemos extender hasta ${unaH} después de la hora de cierre.</div>
-    <div><b>Depósito de seguridad · ${esc(D.monto)}</b>En efectivo, en sobre cerrado, que se entrega a su coordinador al llegar. Cubre el tiempo después del cierre, daños, faltantes y limpieza extraordinaria. Si no hay cargos, se lo devolvemos intacto el día hábil siguiente; si los hay, le devolvemos el saldo con el detalle firmado.</div>
-    </div><p class="tot">El permiso municipal que requiera su evento lo tramita y cubre el cliente; les pedimos una copia 15 días antes.</p></div>`;
+  // Later that day (Eric, after BNI stayed 75 minutes past its end): the end time is when guests are already off the property,
+  // not when the music stops. The last round is served and the music ends `antesMin` minutes earlier, so people can say goodbye;
+  // D.musica (the quote's "el cliente trae música" switch) adds the line about their DJ or band. A restaurant table in regular
+  // hours follows the restaurant's own sobremesa rule, so it gets the deposit only: no closing, late-stay or permit text.
+  const D = d.deposito || { monto: '$20,000', media: money(Math.max(5000, 100 * (+d.pax || 0))), porInv: '$100', minMedia: '$5,000', maxHoras: 1 };
+  const finH = D.fin || (String(d.hora || '').match(/–\s*(\d{1,2}:\d{2})/) || [])[1] || '';
+  const aLas = t => (/^0?1:/.test(t) ? 'a la ' : 'a las ') + esc(t), deLas = t => (/^0?1:/.test(t) ? 'de la ' : 'de las ') + esc(t);
+  const antesMin = D.antesMin ?? 30, antesTxt = antesMin === 30 ? 'media hora antes' : `${antesMin} minutos antes`;
+  const musH = (() => { const mm = /^(\d{1,2}):(\d{2})/.exec(finH); if (!mm) return ''; const x = (((+mm[1] * 60 + +mm[2] - antesMin) % 1440) + 1440) % 1440; return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); })();
+  const unaH = (D.maxHoras || 1) === 1 ? 'una hora' : `${D.maxHoras} horas`, esRest = d.space?.key === 'rest';
+  const cierreTxt = `Su evento termina ${finH ? aLas(finH) : 'a la hora contratada'}, y para esa hora sus invitados ya se han retirado de la propiedad. Por eso, ${antesTxt}${musH ? `, ${aLas(musH)},` : ''} servimos la última ronda y termina la música, para que puedan despedirse con calma.${D.musica ? ' Les pedimos acordarlo desde ahora con su DJ o sus músicos.' : ''} Si después ${finH ? deLas(finH) : 'de esa hora'} aún hay invitados en la propiedad, cada media hora adicional o fracción tiene un costo de ${esc(D.porInv)} por invitado (mínimo ${esc(D.minMedia)}), más IVA${D.media && D.media !== D.minMedia ? `: ${esc(D.media)} para su evento` : ''}, que se descuenta del depósito. Podemos extender, como máximo, ${unaH}.`;
+  const depTxt = `En efectivo, en sobre cerrado, que se entrega a su coordinador al llegar. Cubre ${esRest ? '' : 'el tiempo después del cierre, '}daños, faltantes y limpieza extraordinaria. Si no hay cargos, se lo devolvemos intacto el día hábil siguiente; si los hay, le devolvemos el saldo con el detalle firmado.`;
+  // The hidden line is the subtitle of the page this block moves to (see the fit script): kept in the page so the English
+  // proposal translates it with everything else.
+  const dep = (esRest ? `<div class="svc dep"><h3>Depósito de seguridad · ${esc(D.monto)}</h3><p class="lead" style="margin:0">${depTxt}</p></div>`
+    : `<div class="svc dep"><h3>Horario, depósito y permisos</h3><div class="two">
+    <div><b>Horario y cierre</b>${cierreTxt}</div>
+    <div><b>Depósito de seguridad · ${esc(D.monto)}</b>${depTxt}</div>
+    </div><p class="tot">El permiso municipal que requiera su evento lo tramita y cubre el cliente; les pedimos una copia 15 días antes.</p></div>`)
+    + `<span class="s6" style="display:none">${esRest ? 'Depósito y contacto' : 'Horario, depósito y contacto'}</span>`;
   const incl = d.space?.key && d.space.key !== 'rest'
     ? ['Coordinación de Dos Búhos de principio a fin', 'Montaje y desmontaje', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
@@ -322,7 +336,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
       <div><div class="k">Para apartar la fecha</div><div class="v">${money(num(d.dbTotal || d.grand) * 0.5)}</div><div class="s">50 % del pago a Dos Búhos</div></div>
     </div>
-    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva para su grupo, con nuestro equipo` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? con ingredientes de nuestra huerta y del Bajío,?/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
+    <div class="in3">${[...(d.it || []).filter(r => r[3] !== 'cierre').slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva para su grupo, con nuestro equipo` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? con ingredientes de nuestra huerta y del Bajío,?/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
   </div>
   <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(contacto(d.por).n)} · ${contacto(d.por).mail} · WhatsApp de eventos ${WA}</div>
 </section>
@@ -460,12 +474,15 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
     const np = document.createElement('section'); np.className = 'pg pnx pnx2';
     const head = pg.querySelector('.ph'); if (head) np.appendChild(head.cloneNode(true));
     const bd = document.createElement('div'); bd.className = 'bd'; np.appendChild(bd);
-    const h = document.createElement('h2'); h.innerHTML = 'Cómo seguimos<small>Horario, depósito y contacto</small>'; bd.appendChild(h);
+    const h0 = pg.querySelector('.bd > h2'), s6 = pg.querySelector('.s6'), h = document.createElement('h2'), sm = document.createElement('small');
+    h.textContent = h0 && h0.firstChild ? h0.firstChild.textContent : ''; sm.textContent = s6 ? s6.textContent : ''; h.appendChild(sm); bd.appendChild(h);
     [dep, pg.querySelector('.nc'), pg.querySelector('.cierre')].forEach(x => { if (x) bd.appendChild(x); });
     np.appendChild(f.cloneNode(true)); pg.after(np); pg.classList.remove('t1', 't2', 't3');
     document.querySelectorAll('.pg').forEach((pp, i, all) => { const l = pp.querySelector('.pf span:last-child'); if (l) l.textContent = l.textContent.replace(/^\\d+ \\/ \\d+/, (i + 1) + ' / ' + all.length); });
   };
-  const fit = () => { if (document.querySelector('.pg.pnx2')) return; pg.classList.remove('t1', 't2', 't3'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); if (over()) pg.classList.add('t3'); split(); };
+  const fit = () => { if (document.querySelector('.pg.pnx2')) return;
+    for (const c of [[], ['t1'], ['t2'], ['t1', 't2'], ['t1', 't2', 't3']]) { pg.classList.remove('t1', 't2', 't3'); pg.classList.add(...c); if (!over()) return; }
+    split(); };
   fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 // The investment page tightens itself until it clears the footer (long quotes: many extras, notes, contract).
 // If it still does not fit, the notes and the contact move to a page of their own, so nothing is cut at the bottom.
