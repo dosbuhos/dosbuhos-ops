@@ -119,7 +119,9 @@ const VACIO = { dias: [], lineas: [], productos: [], vinos: [], pagos: [], tende
 const VS = { ...VACIO, ...(VENTAS || VENTAS_MUESTRA) };
 export const hayVentas = !!VENTAS;
 // a year's rows are its months: "ene", not a weekday and a date
-const deVentas = (S) => ({ ...S, dias: S.dias.map((x) => { const p = fecha(x.fecha); return x.mes ? { ...x, d: MES_C[p.m - 1], n: '' } : { ...x, d: SEM_C[p.w], n: p.d }; }),
+// a month's list of months crosses years: "dic 2025", compared with the same month of 2024 (aa)
+const fila = (x) => { const p = fecha(x.fecha); return x.mes ? { ...x, d: MES_C[p.m - 1], n: x.conAnio ? p.y : '', ...(x.conAnio ? { aa: p.y - 1 } : {}) } : { ...x, d: SEM_C[p.w], n: p.d }; };
+const deVentas = (S) => ({ ...S, dias: S.dias.map(fila), ...(S.meses ? { meses: S.meses.map(fila) } : {}),
   horas: Object.fromEntries(S.dias.map((x) => [fecha(x.fecha).d, x.horas || []])), lineas: S.lineas.map((l, i) => ({ ...l, color: [C.teal, C.ciruela, C.ocre, C.ladrillo][i] })) });
 export const V = deVentas(VS);
 /** The made-up week, always: what the first proposal's pages (ventas-d.mjs and the body of ventas-m.mjs) are drawn

@@ -1028,3 +1028,10 @@ An event check is any check with an "Eventos" item, and its event money is the c
 from Parrot at $0, its amount only on the check: on 24 Dec the $51,750 event (with IVA $60,030) went into the
 restaurant's day, and on 30 Oct a $24,537 one. Growth Terminal and Atalaya use the same rule.
 An event is counted on the day it was rung up in Parrot; ringing it up the night of the event puts it on its day.
+
+## Ventas → Mes: the list is the months (24 Dec 2026)
+
+Eric: "The month view should display stats for the months not days." Under the month's figure, "Los últimos doce
+meses": this month and the eleven before it, each with its sales (without events), guests, checks and the change
+against the same calendar days a year earlier (a month in course against the same days of it). `/api/ventas?p=mes`
+returns them as `meses`; the month's days stay for the hours map. Months with no sales (before the records) are left out.

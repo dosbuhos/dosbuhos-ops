@@ -23,6 +23,11 @@ import { prepagosPorDia } from './recorridos.js';
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
 const ANIO = 364;
+/** The first of the month n months before the month of d ("2026-12-01", 11 → "2026-01-01"). */
+const mesesAtras = (d, n) => { const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)) - 1 - n, yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12 + 1;
+  return `${yy}-${String(mm).padStart(2, '0')}-01`; };
+/** The same calendar day a year earlier; null for 29 February. */
+const unAnioAntes = (d) => (d.slice(5) === '02-29' ? null : `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
 /** Closed days (Monday and Tuesday) may sit between the last Wansoft day and the first Parrot day. */
 const HUECO_MAX = 4;
 
@@ -134,12 +139,17 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const corte = menor(P.hasta, hoy), dias = P.desde <= corte ? rango(P.desde, corte) : [];
   const tendDesde = sumarDias(lunesDe(corte < P.desde ? P.desde : corte), -77);                 // 12 weeks, Monday to Sunday, ending with the current one
   const esAnio = periodo === 'anio', y0 = Number(P.desde.slice(0, 4)) - 1;
-  const [actual, antes, tend, tendAnio, previo] = await Promise.all([
+  // a month: its row list is the months, this one and the eleven before it (Eric, 24 Dec 2026: "The month view should
+  // display stats for the months not days"), each against the same calendar days a year earlier
+  const esMes = periodo === 'mes', mes0 = esMes ? mesesAtras(P.desde, 11) : null;
+  const [actual, antes, tend, tendAnio, previo, doce, doceAntes] = await Promise.all([
     ventasDiarias(db, sumarDias(P.desde, -P.atras), P.hasta, ahora, env.REZDY),
     ventasDiarias(db, sumarDias(P.desde, -ANIO), sumarDias(P.hasta, -ANIO), ahora, env.REZDY),
     ventasDiarias(db, tendDesde, corte, ahora, env.REZDY),
     ventasDiarias(db, sumarDias(tendDesde, -ANIO), sumarDias(corte, -ANIO), ahora, env.REZDY),
     esAnio ? ventasDiarias(db, `${y0}-01-01`, `${y0}-12-31`, ahora, env.REZDY) : null,
+    esMes ? ventasDiarias(db, mes0, P.hasta, ahora, env.REZDY) : null,
+    esMes ? ventasDiarias(db, unAnioAntes(mes0), unAnioAntes(P.hasta) || `${Number(P.hasta.slice(0, 4)) - 1}-02-28`, ahora, env.REZDY) : null,
   ]);
   const de = (S, d) => S.dias.get(d);
   const suma = (S, fechas, campo) => fechas.reduce((a, d) => a + (de(S, d)?.[campo] ?? 0), 0);
@@ -168,9 +178,19 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     const mm = String(i + 1).padStart(2, '0'), a = `${P.desde.slice(0, 4)}-${mm}-01`, b = finDeMes(a), fechas = a <= corte ? rango(a, menor(b, corte)) : [];
     const pa = `${y0}-${mm}-01`, pfechas = rango(pa, finDeMes(pa)), conC = fechas.filter((d) => de(actual, d) && de(actual, d).comensales !== null);
     return { mes: a.slice(0, 7), futuro: a > hoy, parcial: fechas.length > 0 && b > corte,
-      neto: fechas.length && cubiertoTodo(actual, fechas) ? suma(actual, fechas, 'comparable') : null, cuentas: fechas.length ? suma(actual, fechas, 'cuentas') : null,
+      neto: fechas.length && cubiertoTodo(actual, fechas) ? suma(actual, fechas, 'comparable') : null, cuentas: fechas.length ? suma(actual, fechas, 'cuentas') - suma(actual, fechas, 'eventosCuentas') : null,
       comensales: conC.length ? suma(actual, conC, 'comensales') : null,
       anio: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'comparable') : null, anioNeto: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'neto') : null };
+  }) : null;
+  const ultimosMeses = esMes ? Array.from({ length: 12 }, (_, i) => {
+    const a = mesesAtras(P.desde, 11 - i), b = finDeMes(a), fechas = a <= corte ? rango(a, menor(b, corte)) : [];
+    // a month in course against the same days of it a year earlier; a whole month against the whole month
+    const pfechas = fechas.map(unAnioAntes).filter(Boolean), conC = fechas.filter((d) => de(doce, d) && de(doce, d).comensales !== null);
+    return { mes: a.slice(0, 7), parcial: fechas.length > 0 && b > corte,
+      neto: fechas.length && cubiertoTodo(doce, fechas) ? suma(doce, fechas, 'comparable') : null,
+      cuentas: fechas.length ? suma(doce, fechas, 'cuentas') - suma(doce, fechas, 'eventosCuentas') : null,
+      comensales: conC.length ? suma(doce, conC, 'comensales') : null,
+      anio: pfechas.length && cubiertoTodo(doceAntes, pfechas) ? suma(doceAntes, pfechas, 'comparable') : null };
   }) : null;
   const anioPrevio = esAnio ? (() => { const f = rango(`${y0}-01-01`, `${y0}-12-31`), vistos = f.filter((d) => previo.cubierto(d, hoy));
     return vistos.length ? { anio: y0, neto: suma(previo, vistos, 'comparable'), completo: vistos.length === f.length, desde: vistos[0] } : null; })() : null;
@@ -279,7 +299,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
       ticketCuenta: cuentas - evCuentas ? Math.round((comparable - prepExp - prepCoc) / (cuentas - evCuentas)) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
       propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null },
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
-    serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}),
+    serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}), ...(esMes ? { meses: ultimosMeses } : {}),
     horas: horas.map((r) => ({ fecha: r.d, hora: n(r.h), cuentas: n(r.cuentas), neto: n(r.neto) })),
     // Every product of the period, heaviest in sales first. Not only the best sellers: the page also orders them by
     // pieces, and a cheap product sold many times is far down by sales (7 to 13 Dec 2026: the fourth by pieces was not

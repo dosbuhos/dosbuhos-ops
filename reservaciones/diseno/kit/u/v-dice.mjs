@@ -15,6 +15,8 @@ export const hay = (x) => x != null && x > 0;
 // page with the same rules) ----
 export const PERIODO = V.periodo || 'semana';
 const ES_DIA = PERIODO === 'dia', ES_MES = PERIODO === 'mes', ES_ANIO = PERIODO === 'anio';
+// a month lists the months (this one and the eleven before), not its days (Eric, 24 Dec 2026); the days stay for the hours
+export const MESES = ES_MES && !!(V.meses && V.meses.length), FILAS = MESES ? V.meses : V.dias;
 // the period's noun with its article and gender: [noun, "la"/"el", "esta"/"este", "de la"/"del", ending of an adjective]
 const NOMBRE = { semana: ['semana', 'la', 'esta', 'de la', 'a'], dia: ['día', 'el', 'este', 'del', 'o'], mes: ['mes', 'el', 'este', 'del', 'o'], anio: ['año', 'el', 'este', 'del', 'o'] }[PERIODO] || ['semana', 'la', 'esta', 'de la', 'a'];
 const [NOM, ART_P, ESTE, DE_P, GEN] = NOMBRE;
@@ -38,7 +40,7 @@ export const W = PERIODO === 'semana' ? { ...W_SEMANA, este: 'esta semana', Este
   ir: [`${May(NOM)} anterior`, `${May(NOM)} siguiente`],
   mismas: `Las mismas semanas de ${ANIO_ANTES}${V.anioSinEventos ? ', sin eventos' : ''}`, enToda: EN_CURSO ? `en lo que va ${DE_P} ${NOM}` : ES_DIA ? 'en todo el día' : `en todo el ${NOM}`,
   parte: EN_CURSO ? `de lo que va ${DE_P} ${NOM}` : `${DE_P} ${NOM}`, seccion: `${May(ART_P)} ${NOM}`, indicadores: `Indicadores ${DE_P} ${NOM}`,
-  filas: ES_DIA ? 'El día' : ES_ANIO ? 'Los meses' : 'Los días', fila: ES_ANIO ? 'Mes' : 'Día' };
+  filas: ES_DIA ? 'El día' : ES_ANIO || MESES ? (MESES ? 'Los últimos doce meses' : 'Los meses') : 'Los días', fila: ES_ANIO || MESES ? 'Mes' : 'Día' };
 /** "7 al 13 de diciembre", "30 de noviembre al 6 de diciembre". */
 export const tituloV = (() => { const a = fecha(V.desde), b = fecha(V.hasta);
   if (ES_DIA) return `${May(SEM[a.w])} ${a.d} de ${MES[a.m - 1]}`; if (ES_MES) return `${May(MES[a.m - 1])} de ${a.y}`; if (ES_ANIO) return `${a.y}`;
@@ -115,6 +117,10 @@ export const diceDias = (() => { const dias = EN_CURSO ? V.dias.filter((d) => !d
   // against the same weekday a year before; a day several times that one is said in times, not in a percent of four figures
   const contra = hay(mejor.anio) ? (() => { const p = pc(mejor.v, mejor.anio), x = mejor.v / mejor.anio, el = `mismo ${DIA(mejor)} de ${ANIO_ANTES}`;
     return p === 0 ? `: igual que el ${el}` : p >= 200 ? `: ${x < 3 ? 'más del doble del' : x < 4 ? 'más del triple del' : `${Math.floor(x)} veces el`} ${el}` : `: ${Math.abs(p)}% ${p > 0 ? 'arriba' : 'abajo'} del ${el}`; })() : `, con ${pesos(mejor.v)}`;
+  if (MESES) { const ms = V.meses.filter((d) => !d.hoy), mm = ms.length ? ms.reduce((a, d) => (d.v > a.v ? d : a)) : null, ahora = V.meses.find((d) => d.hoy) || V.meses[V.meses.length - 1];
+    const vs = (d) => (hay(d.anio) ? `${Math.abs(pc(d.v, d.anio))}% ${d.v >= d.anio ? 'arriba' : 'abajo'} ${d.hoy ? 'de los mismos días' : 'del mismo mes'} de ${d.aa}` : '');
+    return [ahora && hay(ahora.anio) ? `${May(MES[fecha(ahora.fecha).m - 1])}${ahora.hoy ? ' va' : ' quedó'} ${vs(ahora)}.` : '',
+      mm && V.meses.length > 2 ? `El mejor mes fue ${MES[fecha(mm.fecha).m - 1]} de ${mm.n}, con ${pesos(mm.v)}${hay(mm.anio) ? `, ${vs(mm)}` : ''}.` : ''].filter(Boolean).join(' '); }
   if (ES_ANIO) return dias.length > 1 ? `${May(MES[fecha(mejor.fecha).m - 1])} ${EN_CURSO && fecha(mejor.fecha).m === fecha(V.hoy || mejor.fecha).m ? 'va' : 'fue'} el mejor mes${hay(mejor.anio) ? `: ${Math.abs(pc(mejor.v, mejor.anio))}% ${mejor.v >= mejor.anio ? 'arriba' : 'abajo'} del mismo mes de ${ANIO_ANTES}` : `, con ${pesos(mejor.v)}`}.` : '';
   return [finde, dias.length > 1 ? `${EN_CURSO ? 'Hasta ayer, el' : 'El'} ${DIA_N(mejor)} ${EN_CURSO ? 'es' : 'fue'} el mejor día${contra}.` : ''].filter(Boolean).join(' '); })();
 // the lines of business as a sentence names them

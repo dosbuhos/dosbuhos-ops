@@ -223,6 +223,10 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const periodo = r.periodo || 'semana', hastaHoy = enCurso && (periodo === 'mes' || periodo === 'anio');
   if (periodo === 'anio') dias.splice(0, dias.length, ...(r.meses || []).filter((m) => !m.futuro && ((m.cuentas || 0) > 0 || (m.neto || 0) > 0)).map((m) => limpio({ fecha: `${m.mes}-01`, mes: true,
     v: pesosDe(m.neto) || 0, anio: m.parcial ? undefined : pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, horas: horasDe(m.mes), cuentasHora: cuentasDe(m.mes), hoy: m.parcial || undefined })));
+  // a month: its list is the months, this one and the eleven before (Eric, 24 Dec 2026), each against the same days a year
+  // earlier; the days stay for the hours and the chart
+  const meses = periodo === 'mes' ? (r.meses || []).filter((m) => (m.cuentas || 0) > 0 || (m.neto || 0) > 0).map((m) => limpio({ fecha: `${m.mes}-01`, mes: true, conAnio: true,
+    v: pesosDe(m.neto) || 0, anio: pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, hoy: m.parcial || undefined })) : undefined;
   // a week in course: the days before today, if any sold, and the same days before
   const ayer = enCurso && !hastaHoy ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
   const cerrado = hayAyer ? { neto: pesosDe(suma(ayer, (d) => d.neto)), comparable: pesosDe(suma(ayer, (d) => (d.comparable != null ? d.comparable : d.neto))), dias: ayer.filter(conVenta).length } : undefined;
@@ -234,6 +238,7 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   // products: the change against the week before only where the week before lists the product (an answer lists every
   // product of its week, so one it does not list sold nothing then, and there is nothing to compare with)
   const clave = (p) => `${p.categoria}\n${p.nombre}`, deAntes = new Map(A ? (A.productos || []).map((p) => [clave(p), p.neto]) : []);
+  const sinEventos = (r.productos || []).filter((p) => p.linea === 'eventos').length;
   const productos = (r.productos || []).filter((p) => p.linea !== 'eventos').map((p) => { const b = deAntes.get(clave(p)); return [p.nombre, LINEA_CORTA[p.linea] || p.linea, decima(p.cantidad), pesosDe(p.neto) || 0, b > 0 ? Math.round(((p.neto - b) / b) * 100) : null]; });
   // Wine by label, from the products. One row per wine (llaveVino), named as its best-selling product is. A glass or a
   // bottle that Parrot keeps outside its three wine categories (the fortified wines by the glass are under "Postres y
@@ -256,7 +261,7 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const conGente = serie.filter((d) => d.vinieron), neto = pesosDe(t.neto) || 0, descuentos = pesosDe(t.descuentos) || 0;
   return { VENTAS: limpio({
     periodo, desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
-    neto, conIva: pesosDe(t.conIva) || 0, cerrado,
+    neto, conIva: pesosDe(t.conIva) || 0, cerrado, ...(meses && meses.length ? { meses } : {}),
     eventos: t.eventos > 0 ? { neto: pesosDe(t.eventos), total: pesosDe(t.conEventos), cuentas: t.eventosCuentas || 0 } : undefined,
     // a year back is the old point of sale's total, which never had the private events: the page says so by its line
     antes: de('anterior', vs.anterior), anio: de('anio', vs.anio), anioSinEventos: true,
@@ -269,7 +274,7 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
     hueco: r.hueco || undefined,
     // the product table: its order ('piezas', or by what each sold), whether it shows every product the answer lists,
     // and that the answer may list fewer than were sold (its first 80)
-    dias, lineas, productos, productosTotal: r.productosTotal, orden: orden === 'piezas' ? 'piezas' : undefined, todos: todos || undefined, todosVinos: todosVinos || undefined, masProductos: true, vinos, vinoTotal, vinoAparte, pagos,
+    dias, lineas, productos, productosTotal: r.productosTotal == null ? r.productosTotal : r.productosTotal - sinEventos, orden: orden === 'piezas' ? 'piezas' : undefined, todos: todos || undefined, todosVinos: todosVinos || undefined, masProductos: true, vinos, vinoTotal, vinoAparte, pagos,
     tendencia: T.map((w) => [w.neto == null ? null : Math.round(w.neto / 100), w.anio == null ? null : Math.round(w.anio / 100)]), tendenciaDesde: T.length ? T[0].semana : undefined,
     reservas: { atendidas: R('completed'), faltaron: R('no_show'), canceladas: R('cancelled') },
     conReserva: conGente.length ? suma(conGente, (d) => d.vinieron.conReserva) : undefined, sinReserva: conGente.length ? suma(conGente, (d) => d.vinieron.sinReserva) : undefined,

@@ -30,10 +30,14 @@ const NOMBRES = ['Invitada Uno de Muestra', 'Invitado Dos de Muestra', 'Invitada
 const total = (t) => ({ neto: t[0], conIva: t[1], cuentas: t[2], comensales: t[3], sinConteo: t[4], ticketComensal: t[5], ticketCuenta: t[6], descuentos: t[7], sinCobro: t[8], propinas: t[9], eventos: t[10] });
 const pct = (a, b) => (b > 0 ? { antes: b, pct: ((a - b) / b) * 100 } : null);
 function armar(c) {
-  const [hoy, desde, hasta, corte, enCurso, minutos, productosTotal, parrotDesde, conParrot] = c.m, t = total(c.t);
+  const [hoy, desde, hasta, corte, enCurso, minutos, productosTotal, parrotDesde, conParrot] = c.m, t0 = total(c.t);
+  // recorded before 24 Dec 2026, when the figure still held the events: as the server answers now, without them, and the
+  // events beside it with the total that has them
+  const ev = t0.eventos || 0, evC = ev ? 1 : 0, evI = Math.round(ev * 1.16);
+  const t = ev ? { ...t0, neto: t0.neto - ev, conEventos: t0.neto, eventosConIva: evI, eventosCuentas: evC, conIva: t0.conIva - evI, cuentas: t0.cuentas - evC } : t0;
   return { hoy, periodo: 'semana', desde, hasta, corte, anterior: masDias(desde, -7), siguiente: masDias(desde, 7), atras: 7, enCurso: !!enCurso, parrotDesde, conParrot: !!conParrot, comensalesDesde: '2026-11-04',
-    total: t, vs: { anterior: c.v[0] ? pct(t.neto, c.v[0]) : null, anio: c.v[1] ? pct(t.neto - t.eventos, c.v[1]) : null, comensales: c.v[2] ? pct(t.comensales, c.v[2]) : null },
-    serie: c.s.map((x, i) => { const fecha = masDias(desde, i); return { fecha, futuro: fecha > hoy, neto: x[0], comparable: x[1], cuentas: x[2], comensales: x[3], anterior: x[4], anio: x[5], clima: x[6] == null ? null : { codigo: x[6], max: x[7], ...(SERVICIO[desde] ? { servicio: SERVICIO[desde][i] } : {}) }, vinieron: x[8] == null ? null : { total: x[8], conReserva: x[9], sinReserva: x[10] } }; }),
+    total: t, vs: { anterior: c.v[0] ? pct(t.neto, c.v[0]) : null, anio: c.v[1] ? pct(t.neto, c.v[1]) : null, comensales: c.v[2] ? pct(t.comensales, c.v[2]) : null },
+    serie: c.s.map((x, i) => { const fecha = masDias(desde, i); return { fecha, futuro: fecha > hoy, neto: x[1] ?? x[0], comparable: x[1], ...(x[1] != null && x[0] > x[1] ? { eventos: x[0] - x[1] } : {}), cuentas: x[2], comensales: x[3], anterior: x[4], anio: x[5], clima: x[6] == null ? null : { codigo: x[6], max: x[7], ...(SERVICIO[desde] ? { servicio: SERVICIO[desde][i] } : {}) }, vinieron: x[8] == null ? null : { total: x[8], conReserva: x[9], sinReserva: x[10] } }; }),
     tendencia: c.T.map((x, i) => ({ semana: masDias(c.T0, 7 * i), parcial: !!x[3], neto: x[0], comensales: x[2], anio: x[1] })),
     horas: c.h.map(([d, hora, cuentas, neto]) => ({ fecha: masDias(desde, d), hora, cuentas, neto })),
     lineas: c.L.map(([neto, cats], i) => ({ id: LINEAS[i][0], nombre: LINEAS[i][1], neto, categorias: cats.map(([nombre, n]) => ({ nombre, neto: n })) })),

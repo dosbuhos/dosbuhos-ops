@@ -21,7 +21,7 @@ test('a year: twelve months against the same calendar months a year earlier, gap
   assert.deepEqual([ene.neto, ene.anio], [0, null]);                                // recorded and empty; January 2025 nobody was recording yet
   assert.equal(ago.neto, 101);                                                      // Wansoft to 9 Aug, Parrot from 11 Aug: one month, no gap
   assert.deepEqual([oct.mes, oct.anio, oct.parcial], ['2026-10', 1, false]);
-  assert.deepEqual([nov.neto, nov.anio, nov.parcial, nov.cuentas], [700000, 400000, true, 5]);   // without the 500,000 event
+  assert.deepEqual([nov.neto, nov.anio, nov.parcial, nov.cuentas], [700000, 400000, true, 4]);   // without the 500,000 event and its check
   assert.deepEqual([dic.futuro, dic.neto], [true, null]);
   assert.deepEqual(v.anioPrevio, { anio: 2025, neto: 400001, completo: false, desde: '2025-10-01' });
 });
@@ -187,4 +187,19 @@ test('an open-amount event is read from its check and kept out of the figure', a
   assert.equal(v.lineas.find((l) => l.id === 'eventos').neto, 5175000);
   assert.equal(v.lineas.find((l) => l.id === 'restaurante').neto, 100000);
   assert.deepEqual(v.horas.map((h) => h.hora), [14]);
+});
+
+// Eric, 24 Dec 2026: "The month view should display stats for the months not days". A month brings the months, this one
+// and the eleven before it, each against the same calendar days a year earlier (a month in course against the same days).
+test('a month lists itself and the eleven months before it, each against the same days a year earlier', async () => {
+  const G = semanaDePrueba();
+  cuenta(G.db, { fecha: '2026-10-05', comensales: 3, total: 348000, iva: 48000 });
+  const v = await ventas({ GROWTH: G.d1, REZDY: [] }, 'mes', '2026-11-10', HOY, AHORA);
+  assert.equal(v.meses.length, 12); assert.equal(v.meses[0].mes, '2025-12'); assert.equal(v.meses[11].mes, '2026-11');
+  const nov = v.meses[11], oct = v.meses[10];
+  assert.deepEqual([nov.parcial, nov.neto, nov.cuentas], [true, 700000, 4]);                  // without the 500,000 event, nor its check
+  assert.equal(nov.anio, 400000);                                                              // 1–22 Nov 2025: the history row of the 22nd
+  assert.deepEqual([oct.parcial, oct.neto, oct.cuentas, oct.comensales], [false, 300000, 1, null]);   // guests counted only from COMENSALES_DESDE
+  assert.equal(oct.anio, 1);                                                                   // all of October 2025
+  assert.equal(v.meses[0].neto, 0);                                                            // December 2025: recorded and empty (the screen leaves out a month without sales)
 });

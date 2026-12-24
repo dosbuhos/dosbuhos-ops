@@ -53,7 +53,10 @@ const deVarias = (ws, periodo, desde, hasta, hoy) => { const dias = ws.flatMap((
   // a year to date at Pulso's real scale (the three real weeks × 24, about $10 million), so the phone audit sees a year's figure
   const suma = (k) => con.reduce((a, x) => a + (x[k] || 0), 0) * (periodo === 'anio' ? 24 : 1), neto = suma('neto'), cuentas = suma('cuentas'), com = suma('comensales');
   const meses = periodo === 'anio' ? Array.from({ length: 12 }, (_, i) => { const mm = String(i + 1).padStart(2, '0'), xs = con.filter((x) => x.fecha.slice(5, 7) === mm);
-    return { mes: `2026-${mm}`, futuro: `2026-${mm}-01` > hoy, parcial: mm === hoy.slice(5, 7), neto: xs.length ? xs.reduce((a, x) => a + x.neto, 0) : null, cuentas: xs.length ? xs.reduce((a, x) => a + x.cuentas, 0) : null, comensales: null, anio: null }; }) : null;
+    return { mes: `2026-${mm}`, futuro: `2026-${mm}-01` > hoy, parcial: mm === hoy.slice(5, 7), neto: xs.length ? xs.reduce((a, x) => a + x.neto, 0) : null, cuentas: xs.length ? xs.reduce((a, x) => a + x.cuentas, 0) : null, comensales: null, anio: null }; })
+    // a month: this month and the eleven before it (24 Dec 2026), the real weeks for December and months shaped like them before
+    : periodo === 'mes' ? Array.from({ length: 12 }, (_, i) => { const mm = String(i + 1).padStart(2, '0'), real = mm === '12', v = real ? neto : Math.round(neto * (1.6 + 0.12 * ((i * 7) % 5))), c = real ? cuentas : Math.round(cuentas * 1.8);
+      return { mes: `2026-${mm}`, parcial: real && hoy < hasta, neto: v, cuentas: c, comensales: real ? com || null : Math.round(c * 1.6), anio: Math.round(v * (0.78 + 0.04 * (i % 4))) }; }) : null;
   return { ...base, periodo, desde, hasta, corte: hoy < hasta ? hoy : hasta, anterior: periodo === 'mes' ? '2026-11-01' : '2025-01-01', siguiente: periodo === 'mes' ? '2027-01-01' : '2027-01-01', atras: periodo === 'mes' ? 28 : 364,
     enCurso: hoy <= hasta, total: { ...base.total, neto, conIva: Math.round(neto * 1.16), cuentas, comensales: com || null, ticketComensal: com ? Math.round(neto / com) : null, ticketCuenta: cuentas ? Math.round(neto / cuentas) : null, eventos: 0 },
     vs: { anterior: null, anio: null, comensales: null }, serie: periodo === 'anio' ? [] : dias, meses, horas: ws.flatMap((w) => w.horas).filter((h) => h.fecha >= desde && h.fecha <= hasta), abiertas: null }; };
@@ -452,7 +455,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await v.p.evaluate(() => { location.hash = '#/ventas/dia/2026-12-09'; }); await v.espera('#/ventas/dia/2026-12-09'); await tocar(v.p, 'button[aria-label="Día anterior"]'); await v.espera('#/ventas/dia/2026-12-06');
   ok((await v.lee()).hash === '#/ventas/dia/2026-12-06', 'I0d del miércoles 9, la flecha salta lunes y martes (cerrado) al domingo 6');
   await tocar(v.p, '[aria-label="Periodo"] button', 'Mes'); await v.espera('#/ventas/mes/2026-12-06'); s = await v.lee();
-  ok(/Diciembre de 2026/.test(s.h1) && /venta neta en lo que va del mes/.test(s.texto) && /Los días/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0e Mes, el de ese día: ${s.hash} | ${s.h1}`);
+  ok(/Diciembre de 2026/.test(s.h1) && /venta neta en lo que va del mes/.test(s.texto) && /Los últimos doce meses/.test(s.texto) && /ene 2026/.test(s.texto) && /dic 2026/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0e Mes, el de ese día, con sus meses: ${s.hash} | ${s.h1}`);
   await tocar(v.p, '[aria-label="Periodo"] button', 'Año'); await v.espera('#/ventas/anio'); s = await v.lee();
   ok(/^2026$/.test(s.h1.trim()) && /venta neta en lo que va del año/.test(s.texto) && /Los meses/.test(s.texto) && /Mes/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0f Año: ${s.hash} | ${s.h1}`);
   await v.p.evaluate(() => { location.hash = '#/ventas/semana/2026-12-07'; }); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); await v.foto('ventas-pc');
@@ -469,7 +472,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(/14 al 20 de diciembre/.test(s.h1), `I4 Esta semana es la semana en curso, tenga o no ventas: ${s.h1}`);
   await v.p.evaluate(() => { location.hash = '#/ventas/semana/2026-12-10'; }); await v.espera('#/ventas/semana/2026-12-10'); s = await v.lee(); ok(/7 al 13 de diciembre/.test(s.h1), `I5 una fecha abre su semana: ${s.h1}`);
   await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-11-30'); s = await v.lee(); await v.foto('ventas-noviembre-pc');
-  ok(/30 de noviembre al 6 de diciembre/.test(s.h1) && /sin eventos privados/.test(s.texto) && !/Por qué cambió/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I6 la semana anterior, con su evento aparte al comparar con el año pasado, y sin "Por qué cambió" si la de antes no tiene Parrot: ${s.h1}`);
+  ok(/30 de noviembre al 6 de diciembre/.test(s.h1) && /No incluye \$[\d,]+ de eventos, que van aparte\. Con eventos, \$[\d,]+\./.test(s.texto) && !/Por qué cambió/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I6 la semana anterior, con su evento fuera de la cifra y dicho aparte, y sin "Por qué cambió" si la de antes no tiene Parrot: ${s.h1}`);
   await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-11-23'); let x = { u: await v.p.evaluate(() => location.pathname + location.hash) };
   ok(x.u === '/#/ventas/semana/2026-11-23', `I7 antes de Parrot, la flecha se queda en la página nueva (la versión anterior ya no existe): ${x.u}`);
   const ir = async (h) => { await v.p.evaluate((q) => { location.hash = q; }, h); await v.espera(h); };
@@ -531,7 +534,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await tocar(v.p, 'section[aria-label="Vino por etiqueta"] a[href="#menosvinos"]'); await v.espera('#/ventas/productos/semana/2026-12-07'); w = await vino(); ok(w.filas === 8, `K7d y de vuelta a ocho: ${w.filas}`);
   await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/productos/semana/2026-11-30'); s = await v.lee(); t = await tabla(); await v.foto('ventas-productos-noviembre-pc');
   ok(s.clase === 's-ventas v-ventas-productos' && /30 de noviembre al 6 de diciembre/.test(s.h1) && t.filas === 14 && !/Cambio/.test(s.texto) && !/Suben|Bajan/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `K8 la flecha lleva a la semana anterior del mismo informe; sin Parrot en la de antes, no compara producto por producto ni tiene columna Cambio: ${s.hash}`);
-  ok(/14 de 132 productos vendidos esta semana/.test(s.texto) && t.liga === 'Ver los 50 que más vendieron', `K8b una lista que no llega al total lo dice: ${t.liga}`);
+  ok(/14 de 131 productos vendidos esta semana/.test(s.texto) && t.liga === 'Ver los 49 que más vendieron', `K8b una lista que no llega al total lo dice: ${t.liga}`);
   await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/productos/semana/2026-11-23'); let x = { u: await v.p.evaluate(() => location.pathname + location.hash) };
   ok(x.u === '/#/ventas/productos/semana/2026-11-23', `K9 antes de Parrot, la flecha se queda en la página nueva: ${x.u}`);
   await ir('#/ventas/productos/semana/2026-11-30'); await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Resumen'); await v.espera('#/ventas/semana/2026-11-30'); s = await v.lee(); ok(s.clase === 's-ventas v-ventas' && /30 de noviembre al 6 de diciembre/.test(s.h1), `K10 Resumen vuelve al resumen de la misma semana: ${s.hash}`);
