@@ -178,3 +178,20 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   (una boda grande pagaría $5,000 con gusto). 50 % para el equipo que se queda, encima del tiempo extra. Tope duro: 1 hora
   después de la hora de cierre (hay eventos que pasan de la 1:00; el tope es la hora, no el reloj). La barra cierra a la hora
   contratada. El permiso municipal lo tramita el cliente, copia 15 días antes. Pendiente: liquidarlo en el cierre del evento.
+
+## Pendientes para enero 2027 (pedidos por Eric, 23 dic 2026)
+1. Cierre del evento: liquidar el tiempo después del cierre. Minutos, cobro del depósito, 50 % al equipo que se quedó (a la hoja de
+   pago), y la devolución del depósito con el detalle firmado.
+2. Cuadrilla de montaje: personas y horas para mover mesas, sillas y muebles, con costo dentro de la cotización y en la orden de
+   servicio, para dejar de usar meseros del restaurante o gente del campo. Regla propuesta: 1 por cada 5 mesas, mínimo 2, 3 h de
+   montaje + 2 h de desmontaje, $150/h (por confirmar con quien se contrate). Cuesta ~$15 por invitado.
+3. Espacios que se preparan antes: cada espacio con anticipación y responsable (p. ej. Fuente de las Cuatro Estaciones, Huerto de
+   Olivos, Frente de viñedo, Huerto orgánico: 2 semanas, Adrián). Aviso en la orden de servicio y el evento ("lista el …"), en rojo si
+   se atrasa; ideal: crear la tarea en Esmero al confirmar el evento.
+4. Vino del evento con Angel: una orden interna de vino (qué vinos y cuántas botellas, según lo cotizado) que Angel engrapa a su orden
+   de venta; ligar esa orden de venta de Zoho al evento para comprobar que sale exactamente lo presupuestado. En barra libre: inventario
+   inicial al entregar, conteo de regreso al final de la noche y reingreso a inventario con Angel; lo consumido queda en el evento.
+5. Revisar el mínimo por evento de la cocina (un día normal por evento), con el ojo en el IMSS.
+6. Qué ve Luis (ventas): propuesta, orden de servicio de solo lectura, su comisión y un semáforo de margen; sin costos ni Plantilla.
+7. Sección de vinos con selector de Zoho (precio de distribuidor con IEPS e IVA), filas de montaje especial, y la hoja de costos de
+   Lalo para eventos.
