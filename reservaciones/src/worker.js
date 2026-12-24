@@ -95,6 +95,7 @@ import { api as apiFlyer, puedeAprobar } from './flyer.js';
 import { api as apiPublicar, imagenPublica } from './publicar.js';
 import { api as apiTito } from './tito-entrenar.js';
 import { api as apiKpis, puedeAprobarKpis } from './kpis.js';
+import { hacerEncargos } from './encargos.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -413,6 +414,8 @@ export default {
     ctx.waitUntil(sincronizar(env, ahora).then(log('huespedes')).catch(mal('huespedes'))
       // then the bookings and visits to Meta's Conversions API, hashed (src/conversiones-meta.js)
       .then(() => enviarConversiones(env, Date.now())).then(log('conversiones-meta')).catch(mal('conversiones-meta')));
+    // Lechuza pictures Claude queued in lechuza_encargos (src/encargos.js): one per run.
+    ctx.waitUntil(hacerEncargos(env, ahora).then(log('lechuza-encargos')).catch(mal('lechuza-encargos')));
     const minuto = new Date(c?.scheduledTime || ahora).getUTCMinutes();
     if (minuto % 15 !== 4) return;
     // What the guest asked for, the visit notes, the occasion and the missing phones, for every booking (src/registros.js).

@@ -700,6 +700,14 @@ four vermouth ads from their typeset originals (`/home/claude/lechuza/tipo/*-tip
 yellow-capsule version (cut from Eric's own screenshot, the only copy left), and moved the fountain and collage tests
 to December's vermouth idea; `{ clave, reemplazar: true }` redoes an imported ad only while nobody has touched it.
 
+## Lechuza pictures on request (24 Dec 2026)
+
+So Claude can make Lechuza pictures through the OpenAI API without a browser: Claude writes a prompt into
+`lechuza_encargos` with the D1 tool (`base` = an earlier request's id, to edit that picture instead), and every cron run
+(five minutes) makes the oldest waiting one with the flyer maker's model and `OPENAI_API_KEY` (`src/encargos.js`),
+keeping the base64 JPEG in parts in `lechuza_encargo_partes`. Claude reads the parts back in order and joins them. One
+picture per run; a request stuck over 20 minutes is marked `error`. Nothing in the app shows these.
+
 ## Private events on the calendar (18 Dec 2026)
 
 Eric: "Jan 3rd we have a confirmed event for 62 people. Add it. It's a birthday party." Until Michael's events calendar
