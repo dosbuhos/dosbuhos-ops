@@ -18,7 +18,7 @@ export const ARRANQUE = '2027-01-04';
 const N = 'nota', despues = (t) => ({ k: 'despues', t, fecha: 'Cuándo', nota: 'Qué falta', opcional: true });
 /** What can be answered to each kind. `nota`, `monto`, `fecha`, `contacto`: what the option asks for, with its label. */
 const TIPOS = {
-  sin: { ops: [{ k: 'contactado', t: 'Ya le escribí', [N]: 'Qué le dijiste' }, { k: 'perdida', t: 'No se pudo contactar', [N]: 'Qué pasó' }] },
+  sin: { ops: [{ k: 'contactado', t: 'Ya le escribí', [N]: 'Qué le dijiste' }, { k: 'noubico', t: 'No sé quién es', [N]: 'Algo que ayude a encontrarlo', opcional: true }, { k: 'perdida', t: 'No se pudo contactar', [N]: 'Qué pasó' }] },
   frio: { ops: [{ k: 'seguimos', t: 'Sigue en pie', [N]: 'Qué pasó y qué sigue' }, { k: 'propuesta', t: 'Ya le mandé propuesta', [N]: 'Qué le mandaste' }, despues('Retomar después'), { k: 'perdida', t: 'Se perdió', [N]: 'Por qué' }] },
   contacto: { ops: [{ k: 'contacto', t: 'Sí lo tengo', contacto: 'Teléfono o correo' }, { k: 'no', t: 'No lo tengo', [N]: 'Cómo lo vas a conseguir', opcional: true }] },
   monto: { decide: true, ops: [{ k: 'monto', t: 'Ya lo sé', monto: 'Valor del contrato, con IVA' }, { k: 'perdida', t: 'No se cerró', [N]: 'Qué pasó' }] },
@@ -45,14 +45,16 @@ async function prospectosDe(env, persona) {
 }
 const sinContestar = (c) => c.estado === '' || c.estado === 'pendiente', frio = (c, ahora) => !sinContestar(c) && ahora - c.mov >= SIN_MOVIMIENTO_MS;
 
+/** Where they wrote and what they left, so the person can be told apart from the rest. */
+const deDonde = (c) => `Escribió por ${c.canal === 'correo' ? 'correo' : c.fuente || 'el chat del sitio'} el ${diaTxt(fechaLocal(c.creada))}. ${c.contacto ? `Dejó ${c.contacto}.` : 'No dejó teléfono ni correo.'}`;
 /** What the data leaves open today: { clave, tipo, ref, mes, titulo, texto }. `prospecto`: counts toward the limit. */
 async function abiertas(env, persona, ahora) {
   const hoy = fechaLocal(ahora), out = [], leads = await prospectosDe(env, persona);
   const luego = new Map(); for (const x of await todos(env, "SELECT tipo, ref, max(hasta) AS hasta FROM ev_preguntas WHERE persona = ? AND hasta <> '' GROUP BY tipo, ref", persona)) luego.set(`${x.tipo}:${x.ref}`, x.hasta);
   for (const c of leads) {
     const que = [c.pregunta ? `${c.pregunta.replace(/[.\s]+$/, '')}.` : '', c.valor ? `Vale unos ${pesos(c.valor)}.` : ''].filter(Boolean).join(' ');
-    if (sinContestar(c)) { if (ahora - Math.max(c.creada, c.ruta_en || 0) >= SIN_RESPUESTA_MS) out.push({ prospecto: 1, clave: `sin:${c.id}`, tipo: 'sin', ref: c.id, titulo: `¿Ya le contestaste a ${c.nombre || 'este prospecto'}?`, texto: `${que} Llegó el ${diaTxt(fechaLocal(c.creada))} y sigue sin primera respuesta.`.trim() }); }
-    else if (frio(c, ahora) && !((luego.get(`frio:${c.id}`) || '') > hoy)) out.push({ prospecto: 1, clave: `frio:${c.id}:${c.mov}`, tipo: 'frio', ref: c.id, titulo: `¿Cómo va ${c.nombre || 'este prospecto'}?`, texto: `${que} Nada se ha movido desde el ${diaTxt(fechaLocal(c.mov))}.`.trim() });
+    if (sinContestar(c)) { if (ahora - Math.max(c.creada, c.ruta_en || 0) >= SIN_RESPUESTA_MS) out.push({ prospecto: 1, clave: `sin:${c.id}`, tipo: 'sin', ref: c.id, titulo: `¿Ya le contestaste a ${c.nombre || 'este prospecto'}?`, texto: `${que} ${deDonde(c)} Sigue sin primera respuesta.`.trim() }); }
+    else if (frio(c, ahora) && !((luego.get(`frio:${c.id}`) || '') > hoy)) out.push({ prospecto: 1, clave: `frio:${c.id}:${c.mov}`, tipo: 'frio', ref: c.id, titulo: `¿Cómo va ${c.nombre || 'este prospecto'}?`, texto: `${que} ${c.canal === 'manual' ? '' : `${deDonde(c)} `}Nada se ha movido desde el ${diaTxt(fechaLocal(c.mov))}.`.trim() });
     else if (c.canal === 'manual' && !c.contacto) out.push({ prospecto: 1, clave: `contacto:${c.id}`, tipo: 'contacto', ref: c.id, titulo: `¿Tienes un teléfono o correo de ${c.nombre || 'este prospecto'}?`, texto: 'Su ficha no lo tiene, y sin eso nadie puede darle seguimiento.' });
   }
   for (const c of await todos(env, "SELECT id, nombre, pregunta FROM conversaciones WHERE asignado = ? AND area = 'eventos' AND unida_a = '' AND estado = 'ganada' AND (valor IS NULL OR valor = 0 OR valor_fijo = 0) AND estado_en >= ?", persona, Date.parse(`${DESDE}-01T00:00:00-06:00`)))
@@ -208,7 +210,7 @@ async function responder(env, q, b, { persona, yo, ahora, hoy, run, futura }) {
   if (['sin', 'frio', 'contacto'].includes(q.tipo)) {
     const c = await env.DB.prepare('SELECT estado FROM conversaciones WHERE id = ? AND asignado = ?').bind(q.ref, persona).first(); if (!c) return mal('Ese prospecto ya no está en tu lista. Recarga la página.', 409);
     if (o.k === 'contacto') await run("UPDATE conversaciones SET contacto = ? WHERE id = ? AND contacto = ''", dato, q.ref);
-    else if (o.k !== 'no') await marcarEstado(env, q.ref, { estado: ['contactado', 'propuesta', 'perdida'].includes(o.k) ? o.k : c.estado, nota: hasta ? `Retomar el ${diaTxt(hasta)}.${nota ? ` ${nota}` : ''}` : nota, quien: yo.nombre }, ahora);
+    else if (o.k !== 'no' && o.k !== 'noubico') await marcarEstado(env, q.ref, { estado: ['contactado', 'propuesta', 'perdida'].includes(o.k) ? o.k : c.estado, nota: hasta ? `Retomar el ${diaTxt(hasta)}.${nota ? ` ${nota}` : ''}` : nota, quien: yo.nombre }, ahora);
   }
   if (q.tipo === 'motivo') { const r = await apiKpis(env, { metodo: 'POST', ruta: '/kpis/cancelar', url: new URL('https://x/'), cuerpo: { ref: q.ref, motivo: o.k, nota, m: q.mes }, quien: { persona }, ahora }); if (r.status && r.status !== 200) return r; }
   await run("UPDATE ev_preguntas SET opcion = ?, respuesta = ?, dato = ?, hasta = ?, respondida = ?, respondio = ?, nota_dir = '', leida = NULL WHERE id = ? AND respondida IS NULL", o.k, nota, dato, hasta, ahora, yo.nombre, q.id);

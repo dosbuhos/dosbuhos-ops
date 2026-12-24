@@ -101,3 +101,8 @@ test('the Monday review adds the week up against the one before, for the bosses 
   assert.equal((await va(LUIS, '/ev/lunes')).status, 403); assert.equal((await va(MEL, '/ev/lunes')).cuerpo.lunes, '2027-01-18');
   assert.ok((await cronBuzon(env, HOY)).ok);
 });
+
+test('"No sé quién es" leaves the lead unanswered, and the question says where the person wrote', async () => {
+  const { a, lead, va, abiertas } = armar(); lead('Juan', T('2027-01-15'), { contacto: '' }); const [q] = await abiertas(); assert.match(q.texto, /Escribió por Instagram el 15 de enero\. No dejó teléfono ni correo\./);
+  await va(LUIS, '/ev/responder', { id: q.id, opcion: 'noubico' }); assert.equal(a.db.prepare("SELECT estado FROM conversaciones WHERE id = 'Juan'").get().estado, ''); assert.equal((await abiertas()).length, 0);
+});

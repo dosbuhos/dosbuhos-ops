@@ -544,7 +544,7 @@ function agregarCliente() {
   const f = fondo.querySelector('form'), aviso = fondo.querySelector('[data-aviso]');
   f.addEventListener('submit', async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const b = f.querySelector('button[type="submit"]');
     if (!String(d.nombre || '').trim() || !String(d.pregunta || '').trim()) { aviso.textContent = 'Falta el nombre o qué quiere.'; return; }
-    const valor = String(d.valor || '').replace(/[^\d]/g, '');
+    const valor = String(d.valor || '').replace(/[^\d.]/g, '');
     b.disabled = true; b.textContent = 'Agregando…';
     try {
       const res = await fetch(new URL('api/conversacion/nueva', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -578,6 +578,7 @@ async function mensajes(resto, calla) {
     else if (x === 'e' && resto[i + 1] && Object.values(EQUIPOS_C).includes(resto[i + 1])) equipo = resto[++i]; else if (x === 'c' && resto[i + 1]) sel = resto[++i]; else mal = true; }
   if (mal) { location.replace('#/mensajes'); return; }
   const pedido = location.hash, quieto = calla && estado.tipo === 'mensajes';
+  if (LISTA && LISTA.yo && sel && !app.firstChild) bajarAFicha = true;   // "Ver su ficha" in the Buzón: the person's card, not the top of the list
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los mensajes…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([convDe(dias, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
@@ -937,8 +938,9 @@ function tocarMensajes(e) {
     if (href === '#cambiar') { const s = document.createElement('select'); s.setAttribute('aria-label', 'A quién se la pasas');
       s.innerHTML = `<option value="">Elegir a quién</option>${Object.entries(estado.personas || {}).map(([k, n]) => `<option value="${k}"${k === S.asignado ? ' selected' : ''}>${n}</option>`).join('')}`;
       enLugarDe(a, s, (el) => el.addEventListener('change', () => { if (el.value && el.value !== S.asignado) cambiarConv('conversacion/asignado', { id: S.id, asignado: el.value }, { listo: `Se la pasaste a ${el.options[el.selectedIndex].text.split(' ')[0]}.` }); })); return; }
-    if (href === '#valor') { const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.setAttribute('aria-label', 'Valor en pesos'); i.placeholder = 'Pesos'; i.value = S.valor ? String(S.valor.n) : '';
-      enLugarDe(a, i, (el) => { const guardar = () => { const v = Number(el.value.replace(/[^\d]/g, '')); if (v > 0 && (!S.valor || v !== S.valor.n)) cambiarConv('conversacion/valor', { id: S.id, valor: v }, { listo: 'Valor guardado.' }); };
+    if (href === '#valor') { const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.setAttribute('aria-label', 'Valor en pesos'); i.placeholder = 'Pesos'; i.value = S.valor ? String(S.valor.n) : '';
+      enLugarDe(a, i, (el) => { const guardar = () => { const v = Math.round(Number(el.value.replace(/[^\d.]/g, '')));   // the cents keep their point: 25,166.20 was saved as 2,516,620
+         if (v > 0 && (!S.valor || v !== S.valor.n)) cambiarConv('conversacion/valor', { id: S.id, valor: v }, { listo: 'Valor guardado.' }); };
         el.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); guardar(); } }); el.addEventListener('change', guardar); }); return; }
   }
   // a conversation of the list: on the computer it opens on the right, on the phone in its sheet
