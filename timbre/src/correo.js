@@ -18,7 +18,8 @@ export function pareja(f, tickets) {
   const c = tickets.filter((t) => { if (t.total == null || t.moneda !== f.moneda || Math.abs(t.total - f.total) > 1) return false;
     if (t.fecha) { const d = dias(f.fecha, t.fecha); if (d < -1 || d > 75) return false; } else if (Date.parse(f.fecha + 'T23:59:59Z') < t.creado - 3 * DIA) return false;
     return !(t.rfc_emisor && f.emisor_rfc && t.rfc_emisor !== f.emisor_rfc); });
-  const claras = c.filter((t) => t.rfc_emisor && t.rfc_emisor === f.emisor_rfc || mismoVendedor(`${t.comercio}`, f.emisor_nombre)); if (claras.length) return claras.length === 1 ? claras[0] : null;
+  const claras = c.filter((t) => t.rfc_emisor && t.rfc_emisor === f.emisor_rfc || mismoVendedor(`${t.comercio}`, f.emisor_nombre)); // Several of the same thing (three packs of glasses in one order, a factura each) are interchangeable: the first one still waiting.
+  if (claras.length) return claras.every((t) => t.comercio === claras[0].comercio && t.fecha === claras[0].fecha && t.total === claras[0].total) && (claras.length === 1 || claras[0].rfc_emisor) ? claras[0] : null;
   // The legal name often has nothing to do with the sign on the door: same cents, already asked for, and only one like it.
   const pedidas = c.filter((t) => ['enviada', 'pedida'].includes(t.estado) && Math.abs(t.total - f.total) < 0.005); return c.length === 1 && pedidas.length === 1 ? pedidas[0] : null;
 }

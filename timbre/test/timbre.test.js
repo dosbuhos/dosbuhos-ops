@@ -63,6 +63,10 @@ test('la factura del correo busca su compra, y ante la duda no toca nada', () =>
   assert.equal(pareja(f, [t()])?.id, 1); assert.equal(pareja(f, [t(), t({ id: 2 })]), null, 'dos iguales'); assert.equal(pareja(f, [t({ comercio: 'Pemex' })]), null, 'otro nombre y nadie la ha pedido');
   assert.equal(pareja(f, [t({ comercio: 'Pemex', estado: 'pedida' })])?.id, 1); assert.equal(pareja(f, [t({ rfc_emisor: 'BBB010101BBB' })]), null); assert.equal(pareja(f, [t({ fecha: '2026-12-20' })]), null, 'factura anterior a la compra'); assert.equal(pareja(f, [t({ moneda: 'USD' })]), null);
 });
+test('tres paquetes iguales del mismo vendedor: cada factura toma el siguiente que espera', () => {
+  const f = { fecha: '2026-12-23', total: 410.2, moneda: 'MXN', emisor_rfc: 'DCM991109KR2', emisor_nombre: 'DEREMATE.COM DE MEXICO' }, t = (id, o = {}) => ({ id, comercio: 'Mercado Libre, copas de grappa', rfc_emisor: 'DCM991109KR2', fecha: '2026-12-02', total: 410.2, moneda: 'MXN', estado: 'manual', creado: 0, ...o });
+  assert.equal(pareja(f, [t(1), t(2), t(3)])?.id, 1); assert.equal(pareja(f, [t(1), t(2, { fecha: '2026-12-10' })]), null, 'dos compras distintas');
+});
 test('revisa el correo: guarda XML y PDF, y no vuelve a leer lo visto', async () => {
   let leidos = 0; const CORREO = { list: async () => ({ mensajes: [{ id: 'a1', ms: Date.now() }], siguiente: null }), adjuntos: async () => { leidos++; return [{ nombre: 'f.xml', bytes: xml() }, { nombre: 'f.pdf', bytes: new TextEncoder().encode('%PDF-1.4 ' + 'x'.repeat(100)) }]; } };
   const env = entorno({ CORREO }); await siembra(env, [{ estado: 'pedida', comercio: 'La Tienda', fecha: '2026-12-09', total: 116 }]);
