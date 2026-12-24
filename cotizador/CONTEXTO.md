@@ -11,7 +11,7 @@ The event quoter for Bodega Dos Búhos (winery, restaurant and event venue in Sa
 a private event or a restaurant group, produces the client proposal (PDF, Spanish or English), and on confirmation the
 event page (Hoja del evento) produces the contract, service order, staff plan and pay, accounting summary and closing.
 
-- Quoter: https://velada.dosbuhos.com (PIN). Event pages: https://apps.dosbuhos.com/velada/ (Hub, Google sign-in, admins).
+- Quoter: https://velada.dosbuhos.com (Google sign-in through the Hub since 24 dic 2026, Eric: only people with the `cotizador` grant; Eric and Melanie see everything). Event pages: https://apps.dosbuhos.com/velada/ (Hub, Google sign-in, admins).
 - Numbers: `cotizador/data/base.json` is the database. Google Sheets are only copies (see "Where the numbers live").
 
 ## People

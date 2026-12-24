@@ -10,7 +10,7 @@
   "browser": { "binding": "BROWSER" },
   "secrets_store_secrets": [
     { "binding": "ANTHROPIC_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "ANTHROPIC_API_KEY" },
-    // The Hub's session secret (src/hub-secret.js): lets the Hub's signed header in without a PIN.
+    // The Hub's session secret (src/hub-secret.js): checks the Hub's signed header and signs this address's own session (src/sesion.js).
     { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" }
   ],
   "vars": {

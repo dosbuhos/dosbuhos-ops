@@ -1,4 +1,4 @@
-// Velada (cotizador de eventos) — static app behind a PIN (secret PIN) or the Hub's signed header (secret HUB_SECRET),
+// Velada (cotizador de eventos) — static app behind the Hub's Google sign-in (src/sesion.js),
 // plus POST /pdf: renders the client proposal as a real PDF with Browser Rendering (binding BROWSER).
 // The event page (/evento, /ajustes, /api/events, /api/settings, /pdf/doc) is only reachable through the Hub as app `velada`
 // (apps.dosbuhos.com/velada/, Google sign-in, granted per person in Admin → People): v1 is Eric and Melanie.
@@ -7,18 +7,15 @@ import BASE from '../data/base.json';
 import puppeteer from '@cloudflare/puppeteer';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
+import { firmar, leer, rolDe, rutaSana, cookieDe, galleta, ABIERTO, reglasLimpias } from './sesion.js';
+import '../public/reglas.js';   // the same file the pages load; here it leaves its functions in globalThis.VELADA
+const REGLAS = globalThis.VELADA;
 import { proposalHTML, introText, temporada, deDia } from './proposal.js';
 import { docHTML } from './docs.js';
 import { withContract, contractOnly } from './contrato.js';
 import CONTRATO from './contrato-eventos.pdf';   // Melanie's event contract, bundled as data (wrangler rules), not served publicly
 
 const enc = new TextEncoder();
-const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function sign(msg, secret) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64u(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
-}
-function cookie(req, name) { const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)')); return m ? m[1] : ''; }
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...extra } });
 
 // Opening note for the cover. With ANTHROPIC_API_KEY set, Claude writes 2–3 plain sentences from the quote; otherwise the template.
@@ -75,7 +72,7 @@ const ESTADOS = new Set(['borrador', 'enviada', 'confirmada', 'cancelada']);
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(10)); return Array.from(b, x => a[x % a.length]).join(''); };
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 // Who is saving: the Hub sign-in name when proxied through the Hub; otherwise the quote's "Prepara" field (the quoter on
-// velada.dosbuhos.com has a shared PIN, no personal sign-in).
+// velada.dosbuhos.com signs in through the Hub too since 24 dic 2026).
 const quien = (who, b) => str(who ? (who.name || String(who.email || '').split('@')[0]) : (b && (b.yo || b.por)), 80);   // b.yo: who is on this device (19 dic 2026)
 async function quotesApi(request, env, url, who) {
   // Presence (19 dic 2026): POST /api/quotes/:id/aqui {dev, yo} every 30 s from the open screen; answers who else has it open.
@@ -435,24 +432,48 @@ export default {
   async fetch(request, env, ctx) {
     env = await withHubSecret(env);   // HUB_SECRET from the Secrets Store
     const url = new URL(request.url);
-    const who = await hubUser(request, env);   // set when proxied through the Hub (signed with HUB_SECRET)
+    let who = env.HUB_SECRET ? await hubUser(request, env) : null;   // no key, nobody gets in; set when proxied through the Hub (signed with HUB_SECRET)
 
-    // Personal para eventos (public/personal.html): OPEN for now, no PIN and no sign-in, so it can be shared while it is
-    // being tested. BACKLOG: put it behind the Hub's Google sign-in (the Hub already proxies /personal/ here with
-    // X-DB-App = personal; require `who` on that path and send direct hits to HUB_ORIGIN + '/personal/').
-    // Asset fetches use the clean URL (/personal, /guia, /gate): with html_handling "auto-trailing-slash" the asset
-    // store answers /x.html with a 301 to /x, and mapping /x back to /x.html would loop.
-    const viaHub = request.headers.get('X-DB-App') === 'personal' && (url.pathname === '/' || url.pathname === '/index.html');
-    // Velada: only through the Hub (app `velada`), where the Hub has already checked the person's grant.
-    const admin = !!who && request.headers.get('X-DB-App') === 'velada';
+    // The front door (24 dic 2026): everything here needs a Google sign-in through the Hub (src/sesion.js). `velada` and
+    // `personal` are pages the Hub proxies; `cotizador` is the way in to this address.
+    const app = request.headers.get('X-DB-App') || '', HUB = env.HUB_ORIGIN || 'https://apps.dosbuhos.com', AQUI = env.VELADA_ORIGIN || 'https://velada.dosbuhos.com';
+    if (app === 'cotizador') {
+      if (!who) return new Response('Entra desde ' + HUB + '/cotizador/', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      const a = rutaSana(url.searchParams.get('a')), pase = await firmar(env, 'p', { email: String(who.email).toLowerCase(), name: who.name || who.email, rol: rolDe(who) });
+      if (!pase) return new Response('Falta la llave de sesión del Hub.', { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      return new Response(null, { status: 302, headers: { location: `${AQUI}/sesion?p=${pase}&a=${encodeURIComponent(a)}`, 'cache-control': 'no-store' } });
+    }
+    if (url.pathname === '/sesion') {
+      const u = await leer(env, 'p', url.searchParams.get('p')), a = rutaSana(url.searchParams.get('a'));
+      const h = new Headers({ location: u ? a : `${HUB}/cotizador/?a=${encodeURIComponent(a)}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
+      if (u) h.append('set-cookie', galleta(await firmar(env, 's', u)));
+      return new Response(null, { status: 302, headers: h });
+    }
+    if (url.pathname === '/salir') return new Response(null, { status: 302, headers: { location: HUB + '/auth/salir', 'set-cookie': galleta('', 0), 'cache-control': 'no-store' } });
+    const sesion = app ? null : await leer(env, 's', cookieDe(request));
+    if (sesion) who = sesion;
+    // Velada's internal pages come through the Hub, which has already checked the person's grant.
+    const viaVelada = !!who && app === 'velada', admin = viaVelada || (!!sesion && sesion.rol === 'todo'), vende = !!sesion && sesion.rol === 'venta';
+    if (!viaVelada && !sesion && !(who && app === 'personal') && !ABIERTO.test(url.pathname) && url.pathname !== '/reglas.js') {
+      if (request.method === 'GET' && !url.pathname.startsWith('/api/') && url.pathname !== '/me' && !/\.(js|json)$/.test(url.pathname)) return new Response(null, { status: 302, headers: { location: `${HUB}/${url.pathname.startsWith('/personal') ? 'personal/' : `cotizador/?a=${encodeURIComponent(url.pathname + url.search)}`}`, 'cache-control': 'no-store' } });
+      return json({ error: 'sesion', locked: true }, 401);
+    }
+    // Open folders hold files only: an address that isn't one must not fall back to the quoter's page.
+    if (!sesion && !viaVelada && /^\/(fonts|img|icons)\/|^\/(favicon|robots|manifest)/.test(url.pathname)) { const r = await env.ASSETS.fetch(request); return /text\/html/.test(r.headers.get('content-type') || '') ? new Response('No existe', { status: 404 }) : r; }
+    // The pay rules behind the prices: whole for Eric and Melanie, without rates or pay for anyone else.
+    if (url.pathname === '/reglas.js' && !admin) return new Response(reglasLimpias(await (await env.ASSETS.fetch(new Request(new URL('/reglas.js', url)))).text(), REGLAS.DEFAULTS), { headers: { 'content-type': 'text/javascript;charset=utf-8', 'cache-control': 'no-cache' } });
+    if (vende) return new Response('Tu versión de Velada está casi lista.', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+
+    const viaHub = app === 'personal' && (url.pathname === '/' || url.pathname === '/index.html');
     const veladaPage = /^\/(evento|ajustes)(\.html)?\/?$/.test(url.pathname);
-    if (admin && (url.pathname === '/' || url.pathname === '/index.html')) return env.ASSETS.fetch(new Request(new URL('/evento', request.url), request));
+    if (viaVelada && (url.pathname === '/' || url.pathname === '/index.html')) return env.ASSETS.fetch(new Request(new URL('/evento', request.url), request));
     if (veladaPage) {
-      if (!admin) return Response.redirect(`${env.HUB_ORIGIN || 'https://apps.dosbuhos.com'}/velada${url.pathname.replace(/\.html$/, '')}${url.search}`, 302);
+      if (!viaVelada) return Response.redirect(`${HUB}/velada${url.pathname.replace(/\.html$/, '')}${url.search}`, 302);
       return env.ASSETS.fetch(new Request(new URL('/' + url.pathname.split('/')[1].replace(/\.html$/, ''), request.url), request));
     }
-    if (viaHub || url.pathname === '/personal') return env.ASSETS.fetch(new Request(new URL('/personal', request.url), request));
-    // Guía del cotizador for the events team (public/guia.html): instructions, no PIN.
+    if (viaHub) return env.ASSETS.fetch(new Request(new URL('/personal', request.url), request));
+    if (url.pathname === '/personal' && !viaVelada) return Response.redirect(`${HUB}/personal/`, 302);
+    // Guía del cotizador for the events team (public/guia.html): instructions, for whoever has a session.
     if (url.pathname === '/guia') return env.ASSETS.fetch(new Request(new URL('/guia', request.url), request));
     // Cómo se pagan los eventos, for the whole team (public/equipo.html): the rules only, no amounts per person, no PIN.
     if (url.pathname === '/equipo') return env.ASSETS.fetch(new Request(new URL('/equipo', request.url), request));
@@ -479,25 +500,12 @@ export default {
       return json(out);
     }
 
-    const locked = !!env.PIN;
-    let ok = !locked;
-    if (locked) {
-      if (cookie(request, 'cz') === await sign('ok', env.PIN)) ok = true;
-      else if (who) ok = true;   // proxied through the Hub
-    }
-    if (url.pathname === '/login' && request.method === 'POST') {
-      const body = await request.json().catch(() => ({}));
-      if (!locked || String(body.pin || '') === String(env.PIN)) {
-        const tok = await sign('ok', env.PIN || 'open');
-        return json({ ok: true }, 200, { 'set-cookie': `cz=${tok}; Path=/; Max-Age=15552000; HttpOnly; Secure; SameSite=Lax` });
-      }
-      return json({ ok: false }, 401);
-    }
-    if (url.pathname === '/me') return json({ locked: locked && !ok, user: who?.email || '', admin });
+    const ok = admin;   // the shared PIN is gone (24 dic 2026): a session, or Velada through the Hub
+    if (url.pathname === '/me') return json({ locked: !ok, user: who?.email || '', name: who?.name || '', admin });
 
     // Cotizaciones guardadas (D1 `quotes`). Same gate as the app.
     if (url.pathname.startsWith('/api/quotes')) {
-      if (!ok) return json({ error: 'PIN' }, 401);
+      if (!ok) return json({ error: 'sesion' }, 401);
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try { return await quotesApi(request, env, url, who); }
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
@@ -506,8 +514,8 @@ export default {
     if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings' || url.pathname === '/api/supuestos' || url.pathname.startsWith('/api/revisar')) {
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try {
-        if (url.pathname.startsWith('/api/revisar')) { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await revisarApi(request, env, ctx, who, admin); }
-        if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin, ctx); }
+        if (url.pathname.startsWith('/api/revisar')) { if (!ok && !admin) return json({ error: 'sesion' }, 401); return await revisarApi(request, env, ctx, who, admin); }
+        if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'sesion' }, 401); return await settingsApi(request, env, url, who, admin, ctx); }
         if (url.pathname === '/api/supuestos') { if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403); return await supuestosApi(env); }
         if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
         return await eventsApi(request, env, url, who);
@@ -521,7 +529,7 @@ export default {
     // proposalData() as data._prop on every save), so it opens without loading the quote into the screen.
     const PDFQ = /^\/pdf\/q\/([^/]+)\/[^/]+$/.exec(url.pathname);
     if (PDFQ && request.method === 'GET') {
-      if (!ok) return new Response('PIN requerido. Abre el cotizador e ingresa el PIN.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      if (!ok) return new Response('Entra a Velada con tu cuenta de Google e inténtalo de nuevo.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       const row = await env.DB.prepare('SELECT data FROM quotes WHERE id = ?').bind(decodeURIComponent(PDFQ[1])).first();
       let d = null; try { d = row ? JSON.parse(row.data)._prop : null; } catch (e) {}
       if (!d) return new Response(row ? 'Esta cotización se guardó antes de que existiera esta liga: ábrela una vez en Velada y se genera sola.' : 'No existe esa cotización.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
@@ -550,7 +558,7 @@ export default {
     const PDFJ = /^\/pdf\/(doc\/|contrato\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);
     if (PDFJ && request.method === 'GET') {
       const kind = PDFJ[1] === 'doc/' ? 'doc' : PDFJ[1] === 'contrato/' ? 'ctr' : 'prop';
-      if (kind !== 'prop' ? !admin : !ok) return new Response(kind !== 'prop' ? 'Solo Eric y Melanie (Velada en el Hub).' : 'PIN requerido. Abre el cotizador e ingresa el PIN.', { status: kind !== 'prop' ? 403 : 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      if (kind !== 'prop' ? !admin : !ok) return new Response(kind !== 'prop' ? 'Solo Eric y Melanie (Velada en el Hub).' : 'Entra a Velada con tu cuenta de Google e inténtalo de nuevo.', { status: kind !== 'prop' ? 403 : 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       const row = await env.DB.prepare('SELECT data FROM pdf_jobs WHERE token = ? AND kind = ?').bind(PDFJ[2], kind).first();
       if (!row) return new Response('Este PDF ya expiró. Vuelve a generarlo desde Velada.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       if (kind !== 'ctr' && !env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
@@ -607,7 +615,7 @@ export default {
     }
 
     if ((url.pathname === '/pdf' || url.pathname.startsWith('/pdf/')) && request.method === 'POST') {
-      if (!ok) return new Response('PIN requerido. Abre el cotizador e ingresa el PIN.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      if (!ok) return new Response('Entra a Velada con tu cuenta de Google e inténtalo de nuevo.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       let d = {};
       try {
         const ct = request.headers.get('content-type') || '';
@@ -625,9 +633,6 @@ export default {
       }
     }
 
-    if (!ok && (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/sw.js')) {
-      return env.ASSETS.fetch(new Request(new URL('/gate', request.url), request));
-    }
     return env.ASSETS.fetch(request);
   },
 };
