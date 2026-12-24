@@ -170,3 +170,11 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   Con el triple, el mínimo garantizado (2× la hora normal) ya casi nunca se activa; se deja como red.
 - Bono de Michael Dunlop en BNI (23 dic 2026): lo que gana la coordinación (tiempo extra al triple más su propina), sin desglose
   por hora, como gasto del evento. En adelante Michael solo trabaja eventos cuando falte coordinación.
+- Depósito de seguridad y tiempo después del cierre (23 dic 2026, Eric): siempre en la propuesta. Velada sugiere el depósito
+  ($250 por invitado, mínimo $20,000, redondeado a $5,000) y se puede cambiar por cotización (cliente de confianza); cobrarlo o
+  no se decide en el evento. Por ahora en efectivo, en sobre cerrado al coordinador al llegar; se devuelve al día hábil siguiente
+  o el saldo con el detalle firmado (Eric verá si hay preautorización con tarjeta). Quedarse después del cierre: $100 por invitado
+  por media hora o fracción, mínimo $5,000, más IVA, del depósito; crece con el evento para que nunca salga barato quedarse
+  (una boda grande pagaría $5,000 con gusto). 50 % para el equipo que se queda, encima del tiempo extra. Tope duro: 1 hora
+  después de la hora de cierre (hay eventos que pasan de la 1:00; el tope es la hora, no el reloj). La barra cierra a la hora
+  contratada. El permiso municipal lo tramita el cliente, copia 15 días antes. Pendiente: liquidarlo en el cierre del evento.

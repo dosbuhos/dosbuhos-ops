@@ -45,6 +45,11 @@
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
     transporte: 0, comida: 50,   // transport: the quote decides per event. comida: staff meal, a hard budget per person for
     // everyone who works the event, externos and waiters included; Lalo makes one big dish (Eric, 19 dic 2026)
+    // 23 dic 2026 (Eric): security deposit and late stay, on every proposal. Deposit: per guest, never less than the minimum, rounded
+    // up; cash for now (card pre-authorization maybe later). It covers one full late-stay hour plus room for damage. Late stay: per
+    // guest per half hour or part of one, never less than the minimum, before IVA, taken from the deposit; equipo is the share for
+    // the staff who stay; maxHoras is the hard cap after the contracted end. The bar closes at the contracted end.
+    deposito: { pax: 250, min: 20000, redondeo: 5000 }, tarde: { pax: 100, min: 5000, equipo: 0.5, maxHoras: 1 },
     minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
     comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
     // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),
@@ -348,6 +353,9 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     if (c.length > 28) c = c.slice(0, 28).replace(/\s+\S*$/, '').replace(/\s+(de|del|la|las|los|el|y)$/i, '');
     return [tipo, iso, c].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|.]+/g, '');
   }
-  const api = { nombreArchivo, lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
+  // Suggested deposit and late-stay rate for a number of guests (23 dic 2026).
+  const deposito = (pax, cfg) => { const d = (cfg && cfg.deposito) || DEFAULTS.deposito, r = d.redondeo || 1; return Math.ceil(Math.max(d.min, d.pax * (+pax || 0)) / r) * r; };
+  const tardeMedia = (pax, cfg) => { const t = (cfg && cfg.tarde) || DEFAULTS.tarde; return Math.max(t.min, t.pax * (+pax || 0)); };
+  const api = { deposito, tardeMedia, nombreArchivo, lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

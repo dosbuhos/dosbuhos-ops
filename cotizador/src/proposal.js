@@ -87,6 +87,14 @@ export function proposalHTML(d, base, note) {
     ${mesAparte ? `<div><b>Meseros${mesAmt ? ' · ' + esc(mesAmt) : ''}</b>El servicio lo da un equipo profesional de meseros banqueteros, de una de las empresas de servicio con las que trabajamos. Su tarifa${mesAmt ? `, ${esc(mesAmt)}${quien ? ' por ' + quien : ''},` : ''} se les paga directo, en efectivo, el día del evento.</div>` : ''}
     ${tipAparte ? `<div><b>Propina${tipAmt ? ' · ' + esc(tipAmt) : ''}</b>La propina de ${pct} %${tipAmt ? `, ${esc(tipAmt)},` : ''} es para todo el equipo que trabaja su evento, cocina y meseros. También se entrega en efectivo, para que les llegue completa.</div>` : ''}
     </div>${d.directo ? `<p class="tot">En total, consideren <b>${esc(d.directo)} en efectivo</b>, que se entregan a su coordinador de evento al llegar. Una semana antes les enviamos un recordatorio con el monto exacto.</p>` : ''}${ackOn ? `<div class="ack">${tipAparte ? `Para la propina, marquen una opción:<div>&#9744;&nbsp; Entiendo que la propina${tipAmt ? ' de ' + esc(tipAmt) : ''} se paga en efectivo, directo al equipo, el día del evento.</div><div>&#9744;&nbsp; Prefiero incluirla en la factura de Dos Búhos, más un cargo administrativo de 4 %${tipN ? ' (' + money(tipN * 0.04) + ')' : ''}.</div>` : `<div>&#9744;&nbsp; Entiendo que la tarifa de los meseros${mesAmt ? ', ' + esc(mesAmt) + ',' : ''} se paga en efectivo, directo a ellos, el día del evento.</div>`}</div>` : ''}</div>` : '';
+  // 23 dic 2026 (Eric): closing time, late stay, security deposit and permits, always on the proposal. The deposit is the
+  // quote's override or Velada's suggestion; the late-stay rate grows with the guests so it never feels cheap to stay.
+  const D = d.deposito || { monto: '$20,000', media: '$5,000', porInv: '$100', minMedia: '$5,000', maxHoras: 1 };
+  const finTxt = D.fin ? `a las ${esc(D.fin)}` : 'a la hora contratada', unaH = (D.maxHoras || 1) === 1 ? 'una hora' : `${D.maxHoras} horas`;
+  const dep = `<div class="svc dep"><h3>Horario, depósito y permisos</h3><div class="two">
+    <div><b>Horario y cierre</b>Su evento termina ${finTxt}. Media hora antes ofrecemos la última ronda; a la hora de cierre bajamos la música, encendemos las luces y la barra cierra. Si desean quedarse más tiempo, cada media hora adicional o fracción tiene un costo de ${esc(D.porInv)} por invitado (mínimo ${esc(D.minMedia)}), más IVA${D.media && D.media !== D.minMedia ? `: ${esc(D.media)} para su evento` : ''}, que se descuenta del depósito. Podemos extender hasta ${unaH} después de la hora de cierre.</div>
+    <div><b>Depósito de seguridad · ${esc(D.monto)}</b>En efectivo, en sobre cerrado, que se entrega a su coordinador al llegar. Cubre el tiempo después del cierre, daños, faltantes y limpieza extraordinaria. Si no hay cargos, se lo devolvemos intacto el día hábil siguiente; si los hay, le devolvemos el saldo con el detalle firmado.</div>
+    </div><p class="tot">El permiso municipal que requiera su evento lo tramita y cubre el cliente; les pedimos una copia 15 días antes.</p></div>`;
   const incl = d.space?.key && d.space.key !== 'rest'
     ? ['Coordinación de Dos Búhos de principio a fin', 'Montaje y desmontaje', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
@@ -170,6 +178,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .svc .ack{margin-top:.14in;padding-top:.11in;border-top:1px solid #d8c9a9;font-size:9.5pt;color:#3a2a2d}
 .svc .ack div{margin-top:.06in}
 .pnx.t1 .cierre{display:none}.pnx.t2 .band{display:none}
+.pnx.t3 .svc{margin-top:.14in;padding:.11in .18in .12in}.pnx.t3 .svc h3{font-size:13.5pt;margin-bottom:.06in}.pnx.t3 .svc .two,.pnx.t3 .svc .lead,.pnx.t3 .svc .tot{font-size:9pt;line-height:1.38}.pnx.t3 .svc .tot{margin-top:.08in}.pnx.t3 .nc{margin-top:.16in}
 .pnx .nc{display:grid;grid-template-columns:1.5fr 1fr;gap:.4in;margin-top:.32in;padding-top:.2in;border-top:1px solid #d8c9a9;font-size:10pt;line-height:1.5}
 .pnx .nc p{margin-bottom:.07in}
 .pnx .firma{font-family:"Cormorant Garamond",Georgia,serif;font-size:17pt;color:#5a1f2b;margin:.12in 0 0}
@@ -371,7 +380,7 @@ ${(() => {
   const db = num(d.dbTotal || d.grand), half = db * 0.5;
   // The quoter's default payments paragraph is already the three payment boxes; anything Melanie writes or changes stays.
   const DEFPAG = 'Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.';
-  const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && p.trim().replace(/\s+/g, ' ') !== DEFPAG).join('\n\n');
+  const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && p.trim().replace(/\s+/g, ' ') !== DEFPAG).map(p => p.replace(/\s*Dep[oó]sito de seguridad[^.]*\.(\s*)/i, '$1').trim()).filter(Boolean).join('\n\n');
   return `<section class="pg iv${nl > 8 || d.minNote ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
@@ -396,10 +405,10 @@ ${(() => {
     <div class="pay${d.directo ? ' p4' : ''}">
       <div><div class="k">1 · Apartar la fecha</div><div class="v">${money(half)}</div><div class="s">50 % del pago a Dos Búhos y la firma del contrato</div></div>
       <div><div class="k">2 · Saldo</div><div class="v">${money(db - half)}</div><div class="s">30 días antes; número final de invitados 14 días antes</div></div>
-      <div><div class="k">3 · Depósito de seguridad</div><div class="v">$20,000</div><div class="s">En efectivo, 48 h antes; se devuelve 5 días hábiles después del evento</div></div>
+      <div><div class="k">3 · Depósito de seguridad</div><div class="v">${esc((d.deposito || {}).monto || '$20,000')}</div><div class="s">En efectivo, en sobre cerrado, a su coordinador al llegar; se devuelve al día hábil siguiente</div></div>
       ${d.directo ? `<div><div class="k">4 · El día del evento</div><div class="v">${esc(d.directo)}</div><div class="s">En efectivo, directo al equipo de servicio</div></div>` : ''}
     </div>
-    ${svc}
+    ${svc}${dep}
     <div class="nc">
       <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>
       <div><div class="k">Su contacto</div><p>Para cualquier duda o ajuste, con gusto le atendemos.</p><p class="firma">${esc(contacto(d.por).n)}</p><p>${contacto(d.por).n === 'Eventos Dos Búhos' ? 'Bodega Dos Búhos' : 'Eventos · Bodega Dos Búhos'}<br><a href="mailto:${contacto(d.por).mail}" style="color:inherit;text-decoration:none">${contacto(d.por).mail}</a><br>WhatsApp de eventos ${WA}</p></div>
@@ -444,7 +453,19 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
 (() => { const pg = document.querySelector('.pg.pnx'); if (!pg) return; const band = pg.querySelector('.band'), f = pg.querySelector('.pf');
   const lim = () => (band && getComputedStyle(band).display !== 'none' ? band : f).getBoundingClientRect().top - 14;
   const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => { if (getComputedStyle(e).display !== 'none') mx = Math.max(mx, e.getBoundingClientRect().bottom); }); return mx > lim(); };
-  const fit = () => { pg.classList.remove('t1', 't2'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); };
+  // 23 dic 2026: with the closing/deposit block a large quote can still run long; tighten the boxes, and as a last resort
+  // move the closing/deposit block to a page of its own, right after.
+  const split = () => {
+    const dep = pg.querySelector('.dep'); if (!over() || !dep || document.querySelector('.pg.pnx2')) return;
+    const np = document.createElement('section'); np.className = 'pg pnx pnx2';
+    const head = pg.querySelector('.ph'); if (head) np.appendChild(head.cloneNode(true));
+    const bd = document.createElement('div'); bd.className = 'bd'; np.appendChild(bd);
+    const h = document.createElement('h2'); h.innerHTML = 'Cómo seguimos<small>Horario, depósito y contacto</small>'; bd.appendChild(h);
+    [dep, pg.querySelector('.nc'), pg.querySelector('.cierre')].forEach(x => { if (x) bd.appendChild(x); });
+    np.appendChild(f.cloneNode(true)); pg.after(np); pg.classList.remove('t1', 't2', 't3');
+    document.querySelectorAll('.pg').forEach((pp, i, all) => { const l = pp.querySelector('.pf span:last-child'); if (l) l.textContent = l.textContent.replace(/^\\d+ \\/ \\d+/, (i + 1) + ' / ' + all.length); });
+  };
+  const fit = () => { if (document.querySelector('.pg.pnx2')) return; pg.classList.remove('t1', 't2', 't3'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); if (over()) pg.classList.add('t3'); split(); };
   fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 // The investment page tightens itself until it clears the footer (long quotes: many extras, notes, contract).
 // If it still does not fit, the notes and the contact move to a page of their own, so nothing is cut at the bottom.
