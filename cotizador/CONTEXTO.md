@@ -209,3 +209,14 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 8. Contrato (Melanie): cláusula de música y salida. La música termina 30 minutos antes de la hora de fin; a la hora de fin los
    invitados ya salieron de la propiedad; el cobro por quedarse y el depósito, igual que en la propuesta. Poner en la carátula la
    hora en que termina la música.
+9. Desmontaje de los proveedores del cliente después del evento (DJ, música, flores, mobiliario rentado). En BNI (23 dic 2026) el
+   cliente trajo DJ sin avisar, apagó la música 75 minutos después de la hora de fin y todavía necesitó unos 30 minutos para
+   desmontar: el equipo sale muy tarde y nadie lo presupuestó. Resolver en la cotización (propuesta, por decidir con Eric):
+   - Junto a "El cliente trae música": qué proveedores trae el cliente y cuánto tardan en desmontar (minutos esa misma noche, o
+     recogen al día siguiente en un horario fijo).
+   - Si el evento termina tarde (p. ej. después de las 23:00), los proveedores recogen al día siguiente; si no, tienen una ventana
+     declarada esa noche. Un evento que acaba a las 2:00 no puede dejar al equipo esperando a que salga el DJ.
+   - Las horas de quien se queda a esperar (coordinación y quien haga falta) entran al costo de la cotización como tiempo extra al
+     triple, para que se les pague, y salen en la orden de servicio con la hora real de salida del equipo.
+   - En la propuesta y el contrato: la ventana de desmontaje declarada. Pasado ese tiempo, o con proveedores no declarados, corre
+     el mismo cobro por tiempo después del cierre (hoy la propuesta solo habla de invitados en la propiedad).
