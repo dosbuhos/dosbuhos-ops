@@ -199,7 +199,9 @@ function pintar() {
       <p style="margin: 0; font-size: 15.5px; line-height: 1.5;">Claude hace el flyer con Lechuza, como los anuncios de enero: la idea, el titular, la imagen, el texto acomodado y una revisión final. Tarda unos 6 minutos, y no hace falta esperar con Pulso abierto.</p>
       <div>${rotulo('¿Algo en especial? (opcional)', 'fl-pedido')}<textarea id="fl-pedido" data-pedido rows="2" style="${campo}" placeholder="Por ejemplo: que se vea la capilla, o un tono más divertido">${esc(v.pedido)}</textarea></div>
       ${v.puede ? `<button type="button" data-hacer style="${btn(true, 'width: 100%;')}">Hacer el flyer</button>` : `<p style="margin: 0; color: ${C.mut};">Tu cuenta puede ver los flyers pero no hacerlos.</p>`}</div>` : '';
-  const vista = f && f.version ? `<div style="position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #e9e4d8; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 24px rgba(28,26,24,.12);"><canvas data-lienzo width="1080" height="1350" style="width: 100%; height: 100%; display: block;" aria-label="El flyer"></canvas></div>`
+  // ready (picture and layout, nothing running): the picture is a button that opens it big, to save or share it
+  const listo = !!(f && f.version && f.maqueta && !v.trabajando);
+  const vista = f && f.version ? `<${listo ? 'button type="button" data-ampliar aria-label="Ver el flyer en grande"' : 'div'} style="${listo ? 'all: unset; box-sizing: border-box; cursor: zoom-in; ' : ''}position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #e9e4d8; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 24px rgba(28,26,24,.12);"><canvas data-lienzo width="1080" height="1350" style="width: 100%; height: 100%; display: block;" aria-label="El flyer"></canvas></${listo ? 'button' : 'div'}>`
     : f && !v.trabajando && !incompleto(f) ? caja(C.ambar, C.ambarF, 'Este flyer todavía no tiene imagen.') : '';
   const estado = f ? (f.estado === 'aprobado' ? `<span style="display: inline-flex; align-items: center; min-height: 26px; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 650; color: ${C.verde}; background: ${C.verdeF};">Aprobado · ${esc(f.calificacion)}${f.aprobadoPor ? ` · ${esc(f.aprobadoPor)}` : ''}</span>`
     : `<span style="display: inline-flex; align-items: center; min-height: 26px; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 650; color: ${C.tinta2}; background: #ebe7dd;">Borrador</span>`) : '';
@@ -214,8 +216,12 @@ function pintar() {
       <textarea id="fl-cambio" data-cambio rows="2" style="${campo}" placeholder="Por ejemplo: la copa más a la izquierda, o el precio más grande">${esc(v.pedido)}</textarea>
       <button type="button" data-cambiar style="${btn(false, 'width: 100%;')}">Pedir el cambio a Claude</button></div>` : '';
   const versiones = ver.length > 1 && !v.trabajando ? `<div>${rotulo(`Imágenes (${ver.length})`)}<div style="display: flex; gap: 8px; flex-wrap: wrap;">${ver.map((x) => `<button type="button" data-ver="${x.n}" aria-pressed="${x.n === f.version}" title="${esc(x.pedido || 'La primera')}" style="width: 64px; height: 80px; padding: 0; border-radius: 7px; overflow: hidden; border: 2px solid ${x.n === f.version ? C.acento : 'transparent'}; background: #e9e4d8; cursor: pointer;"><img src="${urlImg(f.id, x.n)}" alt="Imagen ${x.n}" style="width: 100%; height: 100%; object-fit: cover; display: block;"></button>`).join('')}</div><p style="margin: 6px 0 0; font-size: 13px; color: ${C.mut};">Imagen ${f.version} de ${ver.length}: ${esc((ver.find((x) => x.n === f.version) || {}).pedido || 'la primera')}</p></div>` : '';
-  // a chat-made ad has its type in the picture, so it can't be laid out again as a 9:16 story
-  const bajar = f && f.version && f.maqueta && !v.trabajando ? `<div style="display: flex; gap: 8px;"><button type="button" data-bajar="feed" style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Descargar 4:5</button>${f.delChat ? '' : `<button type="button" data-bajar="historia" style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Descargar historia</button>`}</div>` : '';
+  // share and download right under the picture (Eric, 24 Dec 2026: "The app doesn't let me click on the image and save it.
+  // Or share it"). Share opens the phone's own menu (WhatsApp, Instagram, Fotos); where there is none, it downloads.
+  // A chat-made ad has its type in the picture, so it can't be laid out again as a 9:16 story.
+  const verbo = COMPARTE ? 'Compartir' : 'Descargar', clave = COMPARTE ? 'data-compartir' : 'data-bajar';
+  const acciones = listo ? `<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex; gap: 8px;">${COMPARTE ? `<button type="button" data-compartir="feed" style="${btn(true, 'flex: 1 1 0; min-width: 0;')}">Compartir</button>` : ''}<button type="button" data-bajar="feed" style="${btn(!COMPARTE, 'flex: 1 1 0; min-width: 0;')}">Descargar</button></div>
+      ${f.delChat ? '' : `<button type="button" ${clave}="historia" style="${btn(false, 'width: 100%;')}">${verbo} en tamaño historia (9:16)</button>`}</div>` : '';
   const aprobar = f && f.version && f.maqueta && v.aprueba && !v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid ${C.raya};">${rotulo(f.estado === 'aprobado' ? 'Cambiar la calificación' : 'Aprobar y calificar', 'fl-cal')}
       <select id="fl-cal" data-cal style="${campo}"><option value="">Calificación</option>${NOTAS.map((n) => `<option${(v.cal || f.calificacion) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>
       <textarea data-nota rows="2" aria-label="Qué funciona y qué no" style="${campo}" placeholder="Qué funciona y qué no (Claude lo lee en los siguientes flyers)">${esc(v.nota || f.nota || '')}</textarea>
@@ -227,11 +233,11 @@ function pintar() {
     !parado && f && !t && incompleto(f) ? caja(C.acento, C.acentoF, 'Este flyer se quedó a medias. Toca "Seguir" para terminarlo.') : '',
     vistos.length ? `<details style="font-size: 14px; color: ${C.tinta2};"><summary style="cursor: pointer; min-height: 32px; display: flex; align-items: center;">Lo que Claude revisó y corrigió (${vistos.length})</summary><ul style="margin: 4px 0 0; padding-left: 18px; line-height: 1.45;">${vistos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''].join('');
   const dos = ancho && f && f.version;
-  const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
+  const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${acciones}${progreso}</div>`;
   const faltaT = textos ? '<div data-faltan></div>' : '';
   const publicarT = f && f.estado === 'aprobado' && f.version && !v.trabajando ? '<div data-publicar></div>' : '';
   const datosT = !v.trabajando ? '<div data-datos-oficiales></div>' : '';
-  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${datosT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${bajar}${aprobar}${publicarT}${mas}</div>`;
+  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${datosT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${aprobar}${publicarT}${mas}</div>`;
   v.raiz.innerHTML = `<style>#flyer .fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { #flyer .fl-gira { animation: none; } } #flyer button:focus-visible, #flyer textarea:focus-visible, #flyer select:focus-visible { outline: 2px solid ${C.acento}; outline-offset: 2px; }</style>
   <div data-velo style="position: fixed; inset: 0; z-index: 80; background: rgba(28,26,24,.5); display: flex; align-items: ${ancho ? 'center' : 'flex-end'}; justify-content: center;">
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh; max-height: 92dvh' : '96vh; max-height: 94dvh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
@@ -253,8 +259,10 @@ function pintar() {
 const faltan = (f) => (f && f.maqueta && f.maqueta.elementos || []).filter((e) => /DEFINIR/i.test(String(e.texto || ''))).map((e) => e.nombre || ETIQUETA[e.id] || e.id);
 function marcarFaltas() {
   if (!v) return; const l = faltan(v.f), caja1 = v.raiz.querySelector('[data-faltan]');
-  if (caja1) caja1.innerHTML = l.length ? caja(C.ambar, C.ambarF, `<b>Falta un dato.</b> ${esc(l.join(', '))} dice${l.length > 1 ? 'n' : ''} [DEFINIR]: escribe la hora, el precio o lo que falte en su lugar. Mientras diga [DEFINIR] no se puede descargar ni aprobar.`) : '';
-  for (const b of v.raiz.querySelectorAll('[data-bajar], [data-aprobar]')) { b.disabled = l.length > 0; b.style.opacity = l.length ? '.45' : ''; b.style.cursor = l.length ? 'not-allowed' : 'pointer'; }
+  if (caja1) caja1.innerHTML = l.length ? caja(C.ambar, C.ambarF, `<b>Falta un dato.</b> ${esc(l.join(', '))} dice${l.length > 1 ? 'n' : ''} [DEFINIR]: escribe la hora, el precio o lo que falte en su lugar. Mientras diga [DEFINIR] no se puede aprobar ni publicar; si lo compartes o lo descargas, sale así.`) : '';
+  for (const b of v.raiz.querySelectorAll('[data-aprobar]')) { b.disabled = l.length > 0; b.style.opacity = l.length ? '.45' : ''; b.style.cursor = l.length ? 'not-allowed' : 'pointer'; }
+  // sharing it to show someone is fine; the second tap makes sure nobody sends [DEFINIR] by mistake
+  for (const b of v.raiz.querySelectorAll('[data-bajar], [data-compartir]')) b.dataset.falta = l.length ? '1' : '';
 }
 // ---- the program's flyers as slots (Eric, 20 Dec 2026: "several slots so that you can see the different ones you've
 // generated, maybe with a maximum of like 5 or 10"): a small picture of each, its state, and "+ Otra idea" up to MAX.
@@ -315,7 +323,9 @@ async function redibujar() {
   if (!v || !v.f || !v.f.version) return; const lienzo = v.raiz.querySelector('[data-lienzo]'); if (!lienzo) return;
   const n = ++ultimoDibujo, f = v.f; let img; try { img = await cargarImg(urlImg(f.id, f.version)); } catch { return; }
   if (n !== ultimoDibujo || !v || v.f !== f) return;
-  return dibujar(lienzo, img, f.maqueta);
+  const r = await dibujar(lienzo, img, f.maqueta);
+  clearTimeout(calentar); if (f.maqueta) calentar = setTimeout(() => { if (v && v.f === f && !v.trabajando) jpeg(H).catch(() => {}); }, 700);
+  return r;
 }
 
 // ---- the work: a background job on the server (src/flyer-flujo.js) ----
@@ -325,6 +335,57 @@ async function empezar(ruta, cuerpo) {
   if (!v) return; vigilar(); pintar();
 }
 const poner = (f) => { if (!v) return; v.f = f; const i = v.flyers.findIndex((x) => x.id === f.id); if (i >= 0) v.flyers[i] = f; else v.flyers.unshift(f); };
+// ---- share it, save it, see it big (Eric, 24 Dec 2026) ----
+let calentar = null;
+const hechos = new Map();                 // the finished JPEG of what is on screen, by flyer, version, size and texts
+const COMPARTE = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'f.jpg', { type: 'image/jpeg' })] })); } catch { return false; } })();
+function jpeg(alto = H) {
+  const f = v.f, k = `${f.id}:${f.version}:${alto}:${JSON.stringify(f.maqueta)}`;
+  if (!hechos.has(k)) {
+    if (hechos.size > 6) hechos.clear();
+    const p = renderJpeg(alto).then(({ c }) => new Promise((ok, mal) => c.toBlob((bl) => (bl ? ok(bl) : mal(new Error('No se pudo hacer la imagen.'))), 'image/jpeg', 0.93)));
+    hechos.set(k, p); p.catch(() => hechos.delete(k));
+  }
+  return hechos.get(k);
+}
+const nombreArchivo = (alto) => `${String((v.f.direccion && v.f.direccion.titular) || v.titulo).replace(/\*/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'flyer'}${alto === HS ? '-historia' : ''}.jpg`;
+function bajarBlob(bl, nombre) { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+/** The phone's share menu with the JPEG; 'otra' when the phone wants a fresh tap (the image took too long the first time). */
+async function compartir(bl, nombre, titulo) {
+  const file = new File([bl], nombre, { type: 'image/jpeg' });
+  if (!COMPARTE || !navigator.canShare({ files: [file] })) { bajarBlob(bl, nombre); return 'bajado'; }
+  try { await navigator.share({ files: [file], title: titulo }); return 'ok'; }
+  catch (e) { if (e.name === 'AbortError') return 'cancelado'; if (e.name === 'NotAllowedError') return 'otra'; throw e; }
+}
+/** The flyer full screen, as a plain image: long-press saves or shares it like any photo; Share and Download below. */
+async function verGrande() {
+  if (!v || document.querySelector('[data-grande]')) return;
+  let bl; try { bl = await jpeg(H); } catch (e) { v.error = String(e.message || e); pintar(); return; }
+  if (!v) return;
+  const titulo = v.titulo, nombre = nombreArchivo(H), falta = faltan(v.f).length > 0, url = URL.createObjectURL(bl), volverA = document.activeElement;
+  const capa = document.createElement('div'); capa.dataset.grande = '1';
+  capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', `El flyer de ${titulo}, en grande`);
+  capa.style.cssText = 'position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; background: #14120f; color: #f1ecdf; font: 400 15px Archivo, system-ui, sans-serif;';
+  const pista = matchMedia('(pointer: coarse)').matches ? 'Mantén presionada la imagen para guardarla' : 'Clic derecho en la imagen para guardarla';
+  capa.innerHTML = `<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 4px 6px 16px; flex: none;">
+      <span style="font-size: 13.5px; color: #cfc8b8; min-width: 0;">${pista}</span>
+      <button type="button" data-x aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #f1ecdf; cursor: pointer;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div data-fondo style="flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px;"><img src="${url}" alt="El flyer de ${esc(titulo)}" style="display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;"></div>
+    ${falta ? '<p style="margin: 10px 16px 0; font-size: 13.5px; line-height: 1.4; color: #f0c56b;">Todavía dice [DEFINIR]: si lo compartes así, sale con [DEFINIR].</p>' : ''}
+    <p data-msj role="status" style="margin: 8px 16px 0; font-size: 13.5px; color: #cfc8b8; min-height: 0;"></p>
+    <div style="display: flex; gap: 8px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); flex: none;">
+      ${COMPARTE ? `<button type="button" data-c style="${btn(true, 'flex: 1 1 0; min-width: 0;')}">Compartir</button>` : ''}
+      <button type="button" data-d style="${btn(!COMPARTE, 'flex: 1 1 0; min-width: 0;')}">Descargar</button></div>`;
+  const quitar = () => { removeEventListener('keydown', tecla, true); URL.revokeObjectURL(url); capa.remove(); if (volverA && volverA.isConnected) volverA.focus(); };
+  const tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); quitar(); } };
+  capa.addEventListener('click', async (e) => {
+    if (e.target.matches('[data-fondo]') || e.target.closest('[data-x]')) { quitar(); return; }
+    if (e.target.closest('[data-d]')) { bajarBlob(bl, nombre); return; }
+    if (e.target.closest('[data-c]')) { try { if ((await compartir(bl, nombre, titulo)) === 'otra') capa.querySelector('[data-msj]').textContent = 'Toca Compartir otra vez.'; } catch (err) { capa.querySelector('[data-msj]').textContent = String(err.message || err); } }
+  });
+  addEventListener('keydown', tecla, true);
+  document.body.append(capa); capa.querySelector('[data-x]').focus();
+}
 async function renderJpeg(alto = H) { const img = await cargarImg(urlImg(v.f.id, v.f.version)), c = document.createElement('canvas'), cajas = await dibujar(c, img, v.f.maqueta, { alto }); return { url: c.toDataURL('image/jpeg', 0.9), cajas, c }; }
 
 // ---- what the team does ----
@@ -333,6 +394,19 @@ async function tocar(e) {
   if (e.target.matches('[data-velo]')) { cerrar(); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-cerrar')) { cerrar(); return; }
+  if (b.hasAttribute('data-ampliar')) { verGrande(); return; }
+  if (b.dataset.compartir || b.dataset.bajar) {
+    if (b.dataset.falta === '1' && b.dataset.seguro !== '1') {
+      const antes = b.textContent; b.dataset.seguro = '1'; b.textContent = 'Dice [DEFINIR]: toca otra vez';
+      setTimeout(() => { if (b.isConnected && b.dataset.seguro === '1') { b.dataset.seguro = ''; b.textContent = antes; } }, 4000); return;
+    }
+    const alto = (b.dataset.compartir || b.dataset.bajar) === 'historia' ? HS : H, comparte = !!b.dataset.compartir;
+    try { const bl = await jpeg(alto), nombre = nombreArchivo(alto);
+      if (!comparte) bajarBlob(bl, nombre);
+      else if ((await compartir(bl, nombre, v.titulo)) === 'otra') { v.aviso = 'La imagen ya está lista: toca Compartir otra vez.'; pintar(); } }
+    catch (err) { if (v) { v.error = String(err.message || err); pintar(); } }
+    return;
+  }
   if (b.dataset.abrir) { v.f = v.flyers.find((x) => x.id === Number(b.dataset.abrir)) || v.f; Object.assign(v, { error: '', aviso: '' }); vigilar(); pintar(); return; }
   if (b.hasAttribute('data-otro')) { v.f = null; v.pedido = ''; Object.assign(v, { error: '', aviso: '' }); vigilar(); pintar(); return; }   // the start form, with its "¿Algo en especial?"
   if (v.trabajando) return;
@@ -343,9 +417,6 @@ async function tocar(e) {
     const p = (v.raiz.querySelector('[data-cambio]') || {}).value || ''; if (!p.trim()) { v.error = 'Escribe qué cambiar.'; pintar(); return; }
     v.pedido = p; return empezar('cambiar', { id: v.f.id, pedido: p });
   }
-  if (b.dataset.bajar) { const alto = b.dataset.bajar === 'historia' ? HS : H, { c } = await renderJpeg(alto);
-    c.toBlob((bl) => { const a = document.createElement('a'), nombre = String((v.f.direccion && v.f.direccion.titular) || v.titulo).replace(/\*/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'flyer';
-      a.href = URL.createObjectURL(bl); a.download = `${nombre}${alto === HS ? '-historia' : ''}.jpg`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/jpeg', 0.93); return; }
   if (b.hasAttribute('data-aprobar')) {
     const cal = v.raiz.querySelector('[data-cal]').value, nota = v.raiz.querySelector('[data-nota]').value; if (!cal) { v.error = 'Elige una calificación.'; pintar(); return; }
     b.disabled = true; try { const { url } = await renderJpeg(); const j = await enviar('aprobar', { id: v.f.id, calificacion: cal, nota, render: url }); poner(j.flyer); Object.assign(v, { error: '', aviso: 'Aprobado. Los siguientes flyers aprenden de esta calificación.', cal: '', nota: '' }); }

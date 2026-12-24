@@ -998,3 +998,13 @@ with email and phone hashed in Google's normal form (+E.164 phones, gmail withou
 `ConversionesGoogle` entrypoint (`src/conversiones-google-rpc.js`, bound in growth as PULSO_CONV). Growth's hourly Google
 Ads script uploads them as an offline-conversion file and confirms them, kept in `google_conversiones` (no guest data).
 Off until the var `GOOGLE_CONV_ACTIVO = "1"`: the two conversion actions must exist in Google Ads first.
+
+## Flyers: share, download, see it big (24 Dec 2026)
+
+Eric: "The app doesn't let me click on the image and save it. Or share it." Under the flyer, as soon as it is ready:
+"Compartir" opens the phone's share menu with the finished JPEG (WhatsApp, Instagram, Fotos; Web Share API with a
+file), "Descargar" saves it, and a third button does the same in the 9:16 story size (not for chat-made ads). Where the
+browser can't share files, the buttons download. Tapping the flyer opens it full screen as a plain image, so a
+long-press saves or shares it like any photo. The JPEG of what is on screen is made in the background after each redraw
+(`jpeg()` in `diseno/app/flyer.js`), so the share menu opens right on the tap, which phones require.
+[DEFINIR] still blocks approving and publishing; sharing or downloading with [DEFINIR] asks for a second tap.
