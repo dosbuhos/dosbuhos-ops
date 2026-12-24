@@ -271,7 +271,7 @@ test('TotalGas: la portada impresa lleva al portal de su estación; el portal de
   assert.equal(await intentar(env, 2, nav, { decide: async () => ({ accion: 'detener', motivo: 'otro_comercio', porque: 'Es de Walmart.', leccion: 'x' }) }), 'fin');
   const t = await fila(env, 2), p = await env.DB.prepare("SELECT * FROM portales WHERE host='facturacion.walmartmexico.com.mx'").first(); assert.deepEqual([t.estado, t.motivo, t.url, p.no_sirve, p.notas], ['manual', 'sin_portal', '', 0, '']);
 });
-test('Picachos queda urgente solo, con 48 horas desde la hora del ticket, aunque diga mes actual', async () => {
+test('Picachos queda urgente solo, con 72 horas desde la hora del ticket, aunque diga mes actual', async () => {
   const env = entorno({ ANTHROPIC_API_KEY: 'k' }); await siembra(env, [{ canal: 'fisico', estado: 'leyendo', foto_key: 'f.jpg', nombre: 'Eric', creado: Date.parse('2026-12-22T15:30:00-06:00') }]); await env.ARCHIVO.put('f.jpg', new Uint8Array(900), { httpMetadata: { contentType: 'image/jpeg' } });
-  await conLectura({ comercio: 'SMA Picachos', fecha: '2026-12-22', hora: '14:42', total: 1080.49, dias_para_facturar: 9 }, () => leer(env, 1)); const t = await fila(env, 1); assert.deepEqual([t.plazo, t.vence, t.limite], ['48', 1798144920000, '2026-12-24']);
+  await conLectura({ comercio: 'SMA Picachos', fecha: '2026-12-22', hora: '14:42', total: 1080.49, dias_para_facturar: 9 }, () => leer(env, 1)); const t = await fila(env, 1); assert.deepEqual([t.plazo, t.vence, t.limite], ['72', 1798231320000, '2026-12-25']);
 });
