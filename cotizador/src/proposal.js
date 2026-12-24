@@ -87,12 +87,13 @@ export function proposalHTML(d, base, note) {
     ${mesAparte ? `<div><b>Meseros${mesAmt ? ' · ' + esc(mesAmt) : ''}</b>El servicio lo da un equipo profesional de meseros banqueteros, de una de las empresas de servicio con las que trabajamos. Su tarifa${mesAmt ? `, ${esc(mesAmt)}${quien ? ' por ' + quien : ''},` : ''} se les paga directo, en efectivo, el día del evento.</div>` : ''}
     ${tipAparte ? `<div><b>Propina${tipAmt ? ' · ' + esc(tipAmt) : ''}</b>La propina de ${pct} %${tipAmt ? `, ${esc(tipAmt)},` : ''} es para todo el equipo que trabaja su evento, cocina y meseros. También se entrega en efectivo, para que les llegue completa.</div>` : ''}
     </div>${d.directo ? `<p class="tot">En total, consideren <b>${esc(d.directo)} en efectivo</b>, que se entregan a su coordinador de evento al llegar. Una semana antes les enviamos un recordatorio con el monto exacto.</p>` : ''}${ackOn ? `<div class="ack">${tipAparte ? `Para la propina, marquen una opción:<div>&#9744;&nbsp; Entiendo que la propina${tipAmt ? ' de ' + esc(tipAmt) : ''} se paga en efectivo, directo al equipo, el día del evento.</div><div>&#9744;&nbsp; Prefiero incluirla en la factura de Dos Búhos, más un cargo administrativo de 4 %${tipN ? ' (' + money(tipN * 0.04) + ')' : ''}.</div>` : `<div>&#9744;&nbsp; Entiendo que la tarifa de los meseros${mesAmt ? ', ' + esc(mesAmt) + ',' : ''} se paga en efectivo, directo a ellos, el día del evento.</div>`}</div>` : ''}</div>` : '';
-  // 23 dic 2026 (Eric): closing time, late stay, security deposit and permits, always on the proposal. The deposit is the
+  // 23 dic 2026 (Eric): closing time, late stay and security deposit, on the proposal of every private event. The deposit is the
   // quote's override or Velada's suggestion; the late-stay rate grows with the guests so it never feels cheap to stay.
   // Later that day (Eric, after BNI stayed 75 minutes past its end): the end time is when guests are already off the property,
   // not when the music stops. The last round is served and the music ends `antesMin` minutes earlier, so people can say goodbye;
-  // D.musica (the quote's "el cliente trae música" switch) adds the line about their DJ or band. A restaurant table in regular
-  // hours follows the restaurant's own sobremesa rule, so it gets the deposit only: no closing, late-stay or permit text.
+  // D.musica (the quote's "el cliente trae música" switch) adds the line about their DJ or band.
+  // 24 dic 2026 (Eric): a restaurant table in regular hours needs no security deposit and follows the restaurant's own sobremesa
+  // rule, so it gets none of this. And the municipal permit is no longer mentioned here: Melanie's contract covers it.
   const D = d.deposito || { monto: '$20,000', media: money(Math.max(5000, 100 * (+d.pax || 0))), porInv: '$100', minMedia: '$5,000', maxHoras: 1 };
   const finH = D.fin || (String(d.hora || '').match(/–\s*(\d{1,2}:\d{2})/) || [])[1] || '';
   const aLas = t => (/^0?1:/.test(t) ? 'a la ' : 'a las ') + esc(t), deLas = t => (/^0?1:/.test(t) ? 'de la ' : 'de las ') + esc(t);
@@ -100,15 +101,13 @@ export function proposalHTML(d, base, note) {
   const musH = (() => { const mm = /^(\d{1,2}):(\d{2})/.exec(finH); if (!mm) return ''; const x = (((+mm[1] * 60 + +mm[2] - antesMin) % 1440) + 1440) % 1440; return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); })();
   const unaH = (D.maxHoras || 1) === 1 ? 'una hora' : `${D.maxHoras} horas`, esRest = d.space?.key === 'rest';
   const cierreTxt = `Su evento termina ${finH ? aLas(finH) : 'a la hora contratada'}, y para esa hora sus invitados ya se han retirado de la propiedad. Por eso, ${antesTxt}${musH ? `, ${aLas(musH)},` : ''} servimos la última ronda y termina la música, para que puedan despedirse con calma.${D.musica ? ' Les pedimos acordarlo desde ahora con su DJ o sus músicos.' : ''} Si después ${finH ? deLas(finH) : 'de esa hora'} aún hay invitados en la propiedad, cada media hora adicional o fracción tiene un costo de ${esc(D.porInv)} por invitado (mínimo ${esc(D.minMedia)}), más IVA${D.media && D.media !== D.minMedia ? `: ${esc(D.media)} para su evento` : ''}, que se descuenta del depósito. Podemos extender, como máximo, ${unaH}.`;
-  const depTxt = `En efectivo, en sobre cerrado, que se entrega a su coordinador al llegar. Cubre ${esRest ? '' : 'el tiempo después del cierre, '}daños, faltantes y limpieza extraordinaria. Si no hay cargos, se lo devolvemos intacto el día hábil siguiente; si los hay, le devolvemos el saldo con el detalle firmado.`;
+  const depTxt = `En efectivo, en sobre cerrado, que se entrega a su coordinador al llegar. Cubre el tiempo después del cierre, daños, faltantes y limpieza extraordinaria. Si no hay cargos, se lo devolvemos intacto el día hábil siguiente; si los hay, le devolvemos el saldo con el detalle firmado.`;
   // The hidden line is the subtitle of the page this block moves to (see the fit script): kept in the page so the English
   // proposal translates it with everything else.
-  const dep = (esRest ? `<div class="svc dep"><h3>Depósito de seguridad · ${esc(D.monto)}</h3><p class="lead" style="margin:0">${depTxt}</p></div>`
-    : `<div class="svc dep"><h3>Horario, depósito y permisos</h3><div class="two">
+  const dep = esRest ? '' : `<div class="svc dep"><h3>Horario y depósito</h3><div class="two">
     <div><b>Horario y cierre</b>${cierreTxt}</div>
     <div><b>Depósito de seguridad · ${esc(D.monto)}</b>${depTxt}</div>
-    </div><p class="tot">El permiso municipal que requiera su evento lo tramita y cubre el cliente; les pedimos una copia 15 días antes.</p></div>`)
-    + `<span class="s6" style="display:none">${esRest ? 'Depósito y contacto' : 'Horario, depósito y contacto'}</span>`;
+    </div></div><span class="s6" style="display:none">Horario, depósito y contacto</span>`;
   const incl = d.space?.key && d.space.key !== 'rest'
     ? ['Coordinación de Dos Búhos de principio a fin', 'Montaje y desmontaje', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
@@ -183,6 +182,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .pnx .pay .k,.pnx .nc .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
 .pnx .pay .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:22pt;color:#5a1f2b;margin:.05in 0 .03in}
 .pnx .pay .s{font-size:9.5pt;color:#5c4a4d;line-height:1.45}
+.pnx .pay.p2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pnx .pay.p4{grid-template-columns:repeat(4,minmax(0,1fr));gap:.22in}.pnx .pay.p4 .v{font-size:19pt}.pnx .pay.p4 .s{font-size:9pt}
 .svc{margin-top:.24in;background:#efe6d2;border-left:3px solid #a0783a;padding:.16in .22in .18in}
 .svc h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:15pt;color:#5a1f2b;margin:0 0 .1in}
@@ -415,13 +415,11 @@ ${(() => {
 <section class="pg pnx">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>Cómo seguimos<small>${d.directo ? 'Los pagos, paso a paso' : 'Tres pasos para que la fecha sea suya'}</small></h2>
-    <div class="pay${d.directo ? ' p4' : ''}">
-      <div><div class="k">1 · Apartar la fecha</div><div class="v">${money(half)}</div><div class="s">50 % del pago a Dos Búhos y la firma del contrato</div></div>
-      <div><div class="k">2 · Saldo</div><div class="v">${money(db - half)}</div><div class="s">30 días antes; número final de invitados 14 días antes</div></div>
-      <div><div class="k">3 · Depósito de seguridad</div><div class="v">${esc((d.deposito || {}).monto || '$20,000')}</div><div class="s">En efectivo, en sobre cerrado, a su coordinador al llegar; se devuelve al día hábil siguiente</div></div>
-      ${d.directo ? `<div><div class="k">4 · El día del evento</div><div class="v">${esc(d.directo)}</div><div class="s">En efectivo, directo al equipo de servicio</div></div>` : ''}
-    </div>
+    <h2>Cómo seguimos<small>${d.directo ? 'Los pagos, paso a paso' : esRest ? 'Dos pasos para que la fecha sea suya' : 'Tres pasos para que la fecha sea suya'}</small></h2>
+    ${(() => { const B = [['Apartar la fecha', money(half), '50 % del pago a Dos Búhos y la firma del contrato'], ['Saldo', money(db - half), '30 días antes; número final de invitados 14 días antes']];
+      if (!esRest) B.push(['Depósito de seguridad', esc(D.monto), 'En efectivo, en sobre cerrado, a su coordinador al llegar; se devuelve al día hábil siguiente']);
+      if (d.directo) B.push(['El día del evento', esc(d.directo), 'En efectivo, directo al equipo de servicio']);
+      return `<div class="pay p${B.length}">` + B.map(([k, v, t], n) => `<div><div class="k">${n + 1} · ${k}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join('') + '</div>'; })()}
     ${svc}${dep}
     <div class="nc">
       <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>

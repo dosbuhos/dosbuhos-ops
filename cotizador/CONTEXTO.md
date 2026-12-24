@@ -177,7 +177,8 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   por media hora o fracción, mínimo $5,000, más IVA, del depósito; crece con el evento para que nunca salga barato quedarse
   (una boda grande pagaría $5,000 con gusto). 50 % para el equipo que se queda, encima del tiempo extra. Tope duro: 1 hora
   después de la hora de cierre (hay eventos que pasan de la 1:00; el tope es la hora, no el reloj). La barra cierra a la hora
-  contratada. El permiso municipal lo tramita el cliente, copia 15 días antes. Pendiente: liquidarlo en el cierre del evento.
+  contratada. El permiso municipal lo tramita el cliente, copia 15 días antes (cambió el 24 dic: ya no va en la propuesta, ver
+  abajo). Pendiente: liquidarlo en el cierre del evento.
 - Hora de fin = invitados fuera de la propiedad (23 dic 2026, Eric, la noche del BNI: terminaba a las 21:00 y se quedaron hasta
   las 22:15, sin depósito de dónde cobrar, y coordinación no siguió la orden de servicio). La hora de fin NO es la hora de apagar
   la música: 30 minutos antes (tarde.antesMin) se sirve la última ronda, cierra la barra y se apaga la música, para que la gente
@@ -186,7 +187,12 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   si está marcado, se le pide al cliente acordarlo con su DJ o músicos. La propuesta lo dice en "Horario y cierre" y en la última
   línea del itinerario ("La despedida"); la orden de servicio trae un cuadro "Cierre" con los pasos y el cobro por quedarse, que
   no se pierde aunque editen el cronograma a mano. Mesa en el restaurante en horario regular: no lleva estas reglas (aplica la
-  sobremesa); solo el depósito. Falta ponerlo en el contrato de 21 páginas (ver pendientes).
+  sobremesa) ni, desde el 24 dic, el depósito. Falta ponerlo en el contrato de 21 páginas (ver pendientes).
+- Permisos fuera de la propuesta, y mesa de restaurante sin depósito (24 dic 2026, Eric). La propuesta ya no menciona el permiso
+  municipal: eso lo maneja Melanie en el contrato. Una mesa en el restaurante en horario regular no necesita depósito de seguridad:
+  el depósito (y el cuadro "Horario y depósito" de la propuesta) es solo para eventos privados, Bodega o Winegarden. En esas
+  cotizaciones el cotizador esconde el campo del depósito, la propuesta numera los pagos sin él (1 apartar, 2 saldo y, si hay,
+  3 el día del evento) y la página del evento no lo muestra.
 - Propuesta en inglés: la traducción guardada es de la cotización, no del diseño. Si la propuesta gana o cambia textos, solo se
   traducen los que falten (antes, una cotización ya traducida mostraba en español los bloques nuevos).
 
@@ -197,8 +203,8 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
    servicio, para dejar de usar meseros del restaurante o gente del campo. Regla propuesta: 1 por cada 5 mesas, mínimo 2, 3 h de
    montaje + 2 h de desmontaje, $150/h (por confirmar con quien se contrate). Cuesta ~$15 por invitado.
 3. Espacios que se preparan antes: cada espacio con anticipación y responsable (p. ej. Fuente de las Cuatro Estaciones, Huerto de
-   Olivos, Frente de viñedo, Huerto orgánico: 2 semanas, Adrián). Aviso en la orden de servicio y el evento ("lista el …"), en rojo si
-   se atrasa; ideal: crear la tarea en Esmero al confirmar el evento.
+   Olivos, Frente de viñedo, Huerto orgánico: 2 semanas, Adrián). Decidido por Eric (24 dic): el aviso va en la orden de servicio,
+   con su fecha ("preparar a más tardar el …"), no como tarea aparte en Esmero. Por decidir: qué espacios y con cuánta anticipación.
 4. Vino del evento con Angel: una orden interna de vino (qué vinos y cuántas botellas, según lo cotizado) que Angel engrapa a su orden
    de venta; ligar esa orden de venta de Zoho al evento para comprobar que sale exactamente lo presupuestado. En barra libre: inventario
    inicial al entregar, conteo de regreso al final de la noche y reingreso a inventario con Angel; lo consumido queda en el evento.
@@ -208,7 +214,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
    Lalo para eventos.
 8. Contrato (Melanie): cláusula de música y salida. La música termina 30 minutos antes de la hora de fin; a la hora de fin los
    invitados ya salieron de la propiedad; el cobro por quedarse y el depósito, igual que en la propuesta. Poner en la carátula la
-   hora en que termina la música.
+   hora en que termina la música. Los permisos del evento se manejan aquí, en el contrato (ya no salen en la propuesta).
 9. Desmontaje de los proveedores del cliente después del evento (DJ, música, flores, mobiliario rentado). En BNI (23 dic 2026) el
    cliente trajo DJ sin avisar, apagó la música 75 minutos después de la hora de fin y todavía necesitó unos 30 minutos para
    desmontar: el equipo sale muy tarde y nadie lo presupuestó. Resolver en la cotización (propuesta, por decidir con Eric):

@@ -26,7 +26,7 @@
   ["Reglas", "Descuento máximo sin autorización", 0.2, "% de la renta", "Más descuento lo autoriza Eric", "Por validar", "", "", "", "Compara", "precio.cortesiaMax"],
   ["Consumo mínimo", "Hasta 3 h", 32500, "$ antes de IVA", "Alimentos y bebidas de Dos Búhos en uso privado", "Por validar", "", "", "", "Lee", "minimo"],
   ["Consumo mínimo", "Por hora adicional", 5000, "$ antes de IVA", "Se suma por cada hora después de las 3 primeras", "Por validar", "", "", "", "Lee", "minimoHoraExtra"],
-  ["Depósito de seguridad", "Por invitado", 250, "$ en efectivo", "Siempre en la propuesta; se puede cambiar por cotización. Cubre una hora completa después del cierre y daños. Decidido por Eric, 23 dic 2026", "Decidido", "", "", "", "Compara", "deposito.pax"],
+  ["Depósito de seguridad", "Por invitado", 250, "$ en efectivo", "En la propuesta de todo evento privado (una mesa en el restaurante en horario regular no lleva depósito); se puede cambiar por cotización. Cubre una hora completa después del cierre y daños. Decidido por Eric, 23 dic 2026", "Decidido", "", "", "", "Compara", "deposito.pax"],
   ["Depósito de seguridad", "Mínimo", 20000, "$ en efectivo", "Decidido por Eric, 23 dic 2026", "Decidido", "", "", "", "Compara", "deposito.min"],
   ["Depósito de seguridad", "Se redondea hacia arriba a", 5000, "$", "Decidido por Eric, 23 dic 2026", "Decidido", "", "", "", "Compara", "deposito.redondeo"],
   ["Después del cierre", "Por invitado, cada media hora o fracción", 100, "$ antes de IVA", "Se toma del depósito. Decidido por Eric, 23 dic 2026", "Decidido", "", "", "", "Compara", "tarde.pax"],

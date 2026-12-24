@@ -53,6 +53,7 @@
     // when the music stops. So the last round is served and the music goes off `antesMin` minutes before the end, and the bar
     // closes with that round. Every proposal and work order says so; the quote's "el cliente trae música" switch names the DJ.
     deposito: { pax: 250, min: 20000, redondeo: 5000 }, tarde: { pax: 100, min: 5000, equipo: 0.5, maxHoras: 1, antesMin: 30 },
+    // 24 dic 2026 (Eric): no deposit for a restaurant table in regular hours (the quoter and the proposal skip it for space "rest").
     minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
     comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
     // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),

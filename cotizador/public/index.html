@@ -1040,7 +1040,7 @@
       <div class="card">
             <div class="f"><label for="fb_notas">Para el cliente · salen en la propuesta</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
             <div class="f"><label for="sp_notas">Para el cliente · condiciones y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
-            <div class="f"><label for="cz_dep">Depósito de seguridad · en efectivo<span class="lx" id="cz_dep_s">Velada sugiere un monto; escribe otro solo si hace falta</span></label><input id="cz_dep" type="number" inputmode="numeric" min="0" step="1000"></div>
+            <div class="f nrest"><label for="cz_dep">Depósito de seguridad · en efectivo<span class="lx" id="cz_dep_s">Velada sugiere un monto; escribe otro solo si hace falta</span></label><input id="cz_dep" type="number" inputmode="numeric" min="0" step="1000"></div>
             <div class="f adm"><label for="cz_nint">Internas · no las ve el cliente; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
             <div class="f"><label for="on_menu">Orden de servicio · menú<span class="lx">conteos, vegetarianos, cambios; no lo ve el cliente</span></label><textarea class="textarea" id="on_menu" placeholder="Ej. risotto vegetariano para 3 a 5 personas"></textarea></div>
             <div class="f"><label for="on_barra">Orden de servicio · barra y vinos<span class="lx">qué vinos se sirven y cuántas botellas</span></label><textarea class="textarea" id="on_barra" placeholder="Ej. copa con la cena: nuestro Sémillon y nuestro Mosaico Tinto"></textarea></div>
@@ -1183,7 +1183,7 @@
     <div class="detwrap"><h3 id="r_det_h">Detalle</h3><div class="det" id="r_det"></div></div>
     <h3>Notas</h3><p id="r_notas"></p>
     <h3>Siguientes pasos</h3>
-    <div class="ct"><div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos y la firma del contrato; el saldo, 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, 48 horas antes; se devuelve en efectivo 5 días hábiles después. Menú y número final de invitados, 14 días antes. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</div><div><b>Contacto</b>Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>eventos@dosbuhos.com<br>WhatsApp +52 415 139 0978</div></div>
+    <div class="ct"><div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos y la firma del contrato; el saldo, 30 días antes del evento. <span id="ct_dep">Depósito de seguridad en efectivo, en sobre cerrado, al llegar; se devuelve al día hábil siguiente.</span> Menú y número final de invitados, 14 días antes. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</div><div><b>Contacto</b>Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>eventos@dosbuhos.com<br>WhatsApp +52 415 139 0978</div></div>
     <div id="r_ctr"></div>
     <div class="fine">Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato · eventos@dosbuhos.com · +52 415 139 0978</div>
   </div>
@@ -1863,8 +1863,8 @@ function renderHow() {
 /*[i*/    R1("Personal", "La cotización fija cuántas personas van por puesto. Melanie asigna los nombres en la hoja del evento; agregar a alguien fuera de la regla pide motivo y queda registrado. Meseros de Dos Búhos solo como excepción, cobrados a la tarifa del proveedor."),/*|    R1("Personal", "La cotización fija cuántas personas van por puesto; los nombres se asignan después."),i]*/
     R1("Descuento en el espacio", `En % o en pesos, sobre la renta; hasta ${P.cortesiaMax} % a tu criterio; más, solo con autorización de Eric.`),
     R1("Pagos", "Como en el contrato: 50 % para apartar la fecha, saldo 30 días antes. Menú y número final de invitados, 14 días antes. Propuesta vigente 15 días."),
-    R1("Depósito de seguridad", `Siempre sale en la propuesta: ${m(CV.deposito.pax)} por invitado, nunca menos de ${m(CV.deposito.min)}, redondeado a ${m(CV.deposito.redondeo)}. En efectivo, en sobre cerrado al coordinador al llegar; se devuelve al día hábil siguiente, o el saldo con el detalle firmado. Se puede cambiar el monto en Notas (por ejemplo, un cliente de confianza); cobrarlo o no se decide en el evento.`),
-    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito.${/*[i*/` ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda.`/*|``i]*/} Máximo ${CV.tarde.maxHoras} h después de la hora de fin. El permiso municipal lo tramita el cliente, con copia 15 días antes.`),
+    R1("Depósito de seguridad", `Sale en la propuesta de todo evento privado (una mesa en el restaurante, en horario regular, no lleva depósito): ${m(CV.deposito.pax)} por invitado, nunca menos de ${m(CV.deposito.min)}, redondeado a ${m(CV.deposito.redondeo)}. En efectivo, en sobre cerrado al coordinador al llegar; se devuelve al día hábil siguiente, o el saldo con el detalle firmado. Se puede cambiar el monto en Notas (por ejemplo, un cliente de confianza); cobrarlo o no se decide en el evento.`),
+    R1("Tiempo después del cierre", `${m(CV.tarde.pax)} por invitado por cada media hora o fracción, mínimo ${m(CV.tarde.min)}, más IVA, del depósito.${/*[i*/` ${Math.round(CV.tarde.equipo * 100)} % es para el equipo que se queda.`/*|``i]*/} Máximo ${CV.tarde.maxHoras} h después de la hora de fin. Los permisos no van en la propuesta: los cubre el contrato.`),
     R1("Música y hora de fin", `La hora de fin es cuando los invitados ya salieron de la propiedad, no cuando se apaga la música. ${CV.tarde.antesMin ?? 30} minutos antes se sirve la última ronda, cierra la barra y se apaga la música, para que la gente se despida con calma. Marca "El cliente trae música" en Evento cuando haya DJ, grupo o bocinas: sale en la propuesta y en la orden de servicio.`),
     R1("Más detalle", `<a href="/guia">Guía completa del cotizador</a>`),
   ].join("");
@@ -1880,6 +1880,8 @@ function recalc() {
   if ($("sp_space").value === "rest" && $("cz_modo").value === "renta") $("cz_modo").value = "ab";   // the restaurant is never rented on its own
   syncUI();
   { const px = n("fb_pax"), sug = VELADA.deposito(px, CV), ov = n("cz_dep");   // 23 dic 2026: suggested deposit, always shown; override allowed
+    // 24 dic 2026 (Eric): a restaurant table in regular hours needs no deposit.
+    $("ct_dep").textContent = $("sp_space").value === "rest" ? "" : `Depósito de seguridad de ${m(ov > 0 ? ov : sug)} en efectivo, en sobre cerrado, al llegar; se devuelve al día hábil siguiente.`;
     $("cz_dep").placeholder = m(sug).replace("$", "");
     $("cz_dep_s").textContent = ov && ov !== sug ? `Sugerido ${m(sug)} · en la propuesta va ${m(ov)}` : `Sugerido ${m(sug)}: ${m(CV.deposito.pax)} por invitado, mínimo ${m(CV.deposito.min)}. Escribe otro solo si hace falta`; }
   { // 23 dic 2026 (Eric): the end time is when guests are off the property; the music goes off before it.
@@ -2201,7 +2203,7 @@ function costInputs(F) {
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
     tour: F.tp, tourCopas: F.tw, tourNA: F.tnp, botellas: F.bq, gap: r(F.gap), MIN: F.MIN,
     cliente: g("cv_cliente"), evento: g("cv_evento"), por: g("cv_por"), fecha: fechaTexto(), fechaIso: g("cv_fecha"), hora: horaTexto(),
-    deposito: n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(F.pax, CV), depositoSugerido: VELADA.deposito(F.pax, CV), tardeMedia: VELADA.tardeMedia(F.pax, CV), musica: $("cv_musica").checked, antesMin: CV.tarde.antesMin ?? 30, tardeMax: CV.tarde.maxHoras,
+    deposito: S.s === "rest" ? 0 : n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(F.pax, CV), depositoSugerido: S.s === "rest" ? 0 : VELADA.deposito(F.pax, CV), tardeMedia: VELADA.tardeMedia(F.pax, CV), musica: $("cv_musica").checked, antesMin: CV.tarde.antesMin ?? 30, tardeMax: CV.tarde.maxHoras,
     inicio: g("cv_inicio"), fin: g("cv_fin"), notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), notasInternas: g("cz_nint"), notasOrden: { menu: g("on_menu"), barra: g("on_barra"), montaje: g("on_montaje") }, it: itinerary(F) };
 }
 function save() { try { localStorage.setItem("cotizador", JSON.stringify(snapshot())); } catch (e) {} queueSave(); }
@@ -2329,7 +2331,7 @@ function uiC() {
 /*[i*/  $("in_lz_r").hidden = !F.loza; if (F.loza) { $("in_lz").textContent = m(F.loza.total); $("in_lz_d").textContent = F.loza.renta ? `se renta: ${F.pax} juegos, costo ${m(F.loza.kit * F.pax)} · ${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}` : `${m(F.loza.pg)} por invitado en el precio del ${F.loza.en}; con ${F.pax} invitados se usa la nuestra`; }/*i]*/
   relabelTiles(S.s === "bodega" || S.s === "garden") ;
 /*[i*/  $("in_op_d").textContent = X && X.op ? `${X.nOp} de Dos Búhos · costo ${m(X.cost)} + ${Q.margenOperacion} %, va en la renta` : "Sin personal de operación";/*i]*/
-  $("env_terms").textContent = grand ? `Para apartar la fecha: ${m(grand * 0.5)} (50 % del pago a Dos Búhos) · saldo 30 días antes · depósito de ${m(n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(n("fb_pax"), CV))} en efectivo` : "";
+  $("env_terms").textContent = grand ? `Para apartar la fecha: ${m(grand * 0.5)} (50 % del pago a Dos Búhos) · saldo 30 días antes${$("sp_space").value === "rest" ? "" : ` · depósito de ${m(n("cz_dep") > 0 ? n("cz_dep") : VELADA.deposito(n("fb_pax"), CV))} en efectivo`}` : "";
   // Enviar: what to check before the quote goes out
   const C = [], ok = t => C.push(["y", "✓", t]), w = t => C.push(["w", "!", t]);
   (g("cv_cliente") && d) ? ok("Cliente y fecha") : w("Falta el nombre del cliente o la fecha");
