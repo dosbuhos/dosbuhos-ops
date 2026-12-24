@@ -65,11 +65,15 @@ describe('both points of sale in one series', () => {
     for (const f of ['0010_parrot_pos.sql', '0011_pos_daily_history.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8').replace(/^INSERT OR IGNORE INTO connections.*$/m, ''));
     db.exec(`INSERT INTO pos_daily_history (local_date, source, orders, guests, net_minor, total_minor, loaded_at) VALUES ('2026-08-09', 'wansoft', 40, 90, 5000000, 5800000, 0), ('2026-08-12', 'wansoft', 1, 1, 999, 999, 0);
       INSERT INTO pos_orders (uuid, store_uuid, created_at, local_date, status, order_type, total_minor, taxes_minor, fetched_at) VALUES ('o1', 's', 0, '2026-08-12', 'FINISHED', 'DINE_IN', 1160000, 160000, 0), ('o2', 's', 0, '2026-08-12', 'FINISHED', 'TAKE_OUT', 580000, 80000, 0), ('o3', 's', 0, '2026-08-12', 'VOIDED', 'TAKE_OUT', 0, 0, 0);
-      INSERT INTO pos_items (uuid, order_uuid, local_date, item_name, category, quantity, total_minor, subtotal_minor, fetched_at) VALUES ('i1', 'o2', '2026-08-12', 'Boda', 'Eventos', 1, 580000, 500000, 0), ('i2', 'o1', '2026-08-12', 'Pizza', 'Pizzas', 1, 1160000, 1000000, 0);`);
+      INSERT INTO pos_items (uuid, order_uuid, local_date, item_name, category, quantity, total_minor, subtotal_minor, status, fetched_at) VALUES ('i1', 'o2', '2026-08-12', 'Boda', 'Eventos', 1, 580000, 500000, 'ACTIVE', 0), ('i2', 'o1', '2026-08-12', 'Pizza', 'Pizzas', 1, 1160000, 1000000, 'ACTIVE', 0);
+      INSERT INTO pos_orders (uuid, store_uuid, created_at, local_date, status, order_type, total_minor, taxes_minor, fetched_at) VALUES ('o4', 's', 0, '2026-08-13', 'FINISHED', 'TAKE_OUT', 6003000, 828000, 0), ('o5', 's', 0, '2026-08-13', 'FINISHED', 'DINE_IN', 116000, 16000, 0);
+      INSERT INTO pos_items (uuid, order_uuid, local_date, item_name, category, quantity, total_minor, subtotal_minor, status, fetched_at) VALUES ('i3', 'o4', '2026-08-13', 'Evento (monto abierto)', 'Eventos', 1, 0, 0, 'ACTIVE', 0), ('i4', 'o5', '2026-08-13', 'Pizza', 'Pizzas', 1, 116000, 100000, 'ACTIVE', 0);`);
     const s = await loadSales(fakeD1(db), '2026-08-01', '2026-08-31');
     expect(s.parrotFrom).toBe('2026-08-12'); expect(s.historyFrom).toBe('2026-08-09');
     expect(s.days.get('2026-08-09')).toEqual({ netMinor: 5000000, comparableMinor: 5000000, orders: 40, guests: 90 });
     expect(s.days.get('2026-08-12')).toEqual({ netMinor: 1500000, comparableMinor: 1000000, orders: 2, guests: null });   // Parrot wins over a history row on its own days; the event is left out
+    // an open-amount event item comes at $0: the event's money is read from its check (24 Dec 2026, $51,750)
+    expect(s.days.get('2026-08-13')).toEqual({ netMinor: 5275000, comparableMinor: 100000, orders: 2, guests: null });
     expect(addDays('2026-08-12', -364)).toBe('2025-08-13');
   });
 

@@ -21,7 +21,7 @@ test('a year: twelve months against the same calendar months a year earlier, gap
   assert.deepEqual([ene.neto, ene.anio], [0, null]);                                // recorded and empty; January 2025 nobody was recording yet
   assert.equal(ago.neto, 101);                                                      // Wansoft to 9 Aug, Parrot from 11 Aug: one month, no gap
   assert.deepEqual([oct.mes, oct.anio, oct.parcial], ['2026-10', 1, false]);
-  assert.deepEqual([nov.neto, nov.anio, nov.parcial, nov.cuentas], [1200000, 400000, true, 5]);
+  assert.deepEqual([nov.neto, nov.anio, nov.parcial, nov.cuentas], [700000, 400000, true, 5]);   // without the 500,000 event
   assert.deepEqual([dic.futuro, dic.neto], [true, null]);
   assert.deepEqual(v.anioPrevio, { anio: 2025, neto: 400001, completo: false, desde: '2025-10-01' });
 });
@@ -55,34 +55,35 @@ function semanaDePrueba() {
 test('the week so far: net of IVA, guests from dine-in checks only, tickets, and the money that is not sales', async () => {
   const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'semana', '2026-11-19', HOY, AHORA);
   assert.deepEqual({ desde: v.desde, hasta: v.hasta, corte: v.corte, enCurso: v.enCurso, anterior: v.anterior, siguiente: v.siguiente }, { desde: '2026-11-16', hasta: '2026-11-22', corte: '2026-11-22', enCurso: false, anterior: '2026-11-09', siguiente: '2026-11-23' });
-  assert.deepEqual(v.total, { neto: 1000000, conIva: 1160000, cuentas: 4, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 250000, descuentos: 110000, sinCobro: 1, propinas: 46400, eventos: 500000 });
+  // the figure is the business without the private event; the event, its IVA and its check beside it (Eric, 24 Dec 2026)
+  assert.deepEqual(v.total, { neto: 500000, conEventos: 1000000, eventos: 500000, eventosConIva: 580000, eventosCuentas: 1, conIva: 580000, cuentas: 3, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 166667, descuentos: 110000, sinCobro: 1, propinas: 46400 });
   assert.equal(v.serie.length, 7);
   // beside the day's sales: who came (6 at tables, 4 of them booked; the no-show is nobody) and the weather, which is
   // the forecast service's and null when it does not answer
   const { clima: tiempo, ...sabado } = v.serie[5];
-  // comparable: the day without its private event (500,000 of the 1,000,000), what a year back is compared with
-  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 1000000, comparable: 500000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
+  // the day without its private event (500,000 of the 1,000,000), the event apart
+  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 500000, comparable: 500000, eventos: 500000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
   assert.equal(tiempo === null || typeof tiempo.max === 'number', true); assert.equal(v.serie[0].vinieron, null);
   assert.deepEqual({ neto: v.serie[0].neto, comparable: v.serie[0].comparable, anio: v.serie[0].anio }, { neto: 0, comparable: 0, anio: 0 });                 // Monday: recorded and closed, a zero and not a gap
 });
 
 test('compared with the week before and, without private events, with the same weekdays a year earlier', async () => {
   const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'semana', '2026-11-19', HOY, AHORA);
-  assert.deepEqual(v.vs.anterior, { antes: 200000, pct: 400 });
+  assert.deepEqual(v.vs.anterior, { antes: 200000, pct: 150 });                                             // without events on both sides too
   assert.deepEqual(v.vs.anio, { antes: 400000, pct: 25 });                                                   // (1,000,000 − 500,000 of events) against 400,000
   assert.deepEqual(v.vs.comensales, { antes: 2, pct: 200 });
-  const t = v.tendencia; assert.equal(t.length, 12); assert.equal(t[11].semana, '2026-11-16'); assert.equal(t[11].neto, 1000000); assert.equal(t[11].anio, 400000); assert.equal(t[10].neto, 200000); assert.equal(t[11].parcial, false);
+  const t = v.tendencia; assert.equal(t.length, 12); assert.equal(t[11].semana, '2026-11-16'); assert.equal(t[11].neto, 500000); assert.equal(t[11].anio, 400000); assert.equal(t[10].neto, 200000); assert.equal(t[11].parcial, false);
 });
 
 test('hours, lines, products and payments come from finished checks; voided items and payments are left out', async () => {
   const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'dia', '2026-11-21', HOY, AHORA);
-  assert.deepEqual(v.horas, [{ fecha: '2026-11-21', hora: 13, cuentas: 1, neto: 400000 }, { fecha: '2026-11-21', hora: 15, cuentas: 1, neto: 0 }, { fecha: '2026-11-21', hora: 16, cuentas: 1, neto: 100000 }, { fecha: '2026-11-21', hora: 17, cuentas: 1, neto: 500000 }]);
+  assert.deepEqual(v.horas, [{ fecha: '2026-11-21', hora: 13, cuentas: 1, neto: 400000 }, { fecha: '2026-11-21', hora: 15, cuentas: 1, neto: 0 }, { fecha: '2026-11-21', hora: 16, cuentas: 1, neto: 100000 }]);   // the event check is not an hour of service
   assert.deepEqual(v.lineas.map((l) => [l.id, l.neto, l.categorias.map((c) => c.nombre)]), [['restaurante', 400000, ['Platos Fuertes', 'Vinos por Copa']], ['experiencias', 0, []], ['tienda', 100000, ['Vino Para Llevar']], ['eventos', 500000, ['Eventos']]]);
   assert.deepEqual(v.productos.map((p) => [p.nombre, p.linea, p.cantidad, p.neto]), [['Evento privado', 'eventos', 1, 500000], ['Copa Mosaico', 'restaurante', 4, 200000], ['Tacos de Pato', 'restaurante', 2, 200000], ['Tienda Tempranillo', 'tienda', 2, 100000]]);
   assert.equal(v.productosTotal, v.productos.length);                                                        // the list is whole: it is ordered by pieces too, and the wine by label comes from it
   assert.deepEqual(v.pagos, [{ tipo: 'Transferencia', pagos: 1, monto: 580000, propina: 0 }, { tipo: 'Pay TDC', pagos: 1, monto: 400000, propina: 46400 }, { tipo: 'Pay TDD', pagos: 1, monto: 116000, propina: 0 }, { tipo: 'Cash', pagos: 1, monto: 64000, propina: 0 }]);
   assert.deepEqual(v.reservas, [{ estado: 'completed', reservas: 1, personas: 4 }, { estado: 'no_show', reservas: 1, personas: 2 }]);
-  assert.deepEqual(v.vs.anterior, { antes: 200000, pct: 400 });                                              // the same weekday a week before
+  assert.deepEqual(v.vs.anterior, { antes: 200000, pct: 150 });                                              // the same weekday a week before, without the event
 });
 
 test('missing is missing: guests before the trusted date, days nobody recorded, and a period still to come', async () => {
@@ -98,7 +99,7 @@ test('missing is missing: guests before the trusted date, days nobody recorded, 
   const futuro = await ventas({ GROWTH: G.d1, REZDY: [] }, 'semana', '2026-12-10', HOY, AHORA);
   assert.equal(futuro.corte, null); assert.equal(futuro.total.neto, null); assert.equal(futuro.serie.every((d) => d.futuro && d.neto === null), true);
   const mes = await ventas({ GROWTH: G.d1, REZDY: [] }, 'mes', '2026-11-10', HOY, AHORA);
-  assert.equal(mes.enCurso, true); assert.equal(mes.corte, HOY); assert.equal(mes.serie.length, 30); assert.equal(mes.total.neto, 1200000); assert.equal(mes.atras, 28);
+  assert.equal(mes.enCurso, true); assert.equal(mes.corte, HOY); assert.equal(mes.serie.length, 30); assert.equal(mes.total.neto, 700000); assert.equal(mes.atras, 28);
 });
 
 // Sunday 20 Dec 2026: Parrot had no morning checks though tables were seated from 10:52 — the screen says so, and names
@@ -171,4 +172,19 @@ test('prepaid visits join the item Parrot rings them as, and the lines add up', 
   assert.equal(pic.cantidad, 3); assert.equal(pic.neto, 85000 + Math.round(170000 / 1.16));
   assert.equal(r.productos.find((x) => x.nombre === 'Maridaje').cantidad, 2);
   assert.equal(r.lineas.reduce((a, l) => a + l.neto, 0), r.total.neto);
+});
+
+// 24 Dec 2026: Brenda rang up the night before's event as "Evento (monto abierto)": Parrot sends the item at $0 and the
+// $60,030 only on the check, so adding up the event items found nothing and the event went into the restaurant's day.
+test('an open-amount event is read from its check and kept out of the figure', async () => {
+  const { db, d1 } = growth();
+  cuenta(db, { fecha: '2026-12-23', hora: '14:00', comensales: 2, total: 116000, iva: 16000, items: [{ nombre: 'Pizza', categoria: 'Pizzas', total: 116000 }] });
+  cuenta(db, { fecha: '2026-12-24', hora: '14:00', comensales: 2, total: 116000, iva: 16000, items: [{ nombre: 'Pizza', categoria: 'Pizzas', total: 116000 }] });
+  cuenta(db, { fecha: '2026-12-24', hora: '13:30', tipo: 'TAKE_OUT', comensales: 1, total: 6003000, iva: 828000, items: [{ nombre: 'Evento (monto abierto)', categoria: 'Eventos', total: 0 }] });
+  const v = await ventas({ GROWTH: d1, REZDY: [] }, 'dia', '2026-12-24', '2026-12-24', ms('2026-12-24', '15:00'));
+  assert.deepEqual([v.total.neto, v.total.eventos, v.total.conEventos, v.total.eventosConIva, v.total.cuentas], [100000, 5175000, 5275000, 6003000, 1]);
+  assert.deepEqual(v.vs.anterior, null);                                     // nothing recorded a week before in this test
+  assert.equal(v.lineas.find((l) => l.id === 'eventos').neto, 5175000);
+  assert.equal(v.lineas.find((l) => l.id === 'restaurante').neto, 100000);
+  assert.deepEqual(v.horas.map((h) => h.hora), [14]);
 });

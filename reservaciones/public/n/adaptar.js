@@ -229,11 +229,12 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const vs = r.vs || {}, de = (k, v) => (enCurso && !hastaHoy ? (hayAyer && cadaUno(ayer, k) ? pesosDe(suma(ayer, (d) => d[k])) : undefined) : v ? pesosDe(v.antes) : undefined);
   // the lines of business in their fixed order, each with what it sold the week before
   const lineaAntes = (id) => { if (!A) return undefined; const l = (A.lineas || []).find((x) => x.id === id); return pesosDe(l ? l.neto : 0); };
-  const lineas = (r.lineas || []).map((l) => limpio({ n: l.nombre, v: pesosDe(l.neto) || 0, antes: lineaAntes(l.id), cats: (l.categorias || []).filter((c) => c.neto > 0).map((c) => [oracion(c.nombre), pesosDe(c.neto)]) }));
+  // events are a business of their own (Eric, 24 Dec 2026): out of the lines and the products, said beside the figure
+  const lineas = (r.lineas || []).filter((l) => l.id !== 'eventos').map((l) => limpio({ n: l.nombre, v: pesosDe(l.neto) || 0, antes: lineaAntes(l.id), cats: (l.categorias || []).filter((c) => c.neto > 0).map((c) => [oracion(c.nombre), pesosDe(c.neto)]) }));
   // products: the change against the week before only where the week before lists the product (an answer lists every
   // product of its week, so one it does not list sold nothing then, and there is nothing to compare with)
   const clave = (p) => `${p.categoria}\n${p.nombre}`, deAntes = new Map(A ? (A.productos || []).map((p) => [clave(p), p.neto]) : []);
-  const productos = (r.productos || []).map((p) => { const b = deAntes.get(clave(p)); return [p.nombre, LINEA_CORTA[p.linea] || p.linea, decima(p.cantidad), pesosDe(p.neto) || 0, b > 0 ? Math.round(((p.neto - b) / b) * 100) : null]; });
+  const productos = (r.productos || []).filter((p) => p.linea !== 'eventos').map((p) => { const b = deAntes.get(clave(p)); return [p.nombre, LINEA_CORTA[p.linea] || p.linea, decima(p.cantidad), pesosDe(p.neto) || 0, b > 0 ? Math.round(((p.neto - b) / b) * 100) : null]; });
   // Wine by label, from the products. One row per wine (llaveVino), named as its best-selling product is. A glass or a
   // bottle that Parrot keeps outside its three wine categories (the fortified wines by the glass are under "Postres y
   // Fortificados") counts on its label when that label is one of the week's wines, and vinoAparte says how much that
@@ -255,7 +256,8 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const conGente = serie.filter((d) => d.vinieron), neto = pesosDe(t.neto) || 0, descuentos = pesosDe(t.descuentos) || 0;
   return { VENTAS: limpio({
     periodo, desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
-    neto, conIva: pesosDe(t.conIva) || 0, comparable: t.eventos > 0 ? pesosDe(t.neto - t.eventos) : undefined, cerrado,
+    neto, conIva: pesosDe(t.conIva) || 0, cerrado,
+    eventos: t.eventos > 0 ? { neto: pesosDe(t.eventos), total: pesosDe(t.conEventos), cuentas: t.eventosCuentas || 0 } : undefined,
     // a year back is the old point of sale's total, which never had the private events: the page says so by its line
     antes: de('anterior', vs.anterior), anio: de('anio', vs.anio), anioSinEventos: true,
     comensales: t.comensales == null ? undefined : t.comensales, comensalesAntes: A && vs.comensales ? vs.comensales.antes : undefined,

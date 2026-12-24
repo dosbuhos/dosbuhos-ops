@@ -110,7 +110,8 @@ export async function loadToday(db: D1Database, now: number, tz: string, currenc
   const sales = await loadSales(db, addDays(last28[0]!, -YEAR_BACK_DAYS), yesterday);
   // Yesterday's sales as Pulso shows them: Parrot's checks plus the online prepayments no check holds (prepaid_daily).
   const yDay = sales.days.get(yesterday), yPrepaid = yDay ? Math.max(0, yDay.netMinor - (pos && pos.orders > 0 ? Number(pos.net_minor ?? 0) : 0)) : 0;
-  const sold = last28.reduce((a, d) => a + (sales.days.get(d)?.netMinor ?? 0), 0);
+  // without private events, a business of their own, like Pulso (Eric, 24 Dec 2026)
+  const sold = last28.reduce((a, d) => a + (sales.days.get(d)?.comparableMinor ?? 0), 0);
   const sales28: Sales28 = { from: last28[0]!, to: yesterday, netMinor: sales.parrotFrom && last28[0]! >= sales.parrotFrom ? sold : null, yoy: yearOverYear(sales, last28), historyFrom: sales.historyFrom };
   const contribution = view.estimate?.contributionMinor ?? null;
   const ySpend: Split = { google: 0, meta: 0, total: 0 };

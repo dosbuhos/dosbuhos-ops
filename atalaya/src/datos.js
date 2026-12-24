@@ -190,8 +190,14 @@ export async function ventasRestaurante(env, p) {
   const [t, pre] = await Promise.all([
     one(
       env.GROWTH,
-      `SELECT COUNT(*) n, SUM(COALESCE(total_minor,0))/100.0 total, SUM(COALESCE(customers,0)) comensales
-         FROM pos_orders WHERE local_date BETWEEN ? AND ? AND status='FINISHED'`,
+      // without private events, a unit of their own (Eric, 24 Dec 2026): an event check's money is the check less anything
+      // else rung on it (an open-amount event item comes at $0, its amount only on the check), the same rule as Pulso
+      `SELECT SUM(cuenta) n, SUM(total)/100.0 total, SUM(comensales) comensales FROM (
+         SELECT COALESCE(o.total_minor,0) - CASE WHEN ev THEN MAX(0, COALESCE(o.total_minor,0) - otros) ELSE 0 END AS total,
+                CASE WHEN ev AND otros = 0 THEN 0 ELSE 1 END AS cuenta, COALESCE(o.customers,0) AS comensales
+         FROM (SELECT o.*, EXISTS (SELECT 1 FROM pos_items i WHERE i.order_uuid = o.uuid AND i.status='ACTIVE' AND i.category='Eventos') AS ev,
+                      COALESCE((SELECT SUM(x.total_minor) FROM pos_items x WHERE x.order_uuid = o.uuid AND x.status='ACTIVE' AND x.category<>'Eventos'), 0) AS otros
+               FROM pos_orders o WHERE o.local_date BETWEEN ? AND ? AND o.status='FINISHED') o)`,
       p.desde, p.hasta
     ),
     one(env.GROWTH, `SELECT SUM(tours_minor + kitchen_minor)/100.0 total FROM prepaid_daily WHERE local_date BETWEEN ? AND ?`, p.desde, p.hasta)

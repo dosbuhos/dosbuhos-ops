@@ -320,3 +320,9 @@ the code is pushed.
 `0014_ot_reservations.sql` adds `ot_reservations`, `klaviyo_sync_state` and the `conn_klaviyo` connection. Nothing
 older reads them; applied to the remote database before the code is pushed.
 
+
+## Private events apart (24 Dec 2026)
+
+Sales figures (Today's 28 days, the ticker, the charts) are without private events, like Pulso. An event check is any
+check with an "Eventos" item; its event money is the check less anything else rung on it (`loadSales`), because an
+open-amount event item comes from Parrot at $0 with its amount only on the check.

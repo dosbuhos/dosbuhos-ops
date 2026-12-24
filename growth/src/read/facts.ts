@@ -245,7 +245,8 @@ export function computeOverview(raw: Raw, now: number, wineryTz: string, currenc
   const posSum = (ds: LocalDate[], f: (d: LocalDate) => number, from?: LocalDate) => { const k = ds.filter(d => posCovers(d) && (!from || d >= from)); return { value: k.length ? k.reduce((a, d) => a + f(d), 0) : null, days: k.length, partial: k.length < ds.length }; };
   const noCmpPos = (note: string) => ({ absolute: null, percent: null, window: w, provisional: false, note });
   const posTicker: Ticker[] | null = raw.posFrom ? (() => {
-    const g = (d: LocalDate) => Number(posBy.get(d)?.guests ?? 0), net = (d: LocalDate) => raw.sales.days.get(d)?.netMinor ?? Number(posBy.get(d)?.net_minor ?? 0), tg = (d: LocalDate) => tourBy.get(d) ?? 0;
+    // net: without private events, a business of their own, like Pulso (Eric, 24 Dec 2026)
+    const g = (d: LocalDate) => Number(posBy.get(d)?.guests ?? 0), net = (d: LocalDate) => raw.sales.days.get(d)?.comparableMinor ?? Number(posBy.get(d)?.net_minor ?? 0), tg = (d: LocalDate) => tourBy.get(d) ?? 0;
     const gc = posSum(cur, g, POS_GUESTS_RELIABLE_FROM), gp = posSum(prev, g, POS_GUESTS_RELIABLE_FROM);
     const sc = posSum(cur, net), sp = posSum(prev, net), tc = posSum(cur, tg), tp = posSum(prev, tg);
     const sparkPos = (f: (d: LocalDate) => number, from?: LocalDate) => cur.map(d => ({ date: d, value: posCovers(d) && (!from || d >= from) ? f(d) : null }));

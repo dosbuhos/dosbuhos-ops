@@ -63,3 +63,8 @@ because a row reading "3 leads · 14 sin mover" looks broken otherwise.
   shown in Salud de los datos rather than hidden.
 - Pulso's short handles (`diana`, `luis`) and Zoho's full names are joined only in `src/data/personas.json`. Add a
   row there when someone new starts appearing in either.
+
+## Restaurant sales without private events (24 Dec 2026)
+
+`ventasRestaurante` leaves out the event money of event checks (a check with an "Eventos" item, less anything else rung
+on it), the same rule as Pulso and Growth Terminal; Eventos is its own unit.

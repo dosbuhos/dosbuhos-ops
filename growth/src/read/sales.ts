@@ -25,8 +25,12 @@ export async function loadSales(db: D1Database, from: LocalDate, to: LocalDate):
     db.prepare('SELECT MIN(local_date) AS a, MAX(local_date) AS b FROM pos_daily_history').first<{ a: string | null; b: string | null }>().catch(() => null),
     db.prepare(`SELECT local_date AS date, COUNT(*) AS orders, SUM(total_minor - taxes_minor) AS net FROM pos_orders
       WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`).bind(from, to).all<{ date: string; orders: number; net: number }>().catch(() => none<{ date: string; orders: number; net: number }>()),
-    db.prepare(`SELECT i.local_date AS date, SUM(COALESCE(i.subtotal_minor, CAST(ROUND(i.total_minor / 1.16) AS INTEGER))) AS net FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
-      WHERE o.status = 'FINISHED' AND i.category = ? AND i.local_date BETWEEN ? AND ? GROUP BY i.local_date`).bind(EVENTS_CATEGORY, from, to).all<{ date: string; net: number }>().catch(() => none<{ date: string; net: number }>()),
+    // An event check's money is the check less anything else rung on it: an open-amount item ("Evento (monto abierto)")
+    // comes from Parrot at $0, its amount only on the check (24 Dec 2026). The same rule as Pulso (src/ventas.js eventosSql).
+    db.prepare(`SELECT o.local_date AS date, SUM(MAX(0, (o.total_minor - o.taxes_minor) - COALESCE((SELECT SUM(COALESCE(x.subtotal_minor, CAST(ROUND(x.total_minor / 1.16) AS INTEGER)))
+        FROM pos_items x WHERE x.order_uuid = o.uuid AND x.status = 'ACTIVE' AND x.category <> ?), 0))) AS net
+      FROM pos_orders o WHERE o.status = 'FINISHED' AND o.local_date BETWEEN ? AND ?
+        AND EXISTS (SELECT 1 FROM pos_items i WHERE i.order_uuid = o.uuid AND i.status = 'ACTIVE' AND i.category = ?) GROUP BY o.local_date`).bind(EVENTS_CATEGORY, from, to, EVENTS_CATEGORY).all<{ date: string; net: number }>().catch(() => none<{ date: string; net: number }>()),
     db.prepare('SELECT local_date AS date, orders, guests, net_minor AS net FROM pos_daily_history WHERE local_date BETWEEN ? AND ?').bind(from, to)
       .all<{ date: string; orders: number; guests: number | null; net: number }>().catch(() => none<{ date: string; orders: number; guests: number | null; net: number }>()),
     db.prepare('SELECT local_date AS date, tours_minor, kitchen_minor FROM prepaid_daily WHERE local_date BETWEEN ? AND ?').bind(from, to)

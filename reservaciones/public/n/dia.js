@@ -2544,7 +2544,9 @@ ${kpis()}
     EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : "",
     V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? "una cuenta abierta" : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} m\xE1s.` : "",
     // the prepaid visits the figure includes (Eric, 20 Dec 2026: "prepayments for stuff that happens that day should appear as income")
-    V.prepagos && V.prepagos.monto ? `Incluye ${pesos(V.prepagos.monto)} de visitas prepagadas en l\xEDnea.` : ""
+    V.prepagos && V.prepagos.monto ? `Incluye ${pesos(V.prepagos.monto)} de visitas prepagadas en l\xEDnea.` : "",
+    // private events are a business of their own: out of the figure and its comparisons, with the total that has them (Eric, 24 Dec 2026)
+    V.eventos && V.eventos.neto ? `No incluye ${pesos(V.eventos.neto)} de eventos, que van aparte. Con eventos, ${pesos(V.eventos.total)}.` : ""
   ].filter(Boolean).join(" ");
   var lunesN = (y2, m3, n) => {
     const w = new Date(Date.UTC(y2, m3 - 1, 1)).getUTCDay(), d2 = 1 + (8 - w) % 7 + 7 * (n - 1);

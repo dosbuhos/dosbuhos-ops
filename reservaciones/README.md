@@ -1016,3 +1016,15 @@ browser can't share files, the buttons download. Tapping the flyer opens it full
 long-press saves or shares it like any photo. The JPEG of what is on screen is made in the background after each redraw
 (`jpeg()` in `diseno/app/flyer.js`), so the share menu opens right on the tap, which phones require.
 [DEFINIR] still blocks approving and publishing; sharing or downloading with [DEFINIR] asks for a second tap.
+
+## Ventas: private events apart (24 Dec 2026)
+
+Eric: "make sure that Pulso doesn't add events revenue to restaurant and enoturismo revenue... it's kind of a separate
+business unit. I want it in my total sales." The sales figure on every screen (day, week, month, year), the comparisons
+against last week and last year, the eleven-week chart, the hours, the ticket per check, the lines and the products are
+the business without private events. Beside the figure: "No incluye $X de eventos, que van aparte. Con eventos, $Y."
+An event check is any check with an "Eventos" item, and its event money is the check less anything else rung on it
+(`eventosSql` in `src/ventas.js`). It is read from the check because an open-amount item ("Evento (monto abierto)") comes
+from Parrot at $0, its amount only on the check: on 24 Dec the $51,750 event (with IVA $60,030) went into the
+restaurant's day, and on 30 Oct a $24,537 one. Growth Terminal and Atalaya use the same rule.
+An event is counted on the day it was rung up in Parrot; ringing it up the night of the event puts it on its day.
