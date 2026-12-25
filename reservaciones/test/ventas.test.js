@@ -203,3 +203,13 @@ test('a month lists itself and the eleven months before it, each against the sam
   assert.equal(oct.anio, 1);                                                                   // all of October 2025
   assert.equal(v.meses[0].neto, 0);                                                            // December 2025: recorded and empty (the screen leaves out a month without sales)
 });
+
+// Eric, 24 Dec 2026: "How come we had so many customers in July vs August". August said 458 guests: only 1–9 August, the
+// Wansoft days; Parrot's days before COMENSALES_DESDE carry no count. A month's guests show only when all of it counted.
+test("a month's guests show only when every day with checks counted them", async () => {
+  const G = semanaDePrueba();
+  cuenta(G.db, { fecha: '2026-11-02', comensales: 2, total: 116000, iva: 16000 });          // before COMENSALES_DESDE: no count
+  const v = await ventas({ GROWTH: G.d1, REZDY: [] }, 'mes', '2026-11-10', HOY, AHORA);
+  const nov = v.meses[11];
+  assert.deepEqual([nov.neto, nov.cuentas, nov.comensales], [800000, 5, null]);
+});

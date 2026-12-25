@@ -1035,3 +1035,6 @@ Eric: "The month view should display stats for the months not days." Under the m
 meses": this month and the eleven before it, each with its sales (without events), guests, checks and the change
 against the same calendar days a year earlier (a month in course against the same days of it). `/api/ventas?p=mes`
 returns them as `meses`; the month's days stay for the hours map. Months with no sales (before the records) are left out.
+A month's guests show only when every day with checks counted them: August 2026 said 458, only 1–9 August from
+Wansoft, because Parrot's guest counts before 4 Nov were one per table and Pulso leaves them out. Checks are not
+comparable across the switch either: Parrot counts shop and tour tickets as checks.

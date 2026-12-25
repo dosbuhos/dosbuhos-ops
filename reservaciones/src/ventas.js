@@ -27,6 +27,11 @@ const ANIO = 364;
 const mesesAtras = (d, n) => { const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)) - 1 - n, yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12 + 1;
   return `${yy}-${String(mm).padStart(2, '0')}-01`; };
 /** The same calendar day a year earlier; null for 29 February. */
+/** A month row's guests only when every day with checks counted them: a sum of the counted days alone reads as the month's
+ *  (Eric, 24 Dec 2026: August said 458 guests, only 1–9 August from Wansoft; Parrot's counts before COMENSALES_DESDE are
+ *  one per table, so those days carry none). */
+const contados = (S, fechas) => { const dia = (d) => S.dias.get(d), con = fechas.filter((d) => (dia(d)?.cuentas || 0) > 0);
+  return con.length && con.every((d) => dia(d).comensales !== null) ? con.reduce((a, d) => a + dia(d).comensales, 0) : null; };
 const unAnioAntes = (d) => (d.slice(5) === '02-29' ? null : `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
 /** Closed days (Monday and Tuesday) may sit between the last Wansoft day and the first Parrot day. */
 const HUECO_MAX = 4;
@@ -176,20 +181,20 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   // as everywhere a year back is compared). A month counts only when every day of it so far was being recorded.
   const meses = esAnio ? Array.from({ length: 12 }, (_, i) => {
     const mm = String(i + 1).padStart(2, '0'), a = `${P.desde.slice(0, 4)}-${mm}-01`, b = finDeMes(a), fechas = a <= corte ? rango(a, menor(b, corte)) : [];
-    const pa = `${y0}-${mm}-01`, pfechas = rango(pa, finDeMes(pa)), conC = fechas.filter((d) => de(actual, d) && de(actual, d).comensales !== null);
+    const pa = `${y0}-${mm}-01`, pfechas = rango(pa, finDeMes(pa));
     return { mes: a.slice(0, 7), futuro: a > hoy, parcial: fechas.length > 0 && b > corte,
       neto: fechas.length && cubiertoTodo(actual, fechas) ? suma(actual, fechas, 'comparable') : null, cuentas: fechas.length ? suma(actual, fechas, 'cuentas') - suma(actual, fechas, 'eventosCuentas') : null,
-      comensales: conC.length ? suma(actual, conC, 'comensales') : null,
+      comensales: contados(actual, fechas),
       anio: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'comparable') : null, anioNeto: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'neto') : null };
   }) : null;
   const ultimosMeses = esMes ? Array.from({ length: 12 }, (_, i) => {
     const a = mesesAtras(P.desde, 11 - i), b = finDeMes(a), fechas = a <= corte ? rango(a, menor(b, corte)) : [];
     // a month in course against the same days of it a year earlier; a whole month against the whole month
-    const pfechas = fechas.map(unAnioAntes).filter(Boolean), conC = fechas.filter((d) => de(doce, d) && de(doce, d).comensales !== null);
+    const pfechas = fechas.map(unAnioAntes).filter(Boolean);
     return { mes: a.slice(0, 7), parcial: fechas.length > 0 && b > corte,
       neto: fechas.length && cubiertoTodo(doce, fechas) ? suma(doce, fechas, 'comparable') : null,
       cuentas: fechas.length ? suma(doce, fechas, 'cuentas') - suma(doce, fechas, 'eventosCuentas') : null,
-      comensales: conC.length ? suma(doce, conC, 'comensales') : null,
+      comensales: contados(doce, fechas),
       anio: pfechas.length && cubiertoTodo(doceAntes, pfechas) ? suma(doceAntes, pfechas, 'comparable') : null };
   }) : null;
   const anioPrevio = esAnio ? (() => { const f = rango(`${y0}-01-01`, `${y0}-12-31`), vistos = f.filter((d) => previo.cubierto(d, hoy));
