@@ -56,13 +56,14 @@ test('the week so far: net of IVA, guests from dine-in checks only, tickets, and
   const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'semana', '2026-11-19', HOY, AHORA);
   assert.deepEqual({ desde: v.desde, hasta: v.hasta, corte: v.corte, enCurso: v.enCurso, anterior: v.anterior, siguiente: v.siguiente }, { desde: '2026-11-16', hasta: '2026-11-22', corte: '2026-11-22', enCurso: false, anterior: '2026-11-09', siguiente: '2026-11-23' });
   // the figure is the business without the private event; the event, its IVA and its check beside it (Eric, 24 Dec 2026)
-  assert.deepEqual(v.total, { neto: 500000, conEventos: 1000000, eventos: 500000, eventosConIva: 580000, eventosCuentas: 1, conIva: 580000, cuentas: 3, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 166667, descuentos: 110000, sinCobro: 1, propinas: 46400 });
+  assert.deepEqual(v.total, { neto: 500000, conEventos: 1000000, eventos: 500000, eventosConIva: 580000, eventosCuentas: 1, conIva: 580000, cuentas: 3, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 166667, descuentos: 110000, sinCobro: 1, propinas: 46400,
+    mesas: 2, tickets: 1, ticketMesa: 200000, ticketTicket: 100000 });   // the table and the house check against the shop ticket
   assert.equal(v.serie.length, 7);
   // beside the day's sales: who came (6 at tables, 4 of them booked; the no-show is nobody) and the weather, which is
   // the forecast service's and null when it does not answer
   const { clima: tiempo, ...sabado } = v.serie[5];
-  // the day without its private event (500,000 of the 1,000,000), the event apart
-  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 500000, comparable: 500000, eventos: 500000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
+  // the day without its private event (500,000 of the 1,000,000) nor its check, the event apart; 2 of its 3 checks tables
+  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 500000, comparable: 500000, eventos: 500000, cuentas: 3, mesas: 2, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
   assert.equal(tiempo === null || typeof tiempo.max === 'number', true); assert.equal(v.serie[0].vinieron, null);
   assert.deepEqual({ neto: v.serie[0].neto, comparable: v.serie[0].comparable, anio: v.serie[0].anio }, { neto: 0, comparable: 0, anio: 0 });                 // Monday: recorded and closed, a zero and not a gap
 });

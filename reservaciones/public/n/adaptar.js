@@ -217,16 +217,16 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const fuera = { antes: (r.horas || []).some((h) => h.hora < HORA_1 && deLaHora(h)) || undefined, despues: (r.horas || []).some((h) => h.hora > HORA_1 + HORAS_N - 1 && deLaHora(h)) || undefined };
   const dias = serie.filter(conVenta).map((d) => { const esHoy = enCurso && d.fecha === hoy;
     const c = d.clima && d.clima.max != null ? cielo(cieloDelDia(d.clima)) : null;
-    return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0,
+    return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0, mesas: d.mesas == null ? undefined : d.mesas,
       clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), cuentasHora: cuentasDe(d.fecha), hoy: esHoy || undefined }); });
   // a year: one row per month so far, against the same month of the year before
   const periodo = r.periodo || 'semana', hastaHoy = enCurso && (periodo === 'mes' || periodo === 'anio');
   if (periodo === 'anio') dias.splice(0, dias.length, ...(r.meses || []).filter((m) => !m.futuro && ((m.cuentas || 0) > 0 || (m.neto || 0) > 0)).map((m) => limpio({ fecha: `${m.mes}-01`, mes: true,
-    v: pesosDe(m.neto) || 0, anio: m.parcial ? undefined : pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, horas: horasDe(m.mes), cuentasHora: cuentasDe(m.mes), hoy: m.parcial || undefined })));
+    v: pesosDe(m.neto) || 0, anio: m.parcial ? undefined : pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, mesas: m.mesas == null ? undefined : m.mesas, horas: horasDe(m.mes), cuentasHora: cuentasDe(m.mes), hoy: m.parcial || undefined })));
   // a month: its list is the months, this one and the eleven before (Eric, 24 Dec 2026), each against the same days a year
   // earlier; the days stay for the hours and the chart
   const meses = periodo === 'mes' ? (r.meses || []).filter((m) => (m.cuentas || 0) > 0 || (m.neto || 0) > 0).map((m) => limpio({ fecha: `${m.mes}-01`, mes: true, conAnio: true,
-    v: pesosDe(m.neto) || 0, anio: pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, hoy: m.parcial || undefined })) : undefined;
+    v: pesosDe(m.neto) || 0, anio: pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, mesas: m.mesas == null ? undefined : m.mesas, hoy: m.parcial || undefined, sinCom: m.sinComensales || undefined })) : undefined;
   // a week in course: the days before today, if any sold, and the same days before
   const ayer = enCurso && !hastaHoy ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
   const cerrado = hayAyer ? { neto: pesosDe(suma(ayer, (d) => d.neto)), comparable: pesosDe(suma(ayer, (d) => (d.comparable != null ? d.comparable : d.neto))), dias: ayer.filter(conVenta).length } : undefined;
@@ -261,12 +261,14 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const conGente = serie.filter((d) => d.vinieron), neto = pesosDe(t.neto) || 0, descuentos = pesosDe(t.descuentos) || 0;
   return { VENTAS: limpio({
     periodo, desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
-    neto, conIva: pesosDe(t.conIva) || 0, cerrado, ...(meses && meses.length ? { meses } : {}),
+    neto, conIva: pesosDe(t.conIva) || 0, cerrado, ...(meses && meses.length ? { meses, parrotDesde: r.parrotDesde, comensalesDesde: r.comensalesDesde } : {}),
     eventos: t.eventos > 0 ? { neto: pesosDe(t.eventos), total: pesosDe(t.conEventos), cuentas: t.eventosCuentas || 0 } : undefined,
     // a year back is the old point of sale's total, which never had the private events: the page says so by its line
     antes: de('anterior', vs.anterior), anio: de('anio', vs.anio), anioSinEventos: true,
     comensales: t.comensales == null ? undefined : t.comensales, comensalesAntes: A && vs.comensales ? vs.comensales.antes : undefined,
-    ticket: pesosDe(t.ticketComensal), ticketAntes: pesosDe(ta.ticketComensal), cuentas: t.cuentas || 0, cuentasAntes: A ? ta.cuentas : undefined, ticketCuenta: pesosDe(t.ticketCuenta), cortesias: t.sinCobro == null ? undefined : t.sinCobro,
+    ticket: pesosDe(t.ticketComensal), ticketAntes: pesosDe(ta.ticketComensal), cuentas: t.cuentas || 0, cuentasAntes: A ? ta.cuentas : undefined, ticketCuenta: pesosDe(t.ticketCuenta),
+    // restaurant tables apart from shop and tour tickets (Eric, 24 Dec 2026); none over Wansoft days
+    ...(t.mesas == null ? {} : { mesas: t.mesas, tickets: t.tickets || 0, ticketMesa: pesosDe(t.ticketMesa), ticketTicket: pesosDe(t.ticketTicket) }), cortesias: t.sinCobro == null ? undefined : t.sinCobro,
     propinas: pesosDe(t.propinas), propinasAntes: pesosDe(ta.propinas), tarjetas: pesosDe(suma((r.pagos || []).filter((p) => /tdc|tdd|tarjeta/i.test(p.tipo)), (p) => p.monto)),
     descuentos, descuentosAntes: A ? pesosDe(ta.descuentos) || 0 : undefined, bruto: neto + descuentos, brutoAntes: A ? (pesosDe(ta.neto) || 0) + (pesosDe(ta.descuentos) || 0) : undefined,
     abiertas: r.abiertas && r.abiertas.cuentas ? { cuentas: r.abiertas.cuentas, neto: pesosDe(r.abiertas.neto) || 0 } : undefined,

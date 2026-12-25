@@ -761,9 +761,9 @@ svg { flex: none; }
       return null;
     }
   })();
-  var diaMes = (f, largo) => {
+  var diaMes = (f, largo2) => {
     const p = fecha(f);
-    return largo ? `${p.d} de ${MES2[p.m - 1]}${p.y !== hoy.y ? ` de ${p.y}` : ""}` : `${p.d} ${MES_C[p.m - 1]}`;
+    return largo2 ? `${p.d} de ${MES2[p.m - 1]}${p.y !== hoy.y ? ` de ${p.y}` : ""}` : `${p.d} ${MES_C[p.m - 1]}`;
   };
   var detalle = (r2) => {
     const o = r2.o || {}, out = { conf: o.id };
@@ -2882,7 +2882,8 @@ ${kpis()}
   var KPIS = () => [
     ["Comensales", V.comensales == null ? "\u2013" : num(V.comensales), V.comensales == null ? "sin conteo" : hay(V.comensalesAntes) ? `${delta(V.comensales, V.comensalesAntes)} contra ${V.comensalesAntes}` : "en cuentas de mesa"],
     ["Gasto por comensal", V.ticket == null ? "\u2013" : pesos(V.ticket), V.ticket == null ? "sin conteo" : hay(V.ticketAntes) ? `${delta(V.ticket, V.ticketAntes)} contra ${pesos(V.ticketAntes)}` : "la venta en mesa entre sus comensales"],
-    ["Cuentas", num(V.cuentas), V.cuentas ? `${pesos(V.ticketCuenta)} por cuenta` : ""],
+    // restaurant tables and shop or tour tickets apart where Parrot tells them (Eric, 24 Dec 2026); Wansoft did not
+    ...V.mesas == null ? [["Cuentas", num(V.cuentas), V.cuentas ? `${pesos(V.ticketCuenta)} por cuenta` : ""]] : [["Mesas", num(V.mesas), V.mesas ? `${pesos(V.ticketMesa)} por mesa` : ""], ["Tickets de tienda y tours", num(V.tickets), V.tickets ? `${pesos(V.ticketTicket)} por ticket` : ""]],
     ["Vino", pesos(vinoTotal), lineasTotal ? `${Math.round(vinoTotal / lineasTotal * 100)}% de la venta` : ""],
     ["Propinas", V.propinas == null ? "\u2013" : pesos(V.propinas), V.propinas == null ? "sin dato" : V.neto ? `${(V.propinas / V.neto * 100).toFixed(1)}% de la venta, aparte` : ""],
     ["Descuentos y cortes\xEDas", pesos(V.descuentos), V.bruto ? `${(V.descuentos / V.bruto * 100).toFixed(1)}% de la venta` : ""]
@@ -2911,11 +2912,21 @@ ${kpis()}
   var diasTabla = () => `<div class="desl"><table class="t" style="min-width: 660px">
   <thead><tr><th scope="col" style="width: 12%">${W.fila}</th><th scope="col" style="width: 11%">Clima</th><th scope="col" style="width: 31%">Venta neta</th><th scope="col" class="n" style="width: 12%">Monto</th><th scope="col" class="n" style="width: 13%">${MESES ? "Contra un a\xF1o antes" : `Contra ${ANIO_ANTES}`}</th><th scope="col" class="n" style="width: 12%">Comensales</th><th scope="col" class="n u" style="width: 9%">Cuentas</th></tr></thead>
   <tbody>
-  ${FILAS.map((d2) => `<tr><th scope="row"><div class="neg">${d2.d} ${d2.n}</div>${d2.hoy ? `<div class="sm mut">${d2.mes ? "en curso" : "hoy, en curso"}</div>` : ""}</th><td>${d2.clima ? `<div class="clima">${IC2[CLIMA3[d2.clima[0]]](16)}${d2.clima[1]}\xB0</div>` : ""}</td><td><div class="bt-t2"><span class="bt-b" style="width: ${(d2.v / maxDia2 * 100).toFixed(1)}%"></span>${hay(d2.anio) ? `<span class="bt-g" style="left: ${(d2.anio / maxDia2 * 100).toFixed(1)}%"></span>` : ""}</div></td><td class="n"><div class="neg tab">${pesos(d2.v)}</div></td><td class="n"><div class="tab">${hay(d2.anio) ? contraAnio(d2) : '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${d2.com == null ? '<span class="mut">\u2013</span>' : d2.com}</div></td><td class="n u"><div class="tab">${d2.cuentas}</div></td></tr>`).join("\n  ")}
+  ${FILAS.map((d2) => `<tr><th scope="row"><div class="neg">${d2.d} ${d2.n}</div>${d2.hoy ? `<div class="sm mut">${d2.mes ? "en curso" : "hoy, en curso"}</div>` : ""}</th><td>${d2.clima ? `<div class="clima">${IC2[CLIMA3[d2.clima[0]]](16)}${d2.clima[1]}\xB0</div>` : ""}</td><td><div class="bt-t2"><span class="bt-b" style="width: ${(d2.v / maxDia2 * 100).toFixed(1)}%"></span>${hay(d2.anio) ? `<span class="bt-g" style="left: ${(d2.anio / maxDia2 * 100).toFixed(1)}%"></span>` : ""}</div></td><td class="n"><div class="neg tab">${pesos(d2.v)}</div></td><td class="n"><div class="tab">${hay(d2.anio) ? contraAnio(d2) : '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${d2.com == null ? `<span class="mut">${d2.sinCom ? "sin contar" : "\u2013"}</span>` : d2.com}</div></td><td class="n u"><div class="tab">${d2.cuentas}</div>${d2.mesas == null ? "" : `<div class="sm mut">${d2.mesas} ${d2.mesas === 1 ? "mesa" : "mesas"}</div>`}</td></tr>`).join("\n  ")}
   </tbody>
 </table></div>`;
-  var diasTel = () => `<div>${FILAS.map((d2, i) => `<div class="dm"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="dm-1"><span class="dm-d">${d2.d} ${d2.n}${d2.clima ? `<span class="clima sm">${IC2[CLIMA3[d2.clima[0]]](15)}${d2.clima[1]}\xB0</span>` : ""}${d2.hoy ? `<span class="sm mut" style="font-weight: 400">${d2.mes ? "en curso" : "hoy, en curso"}</span>` : ""}</span><span class="fig dm-v">${pesos(d2.v)}</span></div><div class="bt-t2"><span class="bt-b" style="width: ${(d2.v / maxDia2 * 100).toFixed(1)}%"></span>${hay(d2.anio) ? `<span class="bt-g" style="left: ${(d2.anio / maxDia2 * 100).toFixed(1)}%"></span>` : ""}</div><div class="dm-2"><span>${d2.com == null ? "" : `${d2.com} ${d2.com === 1 ? "comensal" : "comensales"}, `}${d2.cuentas} ${d2.cuentas === 1 ? "cuenta" : "cuentas"}</span>${hay(d2.anio) ? `<span>${contraAnio(d2)} contra ${d2.aa ?? ANIO_ANTES}</span>` : ""}</div></div>`).join("")}</div>`;
-  var leyendaDias = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>${MESES ? "Cada mes" : W.Este}</span>${FILAS.some((d2) => hay(d2.anio)) ? `<span class="ley-i"><span style="width: 0; height: 12px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>${MESES ? "El mismo mes un a\xF1o antes" : `El mismo ${W.fila.toLowerCase()} de ${ANIO_ANTES}`}</span>` : ""}</div>`;
+  var cuentasDe = (d2) => d2.mesas == null ? `${d2.cuentas} ${d2.cuentas === 1 ? "cuenta" : "cuentas"}` : `${d2.mesas} ${d2.mesas === 1 ? "mesa" : "mesas"}, ${Math.max(0, d2.cuentas - d2.mesas)} ${d2.cuentas - d2.mesas === 1 ? "ticket" : "tickets"}`;
+  var largo = (f) => {
+    const x = fecha(f);
+    return `${x.d} de ${MES2[x.m - 1]}`;
+  };
+  var notaSinContar = () => {
+    if (!MESES || !FILAS.some((d2) => d2.sinCom) || !V.comensalesDesde) return "";
+    const hasta2 = new Date(Date.parse(`${V.comensalesDesde}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
+    return `<p class="sm mut" style="margin: 12px 0 0; line-height: 1.45">Comensales sin contar: ${V.parrotDesde ? `del ${largo(V.parrotDesde)} al ${largo(hasta2)}` : `hasta el ${largo(hasta2)}`}, Parrot anotaba una persona por mesa, as\xED que Pulso no suma los comensales de esos meses. Desde el ${largo(V.comensalesDesde)} se cuentan bien.${V.parrotDesde ? " Mesas son las cuentas de \u201CComer aqu\xED\u201D; tickets, la tienda, los tours y lo dem\xE1s para llevar. Wansoft no los separaba, por eso sus meses dicen solo cuentas." : ""}</p>`;
+  };
+  var diasTel = () => `<div>${FILAS.map((d2, i) => `<div class="dm"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="dm-1"><span class="dm-d">${d2.d} ${d2.n}${d2.clima ? `<span class="clima sm">${IC2[CLIMA3[d2.clima[0]]](15)}${d2.clima[1]}\xB0</span>` : ""}${d2.hoy ? `<span class="sm mut" style="font-weight: 400">${d2.mes ? "en curso" : "hoy, en curso"}</span>` : ""}</span><span class="fig dm-v">${pesos(d2.v)}</span></div><div class="bt-t2"><span class="bt-b" style="width: ${(d2.v / maxDia2 * 100).toFixed(1)}%"></span>${hay(d2.anio) ? `<span class="bt-g" style="left: ${(d2.anio / maxDia2 * 100).toFixed(1)}%"></span>` : ""}</div><div class="dm-2"><span style="flex: 1 1 auto; min-width: 0">${d2.com == null ? d2.sinCom ? "Comensales sin contar, " : "" : `${d2.com} ${d2.com === 1 ? "comensal" : "comensales"}, `}${cuentasDe(d2)}</span>${hay(d2.anio) ? `<span style="flex: none; white-space: nowrap; margin-left: 12px">${contraAnio(d2)} contra ${d2.aa ?? ANIO_ANTES}</span>` : ""}</div></div>`).join("")}</div>`;
+  var leyendaDias = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>${MESES ? "Cada mes" : W.Este}</span>${FILAS.some((d2) => hay(d2.anio)) ? `<span class="ley-i"><span style="width: 0; height: 12px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>${MESES ? "El mismo mes un a\xF1o antes" : `El mismo ${W.fila.toLowerCase()} de ${ANIO_ANTES}`}</span>` : ""}</div>${notaSinContar() || (FILAS.some((d2) => d2.mesas != null) ? '<p class="sm mut" style="margin: 12px 0 0; line-height: 1.45">Mesas: cuentas de \u201CComer aqu\xED\u201D. Tickets: tienda, tours y lo dem\xE1s para llevar.</p>' : "")}`;
   var puente2 = (T6, { tel: tel2 = false, detalle: detalle2 = false } = {}) => {
     const filas7 = V.lineas.filter((l) => l.v || l.antes).map((l) => ({ e: l.n, d: l.v - (l.antes || 0), de: l.antes || 0, a: l.v }));
     if (V.descuentos || V.descuentosAntes) filas7.push({ e: `${(V.descuentos || 0) >= (V.descuentosAntes || 0) ? "M\xE1s" : "Menos"} descuentos y cortes\xEDas`, d: -((V.descuentos || 0) - (V.descuentosAntes || 0)), de: V.descuentosAntes || 0, a: V.descuentos || 0 });

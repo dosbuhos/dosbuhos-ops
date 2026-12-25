@@ -30,8 +30,14 @@ const mesesAtras = (d, n) => { const y = Number(d.slice(0, 4)), m = Number(d.sli
 /** A month row's guests only when every day with checks counted them: a sum of the counted days alone reads as the month's
  *  (Eric, 24 Dec 2026: August said 458 guests, only 1–9 August from Wansoft; Parrot's counts before COMENSALES_DESDE are
  *  one per table, so those days carry none). */
-const contados = (S, fechas) => { const dia = (d) => S.dias.get(d), con = fechas.filter((d) => (dia(d)?.cuentas || 0) > 0);
-  return con.length && con.every((d) => dia(d).comensales !== null) ? con.reduce((a, d) => a + dia(d).comensales, 0) : null; };
+const contados = (S, fechas, campo = 'comensales') => { const dia = (d) => S.dias.get(d), con = fechas.filter((d) => (dia(d)?.cuentas || 0) > 0);
+  return con.length && con.every((d) => dia(d)[campo] != null) ? con.reduce((a, d) => a + dia(d)[campo], 0) : null; };
+/** Tables (Parrot's dine-in checks) and the other tickets (shop, tours at the counter), with what each averaged. */
+const mesasYTickets = (S, fechas, cuentas, netoParrot) => {
+  const mesas = contados(S, fechas, 'mesas'); if (mesas === null) return { mesas: null, tickets: null };
+  const netoMesas = contados(S, fechas, 'netoMesas') || 0, tickets = Math.max(0, cuentas - mesas);
+  return { mesas, tickets, ticketMesa: mesas ? Math.round(netoMesas / mesas) : null, ticketTicket: tickets ? Math.round(Math.max(0, netoParrot - netoMesas) / tickets) : null };
+};
 const unAnioAntes = (d) => (d.slice(5) === '02-29' ? null : `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
 /** Closed days (Monday and Tuesday) may sit between the last Wansoft day and the first Parrot day. */
 const HUECO_MAX = 4;
@@ -86,18 +92,19 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy,
   const [parrot, eventos, historia, tramo] = await Promise.all([
     todos(db, `SELECT local_date AS d, COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(total_minor) AS con_iva, SUM(discounts_minor) AS descuentos,
         SUM(CASE WHEN total_minor = 0 THEN 1 ELSE 0 END) AS sin_cobro,
-        SUM(CASE WHEN order_type = 'DINE_IN' THEN ${comensalesSql()} END) AS comensales, SUM(CASE WHEN order_type = 'DINE_IN' THEN total_minor - taxes_minor ELSE 0 END) AS neto_mesa
+        SUM(CASE WHEN order_type = 'DINE_IN' THEN ${comensalesSql()} END) AS comensales, SUM(CASE WHEN order_type = 'DINE_IN' THEN total_minor - taxes_minor ELSE 0 END) AS neto_mesa,
+        SUM(CASE WHEN order_type = 'DINE_IN' THEN 1 ELSE 0 END) AS mesas
       FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, hasta),
     todos(db, eventosSql, CATEGORIA_EVENTOS, CATEGORIA_EVENTOS, desde, hasta, CATEGORIA_EVENTOS),
     todos(db, 'SELECT local_date AS d, orders AS cuentas, guests AS comensales, net_minor AS neto, total_minor AS con_iva, dine_in_net_minor AS neto_mesa, discounts_minor AS descuentos FROM pos_daily_history WHERE local_date BETWEEN ? AND ?', desde, hasta),
     db.prepare('SELECT MIN(local_date) AS a, MAX(local_date) AS b FROM pos_daily_history').first(),
   ]);
   const dias = new Map();
-  for (const r of historia) if (!parrotDesde || r.d < parrotDesde) dias.set(r.d, { neto: n(r.neto), comparable: n(r.neto), conIva: n(r.con_iva), cuentas: n(r.cuentas), comensales: r.comensales === null ? null : n(r.comensales), netoMesa: n(r.neto_mesa), descuentos: n(r.descuentos), sinCobro: null, fuente: 'wansoft' });
+  for (const r of historia) if (!parrotDesde || r.d < parrotDesde) dias.set(r.d, { neto: n(r.neto), comparable: n(r.neto), conIva: n(r.con_iva), cuentas: n(r.cuentas), comensales: r.comensales === null ? null : n(r.comensales), netoMesa: n(r.neto_mesa), mesas: null, netoMesas: null, descuentos: n(r.descuentos), sinCobro: null, fuente: 'wansoft' });
   const ev = new Map(eventos.map((r) => [r.d, r]));
   for (const r of parrot) {
     const neto = n(r.neto), fiable = r.d >= COMENSALES_DESDE, e = ev.get(r.d), en = Math.min(neto, n(e && e.neto));
-    dias.set(r.d, { neto, comparable: neto - en, eventos: en, eventosConIva: n(e && e.con_iva), eventosCuentas: n(e && e.cuentas), conIva: n(r.con_iva), cuentas: n(r.cuentas), comensales: fiable && r.comensales !== null ? n(r.comensales) : null,
+    dias.set(r.d, { neto, comparable: neto - en, eventos: en, eventosConIva: n(e && e.con_iva), eventosCuentas: n(e && e.cuentas), conIva: n(r.con_iva), cuentas: n(r.cuentas), mesas: n(r.mesas), netoMesas: n(r.neto_mesa), comensales: fiable && r.comensales !== null ? n(r.comensales) : null,
       netoMesa: fiable ? n(r.neto_mesa) : null, descuentos: n(r.descuentos), sinCobro: n(r.sin_cobro), fuente: 'parrot' });
   }
   // Prepayments, up to today, on every day: the money no Parrot check holds goes into the day and into "comparable",
@@ -108,7 +115,7 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy,
     for (const [d, x] of pre) {
       const exp = Math.round(n(x.exp) / 1.16), coc = Math.round(n(x.cocina) / 1.16);
       if (!exp && !coc) continue;
-      const D = dias.get(d) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, comensales: d >= COMENSALES_DESDE ? 0 : null, netoMesa: d >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: parrotDesde && d >= parrotDesde ? 'parrot' : 'wansoft' };
+      const D = dias.get(d) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, mesas: parrotDesde && d >= parrotDesde ? 0 : null, netoMesas: parrotDesde && d >= parrotDesde ? 0 : null, comensales: d >= COMENSALES_DESDE ? 0 : null, netoMesa: d >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: parrotDesde && d >= parrotDesde ? 'parrot' : 'wansoft' };
       D.neto += exp + coc; D.comparable += exp + coc; D.conIva += n(x.exp) + n(x.cocina); D.prepagoExp = exp; D.prepagoCocina = coc; D.prepagoItems = x.items || {};
       dias.set(d, D);
     }
@@ -184,7 +191,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     const pa = `${y0}-${mm}-01`, pfechas = rango(pa, finDeMes(pa));
     return { mes: a.slice(0, 7), futuro: a > hoy, parcial: fechas.length > 0 && b > corte,
       neto: fechas.length && cubiertoTodo(actual, fechas) ? suma(actual, fechas, 'comparable') : null, cuentas: fechas.length ? suma(actual, fechas, 'cuentas') - suma(actual, fechas, 'eventosCuentas') : null,
-      comensales: contados(actual, fechas),
+      comensales: contados(actual, fechas), mesas: contados(actual, fechas, 'mesas'),
       anio: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'comparable') : null, anioNeto: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'neto') : null };
   }) : null;
   const ultimosMeses = esMes ? Array.from({ length: 12 }, (_, i) => {
@@ -194,7 +201,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     return { mes: a.slice(0, 7), parcial: fechas.length > 0 && b > corte,
       neto: fechas.length && cubiertoTodo(doce, fechas) ? suma(doce, fechas, 'comparable') : null,
       cuentas: fechas.length ? suma(doce, fechas, 'cuentas') - suma(doce, fechas, 'eventosCuentas') : null,
-      comensales: contados(doce, fechas),
+      comensales: contados(doce, fechas), sinComensales: contados(doce, fechas) === null && suma(doce, fechas, 'cuentas') > 0, mesas: contados(doce, fechas, 'mesas'),
       anio: pfechas.length && cubiertoTodo(doceAntes, pfechas) ? suma(doceAntes, pfechas, 'comparable') : null };
   }) : null;
   const anioPrevio = esAnio ? (() => { const f = rango(`${y0}-01-01`, `${y0}-12-31`), vistos = f.filter((d) => previo.cubierto(d, hoy));
@@ -208,7 +215,8 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const serie = esAnio ? [] : rango(P.desde, P.hasta).map((d) => {
     const x = de(actual, d), y = de(antes, sumarDias(d, -ANIO)), z = de(actual, sumarDias(d, -P.atras));
     const visto = actual.cubierto(d, hoy), t = tiempo.get(d), v = vino.get(d);
-    return { fecha: d, futuro: d > hoy, neto: visto ? x?.comparable ?? 0 : null, comparable: visto ? x?.comparable ?? 0 : null, ...(visto && x?.eventos ? { eventos: x.eventos } : {}), cuentas: visto ? x?.cuentas ?? 0 : null, comensales: x ? x.comensales : visto && d >= COMENSALES_DESDE ? 0 : null,
+    return { fecha: d, futuro: d > hoy, neto: visto ? x?.comparable ?? 0 : null, comparable: visto ? x?.comparable ?? 0 : null, ...(visto && x?.eventos ? { eventos: x.eventos } : {}), cuentas: visto ? (x?.cuentas ?? 0) - (x?.eventosCuentas ?? 0) : null,
+      mesas: x ? x.mesas ?? null : visto && actual.parrotDesde && d >= actual.parrotDesde ? 0 : null, comensales: x ? x.comensales : visto && d >= COMENSALES_DESDE ? 0 : null,
       anterior: actual.cubierto(sumarDias(d, -P.atras), hoy) ? z?.comparable ?? 0 : null, anio: antes.cubierto(sumarDias(d, -ANIO), hoy) ? y?.comparable ?? 0 : null,
       clima: t && t.max != null ? { codigo: t.codigo, max: t.max, servicio: t.servicio ?? cieloDeServicio(t.horas) } : null, vinieron: v ? { total: v.total, conReserva: v.conReserva, sinReserva: v.sinRest + v.sinTours } : null };
   });
@@ -301,7 +309,10 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     // the figure is the business without events; the events, with their IVA and checks, beside it, and the total with them
     total: { neto: dias.length ? comparable : null, conEventos: dias.length ? neto : null, eventos, eventosConIva: evConIva, eventosCuentas: evCuentas,
       conIva: suma(actual, dias, 'conIva') - evConIva, cuentas: cuentas - evCuentas, comensales, sinConteo, ticketComensal: comensales ? Math.round(netoMesa / comensales) : null,
-      ticketCuenta: cuentas - evCuentas ? Math.round((comparable - prepExp - prepCoc) / (cuentas - evCuentas)) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
+      ticketCuenta: cuentas - evCuentas ? Math.round((comparable - prepExp - prepCoc) / (cuentas - evCuentas)) : null,
+      // restaurant tables apart from shop and tour tickets (Eric, 24 Dec 2026): Parrot's "Comer aquí" checks against the rest;
+      // Wansoft did not tell them apart, so a period with Wansoft days has none
+      ...mesasYTickets(actual, dias, cuentas - evCuentas, comparable - prepExp - prepCoc), descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
       propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null },
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
     serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}), ...(esMes ? { meses: ultimosMeses } : {}),

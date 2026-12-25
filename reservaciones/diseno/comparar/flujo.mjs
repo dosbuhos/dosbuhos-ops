@@ -56,7 +56,9 @@ const deVarias = (ws, periodo, desde, hasta, hoy) => { const dias = ws.flatMap((
     return { mes: `2026-${mm}`, futuro: `2026-${mm}-01` > hoy, parcial: mm === hoy.slice(5, 7), neto: xs.length ? xs.reduce((a, x) => a + x.neto, 0) : null, cuentas: xs.length ? xs.reduce((a, x) => a + x.cuentas, 0) : null, comensales: null, anio: null }; })
     // a month: this month and the eleven before it (24 Dec 2026), the real weeks for December and months shaped like them before
     : periodo === 'mes' ? Array.from({ length: 12 }, (_, i) => { const mm = String(i + 1).padStart(2, '0'), real = mm === '12', v = real ? neto : Math.round(neto * (1.6 + 0.12 * ((i * 7) % 5))), c = real ? cuentas : Math.round(cuentas * 1.8);
-      return { mes: `2026-${mm}`, parcial: real && hoy < hasta, neto: v, cuentas: c, comensales: real ? com || null : Math.round(c * 1.6), anio: Math.round(v * (0.78 + 0.04 * (i % 4))) }; }) : null;
+      // August to November: Parrot before the trusted date, no guest count (as the server says it)
+      const sin = i >= 7 && i <= 10;
+      return { mes: `2026-${mm}`, parcial: real && hoy < hasta, neto: v, cuentas: c, comensales: sin ? null : real ? com || null : Math.round(c * 1.6), sinComensales: sin, mesas: i >= 7 ? Math.round(c * 0.64) : null, anio: Math.round(v * (0.78 + 0.04 * (i % 4))) }; }) : null;
   return { ...base, periodo, desde, hasta, corte: hoy < hasta ? hoy : hasta, anterior: periodo === 'mes' ? '2026-11-01' : '2025-01-01', siguiente: periodo === 'mes' ? '2027-01-01' : '2027-01-01', atras: periodo === 'mes' ? 28 : 364,
     enCurso: hoy <= hasta, total: { ...base.total, neto, conIva: Math.round(neto * 1.16), cuentas, comensales: com || null, ticketComensal: com ? Math.round(neto / com) : null, ticketCuenta: cuentas ? Math.round(neto / cuentas) : null, eventos: 0 },
     vs: { anterior: null, anio: null, comensales: null }, serie: periodo === 'anio' ? [] : dias, meses, horas: ws.flatMap((w) => w.horas).filter((h) => h.fecha >= desde && h.fecha <= hasta), abiertas: null }; };
@@ -455,7 +457,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await v.p.evaluate(() => { location.hash = '#/ventas/dia/2026-12-09'; }); await v.espera('#/ventas/dia/2026-12-09'); await tocar(v.p, 'button[aria-label="Día anterior"]'); await v.espera('#/ventas/dia/2026-12-06');
   ok((await v.lee()).hash === '#/ventas/dia/2026-12-06', 'I0d del miércoles 9, la flecha salta lunes y martes (cerrado) al domingo 6');
   await tocar(v.p, '[aria-label="Periodo"] button', 'Mes'); await v.espera('#/ventas/mes/2026-12-06'); s = await v.lee();
-  ok(/Diciembre de 2026/.test(s.h1) && /venta neta en lo que va del mes/.test(s.texto) && /Los últimos doce meses/.test(s.texto) && /ene 2026/.test(s.texto) && /dic 2026/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0e Mes, el de ese día, con sus meses: ${s.hash} | ${s.h1}`);
+  ok(/Diciembre de 2026/.test(s.h1) && /venta neta en lo que va del mes/.test(s.texto) && /Los últimos doce meses/.test(s.texto) && /ene 2026/.test(s.texto) && /dic 2026/.test(s.texto) && /sin contar/.test(s.texto) && /Parrot anotaba una persona por mesa/.test(s.texto) && /\d+ mesas/.test(s.texto) && /Tickets|tickets/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0e Mes, el de ese día, con sus meses: ${s.hash} | ${s.h1}`);
   await tocar(v.p, '[aria-label="Periodo"] button', 'Año'); await v.espera('#/ventas/anio'); s = await v.lee();
   ok(/^2026$/.test(s.h1.trim()) && /venta neta en lo que va del año/.test(s.texto) && /Los meses/.test(s.texto) && /Mes/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I0f Año: ${s.hash} | ${s.h1}`);
   await v.p.evaluate(() => { location.hash = '#/ventas/semana/2026-12-07'; }); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); await v.foto('ventas-pc');
