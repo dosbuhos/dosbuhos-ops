@@ -90,7 +90,12 @@ export const sinReservaEnMesa = walkins.filter((w) => !w.salio);
 export const avance = { llegaron: hoy.llegaron, porLlegar: hoy.porLlegar, sinReserva: hoy.sinReserva - hoy.llegaronWalk, total: hoy.esperadas };
 // Booked covers by hour, for the brief.
 const horaDe = (r) => Math.floor(r.t / 60), desdeH = Math.min(11, ...vivas.map(horaDe)), hastaH = Math.max(17, ...vivas.map(horaDe));
-export const porHora = Array.from({ length: hastaH - desdeH + 1 }, (_, i) => desdeH + i).map((h) => { const rs = vivas.filter((r) => Math.floor(r.t / 60) === h); return { h, p: personas(rs), n: rs.length }; });
+const horasDe = (lista) => Array.from({ length: hastaH - desdeH + 1 }, (_, i) => desdeH + i).map((h) => { const rs = lista.filter((r) => Math.floor(r.t / 60) === h); return { h, p: personas(rs), n: rs.length }; });
+export const porHora = horasDe(vivas);
+// the restaurant (picnics included) apart from tours and tastings, each by hour (Eric, 27 Dec 2026: "A picnic is restaurant";
+// "just call it restaurant"): it is the restaurant's load that matters, the tours run on the guides
+export const esTour = (r) => r.tipo === 'visita' || r.tipo === 'cata';
+export const porHoraRest = horasDe(vivas.filter((r) => !esTour(r))), porHoraTour = horasDe(vivas.filter(esTour));
 export const otrosDias = [
   { cuando: 'Mañana', txt: '2 reservaciones del domingo siguen sin confirmar. Escríbeles hoy.' },
   { cuando: 'Más adelante', txt: '<b>3 grupos sin teléfono</b> y sin confirmar, 37 personas: Grupo Ficticio (25 dic, 10), Empresa Inventada (30 dic, 8) y Huésped sin nombre (6 ene, 19). Consigue los números con tiempo.' },

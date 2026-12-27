@@ -868,10 +868,14 @@ svg { flex: none; }
   var horaDe = (r2) => Math.floor(r2.t / 60);
   var desdeH = Math.min(11, ...vivas2.map(horaDe));
   var hastaH = Math.max(17, ...vivas2.map(horaDe));
-  var porHora = Array.from({ length: hastaH - desdeH + 1 }, (_, i) => desdeH + i).map((h2) => {
-    const rs = vivas2.filter((r2) => Math.floor(r2.t / 60) === h2);
+  var horasDe = (lista3) => Array.from({ length: hastaH - desdeH + 1 }, (_, i) => desdeH + i).map((h2) => {
+    const rs = lista3.filter((r2) => Math.floor(r2.t / 60) === h2);
     return { h: h2, p: personas(rs), n: rs.length };
   });
+  var porHora = horasDe(vivas2);
+  var esTour = (r2) => r2.tipo === "visita" || r2.tipo === "cata";
+  var porHoraRest = horasDe(vivas2.filter((r2) => !esTour(r2)));
+  var porHoraTour = horasDe(vivas2.filter(esTour));
   var min2 = (hhmm2) => Number(hhmm2.slice(0, 2)) * 60 + Number(hhmm2.slice(3));
   var ESTANCIA2 = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
   var ORDEN2 = MESAS;
@@ -1859,11 +1863,18 @@ svg { flex: none; }
       return [r2.alto ? `Alto consumo, ${k.pp} por persona.` : "", u && u.length ? `La \xFAltima vez: ${u.join(" y ")}.` : ""].filter(Boolean).join(" ");
     };
     const deCasaG = grupo("corazon", "Clientes de casa", casa.length, `${casa.slice(0, 3).map((r2) => fila8(r2, deCasa(r2), `${r2.visitas + 1}\xAA visita, ${r2.hora}`)).join("")}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? "Y uno m\xE1s que ya nos conoce" : `Y ${casa.length - 3} m\xE1s que ya nos conocen`}: ${casa.slice(3).map((r2) => r2.apellido).join(", ")}.</p>` : ""}`);
-    const max = Math.max(0, ...porHora.map((x) => x.p)), de2 = (r2, ks) => (r2.senales.find((s3) => ks.includes(s3.k)) || {}).t || "";
+    const max = Math.max(0, ...porHoraRest.map((x) => x.p), ...porHoraTour.map((x) => x.p)), maxR3 = Math.max(0, ...porHoraRest.map((x) => x.p));
+    const barras4 = (titulo, ph, m3) => {
+      const tot3 = ph.reduce((a, x) => a + x.p, 0);
+      if (!tot3) return "";
+      return `<div style="margin: 0 0 12px"><div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 650; margin: 0 0 6px"><span>${titulo}</span><span class="tab" style="font-weight: 400">${tot3} ${tot3 === 1 ? "persona" : "personas"}</span></div>
+      <div class="hh" role="img" aria-label="${titulo}, personas con reservaci\xF3n por hora: ${ph.map((x) => `${x.h}:00, ${x.p}`).join("; ")}">${ph.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${m3 && x.p === m3 ? " hh-max" : ""}" style="width: ${(m3 ? x.p / m3 * 100 : 0).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p ? `${x.p} en ${x.n} ${x.n === 1 ? "mesa" : "mesas"}` : "\u2013"}</span></div>`).join("")}</div></div>`;
+    };
+    const de2 = (r2, ks) => (r2.senales.find((s3) => ks.includes(s3.k)) || {}).t || "";
     return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC2.reloj(16)}<span>Cu\xE1ndo llegan los que reservaron</span></h3>
-    <div class="hh" role="img" aria-label="Personas con reservaci\xF3n por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join("; ")}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${max && x.p === max ? " hh-max" : ""}" style="width: ${(max ? x.p / max * 100 : 0).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? "mesa" : "mesas"}</span></div>`).join("")}</div>
-    <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : "Nadie ha reservado."}${!hoy2.sinReserva ? "" : hoy2.tardias ? ` Suelen llegar unas ${hoy2.sinReserva} personas m\xE1s que a\xFAn no reservan.` : ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva} personas m\xE1s.`}</p></section>
+    ${barras4("Restaurante", porHoraRest, max)}${barras4("Tours y degustaciones", porHoraTour, max)}
+    <p class="br-x" style="padding-bottom: 10px">${maxR3 ? `La hora fuerte del restaurante es ${horaDicha(porHoraRest.find((x) => x.p === maxR3).h)}.` : max ? "En el restaurante nadie ha reservado." : "Nadie ha reservado."}${!hoy2.sinReserva ? "" : hoy2.tardias ? ` Suelen llegar unas ${hoy2.sinReserva} personas m\xE1s que a\xFAn no reservan.` : ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva} personas m\xE1s.`}</p></section>
   ${grupo("alergia", "Alergias y dietas", alergias.length, alergias.map((r2) => fila8(r2, r2.pide)).join(""), true)}
   ${grupo("pastel", "Celebran", celebran2.length, celebran2.map((r2) => fila8(r2, de2(r2, ["cumple", "aniv"]))).join(""))}
   ${grupo("grupo", "Mesas de 6 o m\xE1s", grandes2.length, grandes2.map((r2) => fila8(r2, de2(r2, ["nota"]), `${r2.personas} personas, ${r2.hora}${r2.mesa ? `, ${r2.mesa}` : ""}`)).join(""))}

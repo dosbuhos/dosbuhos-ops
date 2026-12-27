@@ -1041,3 +1041,9 @@ where Parrot tells them apart (Eric, 24 Dec 2026): "mesas" are its "Comer aquí"
 at the counter, other take-away), each with its average (`ticketMesa`, `ticketTicket`); the figures show "Mesas" and
 "Tickets de tienda y tours" instead of "Cuentas", and each row "X mesas, Y tickets". Wansoft did not split them, so its
 days and months keep plain checks, and a note under the list says why.
+
+## Reservas: arrivals by hour, restaurant apart from tours (27 Dec 2026)
+
+"Cuándo llegan los que reservaron" shows two charts on one scale: "Restaurante" (restaurant tables and picnics; Eric:
+"A picnic is restaurant", "just call it restaurant") and "Tours y degustaciones" (bookings of type visita or cata). The
+sentence under them names the restaurant's busiest hour. `porHoraRest` and `porHoraTour` in `diseno/kit/u/r-datos.mjs`.
