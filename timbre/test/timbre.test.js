@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { entorno, siembra } from './entorno.mjs';
 import worker from '../src/worker.js';
 import { urlSegura, limiteDe, atajo, whatsapp } from '../src/comun.js';
+import { montoReembolso } from '../public/reglas.js';
 import { liga, mandaResumen } from '../src/resumen.js';
 import { leer, dondePedir, intentar, guardaXML } from '../src/proceso.js';
 import { delPedido, revisaContabilidad } from '../src/contabilidad.js';
@@ -278,4 +279,9 @@ test('TotalGas: la portada impresa lleva al portal de su estación; el portal de
 test('Picachos queda urgente solo, con 72 horas desde la hora del ticket, aunque diga mes actual', async () => {
   const env = entorno({ ANTHROPIC_API_KEY: 'k' }); await siembra(env, [{ canal: 'fisico', estado: 'leyendo', foto_key: 'f.jpg', nombre: 'Eric', creado: Date.parse('2026-12-22T15:30:00-06:00') }]); await env.ARCHIVO.put('f.jpg', new Uint8Array(900), { httpMetadata: { contentType: 'image/jpeg' } });
   await conLectura({ comercio: 'SMA Picachos', fecha: '2026-12-22', hora: '14:42', total: 1080.49, dias_para_facturar: 9 }, () => leer(env, 1)); const t = await fila(env, 1); assert.deepEqual([t.plazo, t.vence, t.limite], ['72', 1798231320000, '2026-12-25']);
+});
+
+test('se devuelve lo que se cargó a la tarjeta, con propina o solo una parte de la cuenta', () => {
+  const t = { total: 8270, pago: 'persona', personal: 0, parte: 0, devolver: 0 };
+  assert.equal(montoReembolso(t), 8270); assert.equal(montoReembolso({ ...t, devolver: 5198 }), 5198); assert.equal(montoReembolso({ ...t, pago: 'empresa', devolver: 5198 }), 0);
 });

@@ -1,6 +1,7 @@
 // Rules the server and the phone share, so a change made without signal looks the same as it will once it is saved.
 export const numero = (v) => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n >= 0 && n < 1e8 ? Math.round(n * 100) / 100 : null; };
-export const montoReembolso = (t) => (t.total == null ? 0 : Math.round((t.personal ? t.total : t.pago === 'persona' ? t.total - (t.parte || 0) : t.parte || 0) * 100) / 100);
+/** devolver: what was really charged to that person's card, when it is not the ticket's total (tip included, or somebody else paid a part). */
+export const montoReembolso = (t) => (t.devolver > 0 && t.pago === 'persona' && !t.personal ? t.devolver : t.total == null ? 0 : Math.round((t.personal ? t.total : t.pago === 'persona' ? t.total - (t.parte || 0) : t.parte || 0) * 100) / 100);
 export const debe = (t) => t.pago !== 'persona';                       // true: the person owes the company
 export function reembolsoDe(t) { if (t.reembolso === 'pagado') return 'pagado'; const p = !!t.personal || t.parte > 0; return (t.pago === 'persona' && !t.personal) || (t.pago === 'empresa' && p) ? 'pendiente' : ''; }
 export const MARCAS = { pedida: ['pedida', 'La pidió a mano.'], sin_factura: ['sin_factura', 'Se queda sin factura.'], manual: ['manual', 'La regresó a pendientes.'], espera: ['espera', 'Se deja en espera.'], distinto: ['manual', 'No es repetido.'] };
