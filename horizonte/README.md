@@ -135,3 +135,11 @@ Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or l
 
 ## v85: coloured tasks on the phone hour grid
 - A plain-card rule on the phone hour grid outranked the task colour, so a red task showed only a red checkbox. It now keeps the colour bar and tint there too; the tint is a little stronger everywhere (10%, 12% on the phone grid).
+
+## v86: habits
+- New record kind `habit` (server `KINDS` includes it). Fields: name, emoji, color, freq (`day` | `days` | `week`), days (Mon = 0), per (times a week), goal (`once` | `count` | `min`), target, remind (HH:MM), archived, del. Each day's progress is its own field `d<YYYY-MM-DD>`, so logs merge per day.
+- Phone: a row of rings under the week strip on today (Hours). Tap logs (yes/no toggles, minutes fill to the goal, counts add one); hold for an exact amount or undo. When everything due is done it shrinks to one line. The + sheet has a "Log a habit" row.
+- Habits page: grid menu → Habits (phone screen; a sheet on the computer). Streaks and the last two weeks; tap a habit to edit, archive or delete.
+- Computer: "Habits today" at the top of the lists panel; right-click a habit to adjust.
+- Reminders: the 5-minute cron sends a push at a habit's reminder time when it is due and not done (devices with alerts on).
+- Habits never count toward Inbox or Late.

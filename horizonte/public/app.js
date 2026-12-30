@@ -118,20 +118,20 @@ const clockAP = (t) => { const n = toMin(t), h = Math.floor(n / 60) % 24; return
 
 // ── data ──────────────────────────────────────────────────────
 const S = {
-  tasks: new Map(), boards: new Map(),
+  tasks: new Map(), boards: new Map(), habits: new Map(),
   prefs: { dayStart: '09:00', dayEnd: '18:00', cap: 3 },
   outbox: [], cursor: 0, me: store.get('me', null), setup: true, net: 'idle', lastSync: 0, undo: [],
   ui: Object.assign({ zoom: 'days', anchor: null, hday: null, src: 'inbox', sort: 'manual', mtab: 'hours', mzoom: 'days', manchor: null, board: null, open: {} }, store.get('ui', {})),
 };
 // Phone tabs used to be today/plan/boards/inbox; map a stored one onto the new bar. The hours view always opens on today.
-{ const m = { today: 'hours', plan: S.ui.mzoom || 'days', boards: 'hours', board: 'hours' }; if (m[S.ui.mtab]) S.ui.mtab = m[S.ui.mtab]; S.ui.mday = todayK(); S.ui.board = null; }
+{ const m = { today: 'hours', plan: S.ui.mzoom || 'days', boards: 'hours', board: 'hours', habits: 'hours' }; if (m[S.ui.mtab]) S.ui.mtab = m[S.ui.mtab]; S.ui.mday = todayK(); S.ui.board = null; }
 const device = store.get('device', null) || (() => { const d = Math.random().toString(36).slice(2, 8); store.set('device', d); return d; })();
 let lastMs = 0, ctr = 0;
 function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; } else ctr++; return `${lastMs.toString(36).padStart(9, '0')}.${ctr.toString(36).padStart(3, '0')}.${device}`; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 85;
+const BUILD = 86;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -154,7 +154,7 @@ async function loadAll() {
     S.outbox = S.outbox.filter(o => !(o.k === 'task' && timeOnly(o.f))); store.set('purge65', true); }
   S.cursor = (await tx('meta', 'readonly', s => s.get('cursor'))) || 0;
 }
-function mapOf(k) { return k === 'task' ? S.tasks : k === 'board' ? S.boards : null; }
+function mapOf(k) { return k === 'task' ? S.tasks : k === 'board' ? S.boards : k === 'habit' ? S.habits : null; }
 function setLocal(k, id, d) { if (k === 'pref') { if (id === 'main') Object.assign(S.prefs, d); return; } const m = mapOf(k); if (m) m.set(id, { ...d, id }); }
 function getLocal(k, id) { return k === 'pref' ? S.prefs : mapOf(k)?.get(id); }
 const persistRec = (k, id) => { const d = { ...getLocal(k, id) }; delete d.id; return tx('rec', 'readwrite', s => s.put({ k, id, d }, `${k}:${id}`)); };
@@ -483,6 +483,7 @@ function renderPanel() {
     const boards = boardsSorted().map(b => row('b:' + b.id, b.name, boardTasks(b.id).filter(isOpen).length || '', 'board:' + b.id)).join('');
     if (S.ui.q) return `<aside class="panel" aria-label="Search">${banner}${searchBox('q')}${searchResults(false)}</aside>`;
     return `<aside class="panel" aria-label="Task lists">${banner}${searchBox('q')}
+${deskHabits()}
 <div class="navgroup">${row('inbox', 'Inbox', inboxCount() || '', 'board:')}${ov ? row('overdue', 'Overdue', ov) : ''}${row('week', 'This week', wk || '')}${mo ? row('month', 'This month', mo) : ''}</div>
 <div class="navhead"><span class="eyebrow">Boards</span><button class="link" data-act="newboard">+ New board</button></div>
 <div class="navgroup">${boards}</div>
@@ -747,7 +748,7 @@ const MG = 56; // px per hour on the phone grid
 function renderMobile() {
   const tab = S.ui.mtab, n = inboxCount(), nl = lateTasks().length;
   if (['days', 'weeks', 'months', 'quarters', 'years', 'horizons'].includes(tab)) S.ui.mzoom = tab;
-  let main = tab === 'inbox' ? mInbox() : tab === 'late' ? mLate() : tab === 'board' ? mBoards() : tab === 'hours' ? mHours() : mPlan();
+  let main = tab === 'inbox' ? mInbox() : tab === 'late' ? mLate() : tab === 'board' ? mBoards() : tab === 'habits' ? mHabits() : tab === 'hours' ? mHours() : mPlan();
   const sb = (runPill(true) || '') + (signinBanner() || (!navigator.onLine ? `<div class="banner off"><span>Offline · changes are saved here and sync when you’re back</span></div>` : ''));
   if (sb) main = main.replace('<main class="mm"', `<div style="padding:10px 16px 0">${sb}</div><main class="mm"`);
   // One ribbon with every view; it scrolls sideways and the current tab is kept in view after each render.
@@ -785,7 +786,7 @@ function mHours() {
   body += `<div class="hgrid"><div class="gutter" aria-hidden="true">${gutter}</div>${gridHTML(k, MG, h0, h1, { mobile: true, edge: 3, skipOpen: past })}</div>`;
   const title = `<button class="tdy ${k === t ? 'cur' : ''}" data-act="mtoday" ${k === t ? 'aria-current="date"' : ''}>Today</button><span class="date">${MON[d.getMonth()]} ${d.getDate()}, ${DOW[d.getDay()]}</span>`;
   const right = `<button class="plain" aria-label="In review" data-act="summary" data-k="${k}">${I.chart}</button><button class="plain" data-sync aria-label="Sync status" data-act="settings"></button>`;
-  return `<header class="mh hours">${mtop(title, right)}${weekStrip(k)}</header>
+  return `<header class="mh hours">${mtop(title, right)}${weekStrip(k)}${k === t ? habitRow(k) : ''}</header>
 <main class="mm" data-list="hours" data-swipe="day" data-k="${k}">${body}</main>`;
 }
 function mDoneToggle(key, done) {
@@ -849,7 +850,7 @@ const boardRows = () => boardsSorted().map((x, i) => `<button class="rowlink" da
 function menuSheet() {
   openSheet(`<div class="grab"></div><div class="sheettitle" style="display:flex;justify-content:space-between;align-items:center">Boards<button class="link" style="font-size:14px" data-act="newboard">New board</button></div>
 <div class="rows">${boardRows()}</div>
-<div class="rows" style="margin-top:14px"><button class="rowlink" data-act="summary" data-k="${todayK()}"><span>In review</span><span class="n"></span>${I.chev}</button><button class="rowlink" data-act="settings"><span>Settings</span><span class="n" data-sync></span>${I.chev}</button></div>`, { menu: true });
+<div class="rows" style="margin-top:14px"><button class="rowlink" data-act="openhabits"><span>Habits</span><span class="n">${habitsList().length || ''}</span>${I.chev}</button><button class="rowlink" data-act="summary" data-k="${todayK()}"><span>In review</span><span class="n"></span>${I.chev}</button><button class="rowlink" data-act="settings"><span>Settings</span><span class="n" data-sync></span>${I.chev}</button></div>`, { menu: true });
 }
 // Phone: the Pinned group that leads Inbox, Late and each board.
 const mPins = (label, n) => { const pins = byTag(sortList(pinnedTasks(), S.ui.sort)); return pins.length ? `<div class="pingroup"><div class="pinhead">${I.pin(12)}Pinned · ${pins.length}</div><div class="stack">${pins.map(t => mcard(t, { meta: t.when ? whenText(t) : undefined })).join('')}</div></div>${n ? `<div class="pinhead rest">${esc(label)} · ${n}</div>` : ''}` : ''; };
@@ -861,6 +862,124 @@ function mInbox() {
   if (S.ui.q) body = searchResults(true);
   return `<header class="mh">${mtop(`<span class="date">${S.ui.q ? 'Search' : `Inbox${list.length + pins.length ? ' · ' + (list.length + pins.length) : ''}`}</span>`)}${searchBox('mq')}</header><main class="mm" data-list="inbox">${body}</main>`;
 }
+
+// ── habits (v86) ──────────────────────────────────────────────
+// A habit is its own record kind. Each day's progress is a field on the habit named "d" + day key (d2026-12-30: 5),
+// so logs from two devices merge field by field like everything else. Habits are not tasks: they never count toward
+// Inbox or Late, and a missed day just shows as a gap.
+const HCOLORS = [['blue', '#60A5FA'], ['green', '#4ADE80'], ['purple', '#C084FC'], ['amber', '#F5B04A'], ['red', '#F87171'], ['teal', '#2DD4BF'], ['pink', '#F472B6'], ['grey', '#9CA3AF']];
+const hColor = (c) => (HCOLORS.find(x => x[0] === c) || HCOLORS[0])[1];
+const HEMOJI = ['💧', '🏋️', '🏃', '🚶', '📖', '🧘', '🥗', '💊', '🛏️', '✍️', '🎸', '🍷', '📵', '🙏', '🧹', '☀️', '🦷', '🧠', '💰', '❤️'];
+const HDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], HDAYL = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const HCHECK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg>`;
+const habitsAll = () => [...S.habits.values()].filter(h => !h.del).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+const habitsList = () => habitsAll().filter(h => !h.archived);
+const hTarget = (h) => !h.goal || h.goal === 'once' ? 1 : Math.max(1, Number(h.target) || 1);
+const hVal = (h, k) => Number(h['d' + k] || 0);
+const hMet = (h, k) => hVal(h, k) >= hTarget(h);
+const hDow = (k) => (parseD(k).getDay() + 6) % 7; // Monday = 0
+function hWeekCount(h, k, upTo = true) { const mon = weekStart(isoWeek(k)); let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
+// Due on a day: every day; on its chosen weekdays; or, for "N times a week", every day until the week's N are done.
+function hDue(h, k) {
+  if (h.freq === 'days') return (h.days || []).includes(hDow(k));
+  if (h.freq === 'week') return hMet(h, k) || hWeekCount(h, k) < (h.per || 3);
+  return true;
+}
+const habitsDue = (k) => habitsList().filter(h => hDue(h, k));
+function hStreak(h) {
+  const t = todayK();
+  if (h.freq === 'week') { const per = h.per || 3; let n = 0, wk = isoWeek(t); if (hWeekCount(h, t, false) >= per) n++; wk = shiftPeriod(wk, -1);
+    while (n < 300 && hWeekCount(h, periodRange(wk)[1], false) >= per) { n++; wk = shiftPeriod(wk, -1); } return n; }
+  let n = 0, d = hMet(h, t) ? t : addDays(t, -1);
+  for (let i = 0; i < 1000; i++, d = addDays(d, -1)) { if (h.freq === 'days' && !(h.days || []).includes(hDow(d))) continue; if (!hMet(h, d)) break; n++; }
+  return n;
+}
+const hUnit = (h) => h.goal === 'min' ? 'min' : h.goal === 'count' ? (hTarget(h) === 1 ? 'time' : 'times') : '';
+function hLabel(h, k) { const v = hVal(h, k), g = hTarget(h); return h.goal === 'count' ? `${v}/${g}` : h.goal === 'min' ? `${v}/${g} min` : v ? 'Done' : ''; }
+function hSched(h) {
+  const goal = h.goal === 'count' || h.goal === 'min' ? `${hTarget(h)} ${hUnit(h)}` : '';
+  const when = h.freq === 'days' ? ((h.days || []).length ? (h.days || []).slice().sort().map(i => HDAYL[i]).join(', ') : 'No days picked') : h.freq === 'week' ? `${h.per || 3} times a week` : 'Every day';
+  return [goal, when].filter(Boolean).join(' · ');
+}
+function hStat(h) {
+  const t = todayK();
+  if (h.freq === 'week') { const n = hWeekCount(h, t, false), per = h.per || 3; return n >= per ? 'Done this week' : `${n} of ${per} this week`; }
+  const s = hStreak(h); return s >= 2 ? `🔥 ${s}` : hMet(h, t) ? 'Done today' : '';
+}
+function hRing(h, k, s = 36) {
+  const v = hVal(h, k), p = Math.min(1, v / hTarget(h)), r = s / 2 - 2.5, L = 2 * Math.PI * r;
+  return `<span class="hring${p >= 1 ? ' full' : ''}" style="--hc:${hColor(h.color)};width:${s}px;height:${s}px"><svg viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle class="trk" cx="${s / 2}" cy="${s / 2}" r="${r}"/>${p > 0 && p < 1 ? `<circle class="arc" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-dasharray="${(L * p).toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg><span class="he" style="font-size:${Math.round(s * 0.44)}px">${p >= 1 ? HCHECK : esc(h.emoji || '•')}</span></span>`;
+}
+const hTile = (h, k) => `<button class="htile" data-act="hlog" data-hid="${h.id}" data-k="${k}" aria-label="${esc(h.name)}${hLabel(h, k) ? ': ' + hLabel(h, k) : ''}">${hRing(h, k)}<span class="hn">${esc(h.name)}</span><span class="hv">${hLabel(h, k) || 'Tap'}</span></button>`;
+// Phone: the row under the week strip on today. Shrinks to one line once everything due is done.
+function habitRow(k) {
+  const hs = habitsDue(k); if (!hs.length) return '';
+  const all = hs.every(h => hMet(h, k));
+  if (all && !S.ui.open.hshow) return `<button class="hdone" data-act="toggle" data-key="hshow"><span class="hdots">${hs.slice(0, 6).map(h => `<i style="background:${hColor(h.color)}">${HCHECK}</i>`).join('')}</span><span>All ${hs.length} habit${hs.length > 1 ? 's' : ''} done</span><span class="hshow">Show</span></button>`;
+  return `<div class="hrow">${hs.map(h => hTile(h, k)).join('')}${all ? `<button class="hhide" data-act="toggle" data-key="hshow" aria-label="Hide habits">Hide</button>` : ''}</div>`;
+}
+// Computer: a short checklist at the top of the lists panel.
+function deskHabits() {
+  const k = todayK(), hs = habitsDue(k), n = hs.filter(h => hMet(h, k)).length;
+  return `<div class="navhead"><span class="eyebrow">Habits today${hs.length ? ` · ${n} of ${hs.length}` : ''}</span><button class="link" data-act="openhabits">${habitsList().length ? 'Manage' : '+ New habit'}</button></div>${hs.length ? `<div class="navgroup dhabits">${hs.map(h => `<button class="navrow dhab" data-act="hlog" data-hid="${h.id}" data-k="${k}" title="Right-click to adjust">${hRing(h, k, 24)}<span class="lbl">${esc(h.name)}</span><span class="n">${hLabel(h, k)}</span></button>`).join('')}</div>` : ''}`;
+}
+// One tap: a yes/no habit toggles, minutes fill to the goal (tap again to clear), a count goes up by one.
+function hTap(id, k) {
+  const h = S.habits.get(id); if (!h) return; const v = hVal(h, k), g = hTarget(h);
+  const nv = h.goal === 'count' ? v + 1 : v >= g ? 0 : g;
+  put('habit', id, { ['d' + k]: nv }); render();
+  const after = S.habits.get(id); toast(nv === 0 ? `${h.name} cleared` : `${h.name}${h.goal === 'count' ? ` · ${hLabel(after, k)}` : hMet(after, k) ? ' · done' : ''}`, true);
+}
+function hAdjSheet(id, k) {
+  const h = S.habits.get(id); if (!h) return; const v = hVal(h, k), step = h.goal === 'min' ? 5 : 1;
+  openSheet(`<div class="grab"></div><div style="display:flex;align-items:center;gap:12px">${hRing(h, k, 44)}<div style="display:flex;flex-direction:column;gap:2px"><div class="sheettitle">${esc(h.name)}</div><div style="font-size:13px;color:var(--ink-2)">${k === todayK() ? 'Today' : esc(dayShort(k))} · ${esc(hSched(h))}</div></div></div>
+${h.goal === 'count' || h.goal === 'min' ? `<div class="stepper hstep"><button aria-label="Less" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="-${step}">${I.minus}</button><div>${v} ${h.goal === 'min' ? 'min' : ''}</div><button aria-label="More" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="${step}">${I.plus(18, 2.5)}</button></div>`
+    : `<button class="bigbtn${v ? '' : ' dark'}" data-act="hadj" data-hid="${id}" data-k="${k}" data-set="${v ? 0 : 1}">${v ? 'Mark not done' : 'Mark done'}</button>`}
+<div class="foot"><button class="link" style="font-size:14px" data-act="edithabit" data-hid="${id}">Edit habit</button><button class="bigbtn dark" style="padding:0 20px" data-act="close">Done</button></div>`, { id: 'hadj:' + id, hadj: id });
+}
+function habitsBody() {
+  const hs = habitsList(), arch = habitsAll().filter(h => h.archived), t = todayK(), days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
+  const item = (h) => `<button class="hitem" data-act="edithabit" data-hid="${h.id}"><span class="hi-top"><span class="hemo">${esc(h.emoji || '•')}</span><span class="hi-txt"><b>${esc(h.name)}</b><span>${esc(hSched(h))}</span></span><span class="hi-st">${esc(hStat(h))}</span></span><span class="h14" style="--hc:${hColor(h.color)}">${days.map(d => `<i class="${hMet(h, d) ? 'on' : hVal(h, d) ? 'part' : ''}${d === t ? ' now' : ''}" title="${esc(dayShort(d))}${hLabel(h, d) ? ': ' + hLabel(h, d) : ''}"></i>`).join('')}</span></button>`;
+  let s = hs.length ? `<div class="hhead"><span>Last 2 weeks</span><span>${esc(dayShort(days[0]))} – ${esc(dayShort(t))}</span></div>${hs.map(item).join('')}`
+    : `<div class="empty">No habits yet. Add one, like drinking water or reading 20 minutes, and it shows up on today for one-tap logging.</div>`;
+  if (arch.length) { const open = S.ui.open.harch; s += `<button class="showmore harch" data-act="toggle" data-key="harch">Archived · ${arch.length} ${open ? '▴' : '▾'}</button>${open ? arch.map(item).join('') : ''}`; }
+  return s;
+}
+function mHabits() {
+  return `<header class="mh">${mtop('<span class="date">Habits</span>', `<button class="tb" data-act="newhabit">New</button>`).replace('data-act="menu"', 'data-act="habitsback" aria-label="Back"').replace(I.grid, I.left.replace(/16/g, '22'))}</header>
+<main class="mm hpage" data-list="habits">${habitsBody()}</main>`;
+}
+const habitsSheet = () => openSheet(`<div class="grab"></div><div class="sheettitle" style="display:flex;justify-content:space-between;align-items:center">Habits<button class="link" style="font-size:14px" data-act="newhabit">+ New habit</button></div><div class="hpage">${habitsBody()}</div>`, { habits: true });
+function openHabits() {
+  if (isDesk()) { habitsSheet(); return; }
+  if (sheetState) removeSheetDom(); if (S.ui.mtab !== 'habits') S.ui.mprev = S.ui.mtab === 'board' ? 'hours' : S.ui.mtab; S.ui.mtab = 'habits';
+  if (history.state?.hz !== 'habits') history.pushState({ hz: 'habits' }, ''); render(); $('.mm').scrollTop = 0;
+}
+// New / edit habit. The sheet edits a draft; Save writes it.
+function habitSheet(id, draft) {
+  const h = id ? S.habits.get(id) : null;
+  const d = draft || (h ? { name: h.name, emoji: h.emoji || '', color: h.color || 'blue', freq: h.freq || 'day', days: h.days || [0, 1, 2, 3, 4], per: h.per || 3, goal: h.goal || 'once', target: h.target || 1, remind: h.remind || '' }
+    : { name: '', emoji: '💧', color: HCOLORS[habitsAll().length % HCOLORS.length][0], freq: 'day', days: [0, 1, 2, 3, 4], per: 3, goal: 'once', target: 1, remind: '' });
+  const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  const stepper = (act, val, unit) => `<div class="hstep2"><div class="stepper"><button aria-label="Less" data-act="${act}" data-d="-1">${I.minus}</button><div>${val}</div><button aria-label="More" data-act="${act}" data-d="1">${I.plus(18, 2.5)}</button></div><span>${unit}</span></div>`;
+  const today = todayK();
+  openSheet(`<div class="grab"></div><div class="sheettitle">${h ? 'Edit habit' : 'New habit'}</div>
+<div class="field"><label class="eyebrow" for="hname">Name</label><input id="hname" value="${esc(d.name)}" placeholder="e.g. Drink water" ${h ? '' : 'autofocus'} autocomplete="off" enterkeyhint="done"></div>
+<div class="grp"><div class="eyebrow">Icon</div><div class="emopick">${HEMOJI.map(e => `<button data-act="hemoji" data-e="${e}" aria-pressed="${d.emoji === e}">${e}</button>`).join('')}</div></div>
+<div class="grp"><div class="eyebrow">Colour</div><div class="swatches">${HCOLORS.map(([c, hex]) => `<button class="sw" data-act="hcolor" data-c="${c}" style="background:${hex}" aria-label="${c}" aria-pressed="${d.color === c}"></button>`).join('')}</div></div>
+<div class="grp"><div class="eyebrow">How often</div>${seg('hfreq', [['day', 'Every day'], ['days', 'Some days'], ['week', 'Times a week']], d.freq)}
+${d.freq === 'days' ? `<div class="hdays">${HDAYS.map((x, i) => `<button data-act="hday" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${HDAYL[i]}">${x}</button>`).join('')}</div>` : ''}
+${d.freq === 'week' ? stepper('hper', d.per, d.per === 1 ? 'time a week' : 'times a week') : ''}</div>
+<div class="grp"><div class="eyebrow">Goal each time</div>${seg('hgoal', [['once', 'Just do it'], ['count', 'Count'], ['min', 'Minutes']], d.goal)}
+${d.goal === 'count' ? stepper('htarget', d.target, d.target === 1 ? 'time' : 'times') : d.goal === 'min' ? stepper('htarget', d.target, 'minutes') : ''}</div>
+<div class="grp"><div class="eyebrow">Reminder, optional</div><div class="row">${isDesk()
+    ? `<input id="hrem" type="time" class="newtag" style="flex:1" value="${d.remind}" aria-label="Reminder time">`
+    : `<button class="bigbtn" style="flex:1">${d.remind ? `Remind me at ${clockAP(d.remind)}` : 'Add a reminder'}<input id="hrem" class="overlay-input" type="time" step="300" data-act="hremin" value="${d.remind}" aria-label="Reminder time"></button>`}
+${d.remind ? `<button class="bigbtn" style="padding:0 12px" data-act="hremclear" aria-label="Remove reminder">✕</button>` : ''}</div><div class="small" style="color:var(--ink-3)">Sent only on days it's due and not yet done. Needs notifications turned on in Settings.</div></div>
+${h && hDue(h, today) || h && hVal(h, today) ? `<button class="boardrow" data-act="hadjopen" data-hid="${h.id}"><span><span style="color:var(--ink-2)">Today</span>&nbsp;&nbsp;<b style="font-weight:600">${esc(hLabel(h, today) || 'Not done')}</b></span>${I.chev}</button>` : ''}
+<div class="foot">${h ? `<span><button class="link" style="font-size:14px" data-act="harchive" data-hid="${h.id}">${h.archived ? 'Restore' : 'Archive'}</button><button class="link" style="font-size:14px;color:var(--now)" data-act="hdelete" data-hid="${h.id}">Delete</button></span>` : '<span></span>'}<button class="bigbtn dark" style="padding:0 20px" data-act="savehabit">Save</button></div>`, { id: 'habit:' + (id || 'new'), habit: id || null, hd: d });
+}
+function hDraft() { const st = sheetState; if (!st?.hd) return null; const n = $('#hname'); if (n) st.hd.name = n.value; const r = $('#hrem'); if (r && isDesk()) st.hd.remind = r.value; return st.hd; }
 
 // ── sheets ────────────────────────────────────────────────────
 let sheetState = null;
@@ -951,7 +1070,7 @@ function captureSheet(dest = {}) {
   openSheet(`<div class="grab"></div><div style="display:flex;flex-direction:column;gap:2px"><div class="sheettitle">Capture</div><div style="font-size:13px;color:var(--ink-2)">Adding to ${esc(label)} · one per line</div></div>
 <div class="seg kindseg"><button data-act="capkind" data-v="task" aria-pressed="true">Task</button><button data-act="capkind" data-v="meeting" aria-pressed="false">${I.people(15)}Meeting</button></div>
 <textarea class="dump" id="dump" autofocus placeholder="What's on your mind?" enterkeyhint="enter"></textarea>
-<button class="bigbtn dark" data-act="savecapture">Add</button>`, { capture: dest });
+<button class="bigbtn dark" data-act="savecapture">Add</button>${(() => { const k = todayK(), hs = habitsDue(k); return hs.length ? `<div class="grp caphab"><div class="eyebrow">Log a habit</div><div class="hrow">${hs.map(h => hTile(h, k)).join('')}</div></div>` : ''; })()}`, { capture: dest });
 }
 function reviewSheet() {
   const od = overdueTasks(), targets = od.filter(t => t.pri === 'target'), others = od.filter(t => t.pri !== 'target');
@@ -1308,6 +1427,29 @@ document.addEventListener('click', async (e) => {
     case 'unschedule': { const t = S.tasks.get(st.id), b = t?.board ? S.boards.get(t.board) : null; put('task', st.id, { when: null, at: '' }); closeSheet(); render(); toast(`Date removed · stays in ${b ? b.name : 'Inbox'}`, true); return; }
     case 'markdone': case 'reopen': toggleDone(st.id); closeSheet(); render(); return;
     case 'delete': put('task', st.id, { del: new Date().toISOString() }); closeSheet(); render(); toast('Deleted', true); return;
+    case 'openhabits': openHabits(); return;
+    case 'habitsback': if (history.state?.hz === 'habits') { history.back(); return; } S.ui.mtab = S.ui.mprev || 'hours'; render(); return;
+    case 'hlog': { hTap(el.dataset.hid, el.dataset.k); const row = st?.capture && $('.caphab .hrow'); if (row) row.innerHTML = habitsDue(el.dataset.k).map(h => hTile(h, el.dataset.k)).join(''); return; }
+    case 'hadjopen': hAdjSheet(el.dataset.hid, todayK()); return;
+    case 'hadj': { const h = S.habits.get(el.dataset.hid), k = el.dataset.k; if (!h) return; const nv = el.dataset.set != null ? Number(el.dataset.set) : Math.max(0, hVal(h, k) + Number(el.dataset.d));
+      put('habit', h.id, { ['d' + k]: nv }); render(); hAdjSheet(h.id, k); return; }
+    case 'newhabit': habitSheet(null); return;
+    case 'edithabit': habitSheet(el.dataset.hid); return;
+    case 'hemoji': case 'hcolor': case 'hfreq': case 'hgoal': case 'hday': case 'hper': case 'htarget': case 'hremclear': { const d = hDraft(); if (!d) return;
+      if (act === 'hemoji') d.emoji = el.dataset.e; else if (act === 'hcolor') d.color = el.dataset.c; else if (act === 'hfreq') d.freq = el.dataset.v;
+      else if (act === 'hgoal') { d.goal = el.dataset.v; d.target = d.goal === 'min' ? (d.target > 1 ? d.target : 20) : d.goal === 'count' ? (d.target > 1 && d.target < 50 ? d.target : 8) : 1; }
+      else if (act === 'hday') { const i = Number(el.dataset.i); d.days = d.days.includes(i) ? d.days.filter(x => x !== i) : [...d.days, i].sort(); }
+      else if (act === 'hper') d.per = Math.min(7, Math.max(1, d.per + Number(el.dataset.d)));
+      else if (act === 'htarget') d.target = Math.max(1, d.target + Number(el.dataset.d) * (d.goal === 'min' ? 5 : 1));
+      else if (act === 'hremclear') d.remind = '';
+      habitSheet(st.habit, d); return; }
+    case 'savehabit': { const d = hDraft(); if (!d) return; d.name = d.name.trim(); if (!d.name) { $('#hname').focus(); return; }
+      if (d.freq === 'days' && !d.days.length) { toast('Pick at least one day'); return; }
+      const f = { name: d.name, emoji: d.emoji, color: d.color, freq: d.freq, days: d.days, per: d.per, goal: d.goal, target: d.goal === 'once' ? 1 : d.target, remind: d.remind };
+      const id = st.habit || rid('h_'); put('habit', id, st.habit ? f : { ...f, o: Date.now(), created: new Date().toISOString(), archived: false });
+      if (isDesk()) habitsSheet(); else { closeSheet(); if (S.ui.mtab !== 'habits') openHabits(); } render(); toast(st.habit ? 'Habit saved' : `${d.name} added · log it from today`); return; }
+    case 'harchive': { const h = S.habits.get(el.dataset.hid); if (!h) return; put('habit', h.id, { archived: !h.archived }); if (isDesk()) habitsSheet(); else closeSheet(); render(); toast(h.archived ? 'Habit restored' : 'Habit archived · its history is kept', true); return; }
+    case 'hdelete': { const h = S.habits.get(el.dataset.hid); if (!h) return; put('habit', h.id, { del: new Date().toISOString() }); if (isDesk()) habitsSheet(); else closeSheet(); render(); toast(`${h.name} deleted`, true); return; }
     case 'newboard': boardSheet(null); return;
     case 'editboard': boardSheet(el.dataset.bid); return;
     case 'saveboard': { const name = $('#bname').value.trim(); if (!name) { $('#bname').focus(); return; }
@@ -1325,7 +1467,7 @@ document.addEventListener('click', async (e) => {
     case 'gcalsync': { const b = $('#gcalbox'); if (b) b.style.opacity = .6; await syncNow(); render(); mountGcal(); if (b) b.style.opacity = 1; toast('Calendar synced'); return; }
     case 'syncnow': syncNow().then(() => sheetState?.settings && settingsSheet()); return;
     case 'cap': S.prefs.cap = Math.max(1, Math.min(5, S.prefs.cap + Number(el.dataset.d))); put('pref', 'main', { cap: S.prefs.cap }, { quiet: true }); render(); settingsSheet(); return;
-    case 'export': { const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), tasks: [...S.tasks.values()], boards: [...S.boards.values()], prefs: S.prefs }, null, 2)], { type: 'application/json' });
+    case 'export': { const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), tasks: [...S.tasks.values()], boards: [...S.boards.values()], habits: [...S.habits.values()], prefs: S.prefs }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `horizonte-${todayK()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
   }
 });
@@ -1361,6 +1503,7 @@ document.addEventListener('change', (e) => {
   const el = e.target, st = sheetState;
   if (el.dataset.act === 'pickdate' && el.value) { put('task', st.id, { when: el.value }); closeSheet(); render(); toast(`Moved to ${periodLabel(el.value)}`, true); }
   else if (el.dataset.act === 'picktime' && el.value) { const t = S.tasks.get(st.id); put('task', st.id, { at: el.value, when: kindOf(t.when) === 'day' ? t.when : todayK() }); render(); taskSheet(st.id); }
+  else if (el.dataset.act === 'hremin' && el.value) { const d = hDraft(); if (d) { d.remind = el.value; habitSheet(st.habit, d); } }
   else if (el.dataset.act === 'rvpick' && el.value) { pushTask(el.closest('[data-tid]').dataset.tid, el.value); render(); reviewSheet(); }
   else if (el.dataset.pref) { S.prefs[el.dataset.pref] = el.value; put('pref', 'main', { [el.dataset.pref]: el.value }, { quiet: true }); render(); }
   else if (el.dataset.field) sheetField(el);
@@ -1381,6 +1524,7 @@ window.addEventListener('popstate', () => {
   if (popping) { popping = false; return; }
   if (sheetState) { removeSheetDom(); render(); return; }
   if (!isDesk() && S.ui.mtab === 'board') { S.ui.board = null; S.ui.mtab = S.ui.mprev || 'hours'; render(); }
+  else if (!isDesk() && S.ui.mtab === 'habits') { S.ui.mtab = S.ui.mprev || 'hours'; render(); }
 });
 document.addEventListener('keydown', (e) => {
   const el = e.target;
@@ -1507,9 +1651,19 @@ document.addEventListener('pointerdown', (e) => {
   const x = e.clientX, y = e.clientY; clearTimeout(subHold?.t);
   subHold = { x, y, t: setTimeout(() => { subHold = null; document.activeElement?.blur(); navigator.vibrate?.(10); subMenu(+sr.dataset.i, x, y + 8); }, 500) };
 });
+// Phone: hold a habit for half a second to set an exact amount or undo.
+let hHold = null;
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return; const ht = e.target.closest('[data-act=hlog]'); if (!ht) return;
+  const x = e.clientX, y = e.clientY; clearTimeout(hHold?.t);
+  hHold = { x, y, t: setTimeout(() => { hHold = null; navigator.vibrate?.(10); suppressClick = true; setTimeout(() => { suppressClick = false; }, 600); hAdjSheet(ht.dataset.hid, ht.dataset.k); }, 500) };
+});
+['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, (e) => { if (hHold && (e.type !== 'pointermove' || Math.hypot(e.clientX - hHold.x, e.clientY - hHold.y) > 8)) { clearTimeout(hHold.t); hHold = null; } }));
 const subHoldCancel = (e) => { if (subHold && (e.type !== 'pointermove' || Math.hypot(e.clientX - subHold.x, e.clientY - subHold.y) > 8)) { clearTimeout(subHold.t); subHold = null; } };
 ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, subHoldCancel));
 document.addEventListener('contextmenu', (e) => {
+  const ht = e.target.closest('[data-act=hlog]');
+  if (ht) { e.preventDefault(); if (e.pointerType !== 'touch') hAdjSheet(ht.dataset.hid, ht.dataset.k); return; }
   const sr = e.target.closest('.sheet .subrow[data-i]');
   if (sr) { e.preventDefault(); subMenu(+sr.dataset.i, e.clientX, e.clientY); return; }
   const card = e.target.closest('.card[data-tid]'); if (!card) return; e.preventDefault();

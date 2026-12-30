@@ -2,7 +2,7 @@
 // value of the write with the highest clock it has seen. Same rule on the server and on every device,
 // so any order of delivery ends in the same state.
 
-export const KINDS = new Set(['task', 'board', 'pref']);
+export const KINDS = new Set(['task', 'board', 'pref', 'habit']);
 
 // row: { data: {...}, vers: {...} } or null. op: { k, id, f: {field: value}, t }.
 // Returns { data, vers, changed }.

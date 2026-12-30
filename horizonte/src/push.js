@@ -86,6 +86,13 @@ export async function tick(env, origin) {
     const msg = { title: `${t.title}`, body: `${clockAP(t.at)} · ${fmtDur(t.dur || 30)}${t.pri === 'target' ? ' · target' : ''}`, tag: 'alert-' + t.id, id: t.id, url: '/?day=' + now.day, actions: [{ action: 'done', title: 'Done' }] };
     for (const s of subs) if (s.alerts) await send(env, origin, s, msg);
   }
+  // habit reminders: at the habit's reminder time (this 5-minute tick), when it is due today and not yet done
+  const hrows = (await env.DB.prepare("SELECT id, data FROM rec WHERE kind = 'habit' AND COALESCE(json_extract(data, '$.del'), '') = '' AND COALESCE(json_extract(data, '$.remind'), '') != ''").all()).results;
+  for (const r of hrows) { const h = { id: r.id, ...JSON.parse(r.data) }; if (h.archived) continue;
+    const m = toMin(h.remind); if (now.min < m || now.min >= m + 5 || !habitDue(h, now.day) || habitMet(h, now.day)) continue;
+    if (!await once(env, `habit:${h.id}:${now.day}`)) continue;
+    const msg = { title: `${h.emoji ? h.emoji + ' ' : ''}${h.name}`, body: h.goal === 'count' ? `${Number(h['d' + now.day] || 0)} of ${h.target} so far today` : h.goal === 'min' ? `${h.target} minutes today` : 'Not done yet today', tag: 'habit-' + h.id, url: '/' };
+    for (const s of subs) if (s.alerts) await send(env, origin, s, msg); }
   // digest: first tick at or after the digest hour
   if (now.min >= DIGEST_HOUR * 60 && now.min < DIGEST_HOUR * 60 + 60 && await once(env, `digest:${now.day}`)) {
     const open = tasks.filter(t => t.status !== 'done'), meetings = open.filter(t => t.kind === 'meeting').sort((a, b) => (a.at || '').localeCompare(b.at || ''));
@@ -102,4 +109,14 @@ export async function tick(env, origin) {
   }
   // keep the dedupe log small
   await env.DB.prepare('DELETE FROM push_sent WHERE at < ?').bind(Date.now() - 3 * 864e5).run();
+}
+
+// Habits (same rules as the app): due every day, on chosen weekdays (Mon = 0), or until N days of the week are done.
+const hTarget = (h) => !h.goal || h.goal === 'once' ? 1 : Math.max(1, Number(h.target) || 1);
+function habitMet(h, k) { return Number(h['d' + k] || 0) >= hTarget(h); }
+function habitDue(h, k) {
+  const d = new Date(k + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7;
+  if (h.freq === 'days') return (h.days || []).includes(dow);
+  if (h.freq === 'week') { let n = 0; for (let i = 0; i < dow; i++) { const x = new Date(d.getTime() - (dow - i) * 864e5).toISOString().slice(0, 10); if (habitMet(h, x)) n++; } return n < (h.per || 3); }
+  return true;
 }

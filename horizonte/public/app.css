@@ -786,3 +786,51 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .ctxmenu .emopick button.none { font-size: 12px; padding: 4px 7px; }
 .ctxmenu .emopick button[aria-pressed=true] { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line-3); }
 .ctxmenu .swatches .sw[aria-pressed=true]::after { left: 7px; top: 3px; width: 5px; height: 9px; border-width: 0 2px 2px 0; }
+
+/* ── habits (v86) ── */
+.hring { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.hring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.hring .trk { fill: none; stroke: var(--line-3); stroke-width: 3; }
+.hring .arc { fill: none; stroke: var(--hc); stroke-width: 3; stroke-linecap: round; }
+.hring.full .trk { fill: var(--hc); stroke: var(--hc); }
+.hring .he { position: relative; line-height: 1; display: inline-flex; }
+.hring .he svg { position: static; transform: none; width: 0.9em; height: 0.9em; fill: none; stroke: #111318; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hrow { display: flex; gap: 2px; padding: 8px 6px 9px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); }
+.hrow::-webkit-scrollbar { display: none; }
+.htile { flex: 1 0 64px; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 2px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; border-radius: 10px; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.htile:active { background: var(--hover); }
+.htile .hn { font-size: 12px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.htile .hv { font-size: 11px; line-height: 1; color: var(--ink-3); }
+.hhide { flex: none; align-self: center; background: none; border: 0; color: var(--ink-3); font: inherit; font-size: 12px; padding: 8px; }
+.hdone { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.hdone .hdots { display: flex; }
+.hdone .hdots i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg); display: inline-flex; align-items: center; justify-content: center; margin-left: -6px; }
+.hdone .hdots i:first-child { margin-left: 0; }
+.hdone .hdots svg { width: 11px; height: 11px; fill: none; stroke: #111318; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hdone .hshow { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+.caphab { border-top: 1px solid var(--line); padding-top: 12px; }
+.caphab .hrow { border-top: 0; padding: 4px 0 0; }
+.dhabits .dhab { -webkit-touch-callout: none; }
+.dhabits .dhab .hring { margin-right: 2px; }
+.dhabits .dhab .n { font-variant-numeric: tabular-nums; }
+.hpage { gap: 0; }
+.hhead { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); padding: 6px 2px 8px; }
+.hitem { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 14px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.hitem:hover { background: var(--hover); }
+.hi-top { display: flex; align-items: center; gap: 12px; }
+.hemo { font-size: 22px; width: 28px; text-align: center; flex: none; }
+.hi-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.hi-txt b { font-size: 16px; font-weight: 600; }
+.hi-txt span { font-size: 12px; color: var(--ink-2); }
+.hi-st { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.h14 { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; }
+.h14 i { height: 16px; border-radius: 4px; background: var(--seg); }
+.h14 i.part { background: color-mix(in srgb, var(--hc) 40%, var(--seg)); }
+.h14 i.on { background: var(--hc); }
+.h14 i.now { outline: 1.5px solid var(--ink-2); outline-offset: 1px; }
+.harch { margin-top: 10px; }
+.hdays { display: flex; gap: 6px; margin-top: 8px; }
+.hdays button { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line-2); background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.hdays button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.hstep2 { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.hstep { align-self: center; }
