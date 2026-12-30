@@ -854,3 +854,9 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .hfoldbtn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; }
 .hfoldbtn svg { width: 14px; height: 14px; transition: transform .15s; }
 .hfoldbtn[aria-expanded=false] svg { transform: rotate(-90deg); }
+
+/* v94: a phone sheet slides up from the bottom (it used the computer's centred pop-in, which shifts it up and left), and a sheet
+   or scrim that is already open does not replay its entrance when the screen re-renders around it. */
+@keyframes sheet-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.m .sheet { animation: sheet-up .2s ease-out; }
+.sheet.shown, .scrim.shown { animation: none; }
