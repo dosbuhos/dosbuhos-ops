@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 86;
+const BUILD = 87;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -869,18 +869,30 @@ function mInbox() {
 // Inbox or Late, and a missed day just shows as a gap.
 const HCOLORS = [['blue', '#60A5FA'], ['green', '#4ADE80'], ['purple', '#C084FC'], ['amber', '#F5B04A'], ['red', '#F87171'], ['teal', '#2DD4BF'], ['pink', '#F472B6'], ['grey', '#9CA3AF']];
 const hColor = (c) => (HCOLORS.find(x => x[0] === c) || HCOLORS[0])[1];
-const HEMOJI = ['💧', '🏋️', '🏃', '🚶', '📖', '🧘', '🥗', '💊', '🛏️', '✍️', '🎸', '🍷', '📵', '🙏', '🧹', '☀️', '🦷', '🧠', '💰', '❤️'];
+const HEMOJI = ['☕', '🍺', '🍬', '🚬', '📱', '💧', '🏋️', '🏃', '🚶', '📖', '🧘', '🥗', '💊', '🛏️', '✍️', '🎸', '🍷', '📵', '🙏', '🧹', '☀️', '🦷', '🧠', '💰', '❤️'];
 const HDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], HDAYL = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HCHECK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg>`;
 const habitsAll = () => [...S.habits.values()].filter(h => !h.del).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
 const habitsList = () => habitsAll().filter(h => !h.archived);
 const hTarget = (h) => !h.goal || h.goal === 'once' ? 1 : Math.max(1, Number(h.target) || 1);
 const hVal = (h, k) => Number(h['d' + k] || 0);
-const hMet = (h, k) => hVal(h, k) >= hTarget(h);
+const hMet = (h, k) => isLim(h) ? !hLim(h, k).over.length : hVal(h, k) >= hTarget(h);
 const hDow = (k) => (parseD(k).getDay() + 6) % 7; // Monday = 0
+// Limits (v87): "no more than" caps per day, ISO week and calendar month; 0 means no cap. A day is a success when every cap
+// holds as of that day. Limits are never "done" during the day, so they stay visible and never count toward the done total.
+const isLim = (h) => h.goal === 'limit';
+function hSum(h, a, b) { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) n += hVal(h, d); return n; }
+function hLim(h, k) { // totals and caps as of day k
+  const wk = weekStart(isoWeek(k)), mo = periodRange(periodOf('month', k))[0];
+  const L = [['day', hVal(h, k), Number(h.limDay) || 0], ['week', hSum(h, wk, k), Number(h.limWeek) || 0], ['month', hSum(h, mo, k), Number(h.limMonth) || 0]].filter(x => x[2] > 0);
+  const over = L.filter(x => x[1] > x[2]), left = L.length ? Math.min(...L.map(x => x[2] - x[1])) : Infinity, tight = L.slice().sort((a, b) => (a[2] - a[1]) - (b[2] - b[1]))[0];
+  return { L, over, left, tight, ratio: L.length ? Math.max(...L.map(x => x[1] / x[2])) : 0 };
+}
+const hCreated = (h) => (h.created || '').slice(0, 10) || '0000';
 function hWeekCount(h, k, upTo = true) { const mon = weekStart(isoWeek(k)); let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
 // Due on a day: every day; on its chosen weekdays; or, for "N times a week", every day until the week's N are done.
 function hDue(h, k) {
+  if (isLim(h)) return true;
   if (h.freq === 'days') return (h.days || []).includes(hDow(k));
   if (h.freq === 'week') return hMet(h, k) || hWeekCount(h, k) < (h.per || 3);
   return true;
@@ -890,23 +902,32 @@ function hStreak(h) {
   const t = todayK();
   if (h.freq === 'week') { const per = h.per || 3; let n = 0, wk = isoWeek(t); if (hWeekCount(h, t, false) >= per) n++; wk = shiftPeriod(wk, -1);
     while (n < 300 && hWeekCount(h, periodRange(wk)[1], false) >= per) { n++; wk = shiftPeriod(wk, -1); } return n; }
+  if (isLim(h)) { let n = 0, d = t; for (let i = 0; i < 1000 && d >= hCreated(h); i++, d = addDays(d, -1)) { if (!hMet(h, d)) break; n++; } return n; }
   let n = 0, d = hMet(h, t) ? t : addDays(t, -1);
   for (let i = 0; i < 1000; i++, d = addDays(d, -1)) { if (h.freq === 'days' && !(h.days || []).includes(hDow(d))) continue; if (!hMet(h, d)) break; n++; }
   return n;
 }
 const hUnit = (h) => h.goal === 'min' ? 'min' : h.goal === 'count' ? (hTarget(h) === 1 ? 'time' : 'times') : '';
-function hLabel(h, k) { const v = hVal(h, k), g = hTarget(h); return h.goal === 'count' ? `${v}/${g}` : h.goal === 'min' ? `${v}/${g} min` : v ? 'Done' : ''; }
+const PER = { day: 'today', week: 'this week', month: 'this month' };
+function hLabel(h, k) { const v = hVal(h, k), g = hTarget(h);
+  if (isLim(h)) { const x = hLim(h, k); if (x.over.length) return `${v} · over ${x.over[0][0] === 'day' ? 'today' : x.over[0][0]}`; return x.left === Infinity ? `${v}` : `${v} · ${x.left} left`; }
+  return h.goal === 'count' ? `${v}/${g}` : h.goal === 'min' ? `${v}/${g} min` : v ? 'Done' : ''; }
 function hSched(h) {
+  if (isLim(h)) { const c = [['limDay', 'a day'], ['limWeek', 'a week'], ['limMonth', 'a month']].filter(([f]) => Number(h[f]) > 0).map(([f, l]) => `${h[f]} ${l}`); return c.length ? 'Max ' + c.join(' · ') : 'Count only'; }
   const goal = h.goal === 'count' || h.goal === 'min' ? `${hTarget(h)} ${hUnit(h)}` : '';
   const when = h.freq === 'days' ? ((h.days || []).length ? (h.days || []).slice().sort().map(i => HDAYL[i]).join(', ') : 'No days picked') : h.freq === 'week' ? `${h.per || 3} times a week` : 'Every day';
   return [goal, when].filter(Boolean).join(' · ');
 }
 function hStat(h) {
   const t = todayK();
+  if (isLim(h)) { const x = hLim(h, t); if (x.over.length) return `Over ${x.over[0][0] === 'day' ? 'today' : 'this ' + x.over[0][0]}`; const w = x.L.find(y => y[0] === 'week'), m = x.L.find(y => y[0] === 'month');
+    return [w ? `Week ${w[1]}/${w[2]}` : '', m ? `Month ${m[1]}/${m[2]}` : ''].filter(Boolean).join(' · ') || `${hVal(h, t)} today`; }
   if (h.freq === 'week') { const n = hWeekCount(h, t, false), per = h.per || 3; return n >= per ? 'Done this week' : `${n} of ${per} this week`; }
   const s = hStreak(h); return s >= 2 ? `🔥 ${s}` : hMet(h, t) ? 'Done today' : '';
 }
 function hRing(h, k, s = 36) {
+  if (isLim(h)) { const x = hLim(h, k), r = s / 2 - 2.5, L = 2 * Math.PI * r, p = Math.min(1, x.ratio), st = x.over.length ? ' over' : x.left === 0 ? ' atcap' : '';
+    return `<span class="hring lim${st}" style="--hc:${hColor(h.color)};width:${s}px;height:${s}px"><svg viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle class="trk" cx="${s / 2}" cy="${s / 2}" r="${r}"/>${p > 0 ? `<circle class="arc" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-dasharray="${(L * p).toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg><span class="he" style="font-size:${Math.round(s * 0.44)}px">${esc(h.emoji || '•')}</span></span>`; }
   const v = hVal(h, k), p = Math.min(1, v / hTarget(h)), r = s / 2 - 2.5, L = 2 * Math.PI * r;
   return `<span class="hring${p >= 1 ? ' full' : ''}" style="--hc:${hColor(h.color)};width:${s}px;height:${s}px"><svg viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle class="trk" cx="${s / 2}" cy="${s / 2}" r="${r}"/>${p > 0 && p < 1 ? `<circle class="arc" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-dasharray="${(L * p).toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg><span class="he" style="font-size:${Math.round(s * 0.44)}px">${p >= 1 ? HCHECK : esc(h.emoji || '•')}</span></span>`;
 }
@@ -914,32 +935,34 @@ const hTile = (h, k) => `<button class="htile" data-act="hlog" data-hid="${h.id}
 // Phone: the row under the week strip on today. Shrinks to one line once everything due is done.
 function habitRow(k) {
   const hs = habitsDue(k); if (!hs.length) return '';
-  const all = hs.every(h => hMet(h, k));
-  if (all && !S.ui.open.hshow) return `<button class="hdone" data-act="toggle" data-key="hshow"><span class="hdots">${hs.slice(0, 6).map(h => `<i style="background:${hColor(h.color)}">${HCHECK}</i>`).join('')}</span><span>All ${hs.length} habit${hs.length > 1 ? 's' : ''} done</span><span class="hshow">Show</span></button>`;
+  const goals = hs.filter(h => !isLim(h)), lims = hs.filter(isLim), all = goals.length > 0 && goals.every(h => hMet(h, k));
+  if (all && !S.ui.open.hshow) return `<div class="hdone"><button class="hdbtn" data-act="toggle" data-key="hshow"><span class="hdots">${goals.slice(0, 6).map(h => `<i style="background:${hColor(h.color)}">${HCHECK}</i>`).join('')}</span><span>${goals.length === 1 ? `${esc(goals[0].name)} done` : `All ${goals.length} done`}</span></button>${lims.map(h => `<button class="hlimchip${hLim(h, k).over.length ? ' over' : ''}" data-act="hlog" data-hid="${h.id}" data-k="${k}" aria-label="${esc(h.name)}: ${hLabel(h, k)}, tap to add one">${esc(h.emoji || '•')} ${hVal(h, k)}</button>`).join('')}<button class="hshow" data-act="toggle" data-key="hshow">Show</button></div>`;
   return `<div class="hrow">${hs.map(h => hTile(h, k)).join('')}${all ? `<button class="hhide" data-act="toggle" data-key="hshow" aria-label="Hide habits">Hide</button>` : ''}</div>`;
 }
 // Computer: a short checklist at the top of the lists panel.
 function deskHabits() {
-  const k = todayK(), hs = habitsDue(k), n = hs.filter(h => hMet(h, k)).length;
-  return `<div class="navhead"><span class="eyebrow">Habits today${hs.length ? ` · ${n} of ${hs.length}` : ''}</span><button class="link" data-act="openhabits">${habitsList().length ? 'Manage' : '+ New habit'}</button></div>${hs.length ? `<div class="navgroup dhabits">${hs.map(h => `<button class="navrow dhab" data-act="hlog" data-hid="${h.id}" data-k="${k}" title="Right-click to adjust">${hRing(h, k, 24)}<span class="lbl">${esc(h.name)}</span><span class="n">${hLabel(h, k)}</span></button>`).join('')}</div>` : ''}`;
+  const k = todayK(), hs = habitsDue(k), gs = hs.filter(h => !isLim(h)), n = gs.filter(h => hMet(h, k)).length;
+  return `<div class="navhead"><span class="eyebrow">Habits today${gs.length ? ` · ${n} of ${gs.length}` : ''}</span><button class="link" data-act="openhabits">${habitsList().length ? 'Manage' : '+ New habit'}</button></div>${hs.length ? `<div class="navgroup dhabits">${hs.map(h => `<button class="navrow dhab" data-act="hlog" data-hid="${h.id}" data-k="${k}" title="Right-click to adjust">${hRing(h, k, 24)}<span class="lbl">${esc(h.name)}</span><span class="n">${hLabel(h, k)}</span></button>`).join('')}</div>` : ''}`;
 }
 // One tap: a yes/no habit toggles, minutes fill to the goal (tap again to clear), a count goes up by one.
 function hTap(id, k) {
   const h = S.habits.get(id); if (!h) return; const v = hVal(h, k), g = hTarget(h);
-  const nv = h.goal === 'count' ? v + 1 : v >= g ? 0 : g;
+  const nv = h.goal === 'count' || isLim(h) ? v + 1 : v >= g ? 0 : g;
   put('habit', id, { ['d' + k]: nv }); render();
-  const after = S.habits.get(id); toast(nv === 0 ? `${h.name} cleared` : `${h.name}${h.goal === 'count' ? ` · ${hLabel(after, k)}` : hMet(after, k) ? ' · done' : ''}`, true);
+  const after = S.habits.get(id); if (isLim(h)) { const x = hLim(after, k); toast(x.over.length ? `${h.name} · ${nv} today · over your ${x.over.map(o => o[0] === 'day' ? 'daily' : o[0] + 'ly').join(' and ')} limit` : `${h.name} · ${nv} today${x.left !== Infinity ? ` · ${x.left} left ${PER[x.tight[0]]}` : ''}`, true); return; }
+  toast(nv === 0 ? `${h.name} cleared` : `${h.name}${h.goal === 'count' ? ` · ${hLabel(after, k)}` : hMet(after, k) ? ' · done' : ''}`, true);
 }
 function hAdjSheet(id, k) {
   const h = S.habits.get(id); if (!h) return; const v = hVal(h, k), step = h.goal === 'min' ? 5 : 1;
   openSheet(`<div class="grab"></div><div style="display:flex;align-items:center;gap:12px">${hRing(h, k, 44)}<div style="display:flex;flex-direction:column;gap:2px"><div class="sheettitle">${esc(h.name)}</div><div style="font-size:13px;color:var(--ink-2)">${k === todayK() ? 'Today' : esc(dayShort(k))} · ${esc(hSched(h))}</div></div></div>
-${h.goal === 'count' || h.goal === 'min' ? `<div class="stepper hstep"><button aria-label="Less" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="-${step}">${I.minus}</button><div>${v} ${h.goal === 'min' ? 'min' : ''}</div><button aria-label="More" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="${step}">${I.plus(18, 2.5)}</button></div>`
+${isLim(h) ? `<div class="hlimsum">${hLim(h, k).L.map(([p, n, c]) => `<div class="${n > c ? 'over' : ''}"><b>${n}</b><span>of ${c} ${PER[p]}</span></div>`).join('') || `<div><b>${v}</b><span>${k === todayK() ? 'today' : ''}</span></div>`}</div>` : ''}
+${h.goal === 'count' || h.goal === 'min' || isLim(h) ? `<div class="stepper hstep"><button aria-label="Less" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="-${step}">${I.minus}</button><div>${v} ${h.goal === 'min' ? 'min' : ''}</div><button aria-label="More" data-act="hadj" data-hid="${id}" data-k="${k}" data-d="${step}">${I.plus(18, 2.5)}</button></div>`
     : `<button class="bigbtn${v ? '' : ' dark'}" data-act="hadj" data-hid="${id}" data-k="${k}" data-set="${v ? 0 : 1}">${v ? 'Mark not done' : 'Mark done'}</button>`}
 <div class="foot"><button class="link" style="font-size:14px" data-act="edithabit" data-hid="${id}">Edit habit</button><button class="bigbtn dark" style="padding:0 20px" data-act="close">Done</button></div>`, { id: 'hadj:' + id, hadj: id });
 }
 function habitsBody() {
   const hs = habitsList(), arch = habitsAll().filter(h => h.archived), t = todayK(), days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
-  const item = (h) => `<button class="hitem" data-act="edithabit" data-hid="${h.id}"><span class="hi-top"><span class="hemo">${esc(h.emoji || '•')}</span><span class="hi-txt"><b>${esc(h.name)}</b><span>${esc(hSched(h))}</span></span><span class="hi-st">${esc(hStat(h))}</span></span><span class="h14" style="--hc:${hColor(h.color)}">${days.map(d => `<i class="${hMet(h, d) ? 'on' : hVal(h, d) ? 'part' : ''}${d === t ? ' now' : ''}" title="${esc(dayShort(d))}${hLabel(h, d) ? ': ' + hLabel(h, d) : ''}"></i>`).join('')}</span></button>`;
+  const item = (h) => `<button class="hitem" data-act="edithabit" data-hid="${h.id}"><span class="hi-top"><span class="hemo">${esc(h.emoji || '•')}</span><span class="hi-txt"><b>${esc(h.name)}</b><span>${esc(hSched(h))}</span></span><span class="hi-st">${esc(hStat(h))}</span></span><span class="h14" style="--hc:${hColor(h.color)}">${days.map(d => `<i class="${isLim(h) ? (d < hCreated(h) ? '' : hMet(h, d) ? 'on' : 'over') : hMet(h, d) ? 'on' : hVal(h, d) ? 'part' : ''}${d === t ? ' now' : ''}" title="${esc(dayShort(d))}${hLabel(h, d) ? ': ' + hLabel(h, d) : ''}"></i>`).join('')}</span></button>`;
   let s = hs.length ? `<div class="hhead"><span>Last 2 weeks</span><span>${esc(dayShort(days[0]))} – ${esc(dayShort(t))}</span></div>${hs.map(item).join('')}`
     : `<div class="empty">No habits yet. Add one, like drinking water or reading 20 minutes, and it shows up on today for one-tap logging.</div>`;
   if (arch.length) { const open = S.ui.open.harch; s += `<button class="showmore harch" data-act="toggle" data-key="harch">Archived · ${arch.length} ${open ? '▴' : '▾'}</button>${open ? arch.map(item).join('') : ''}`; }
@@ -958,8 +981,8 @@ function openHabits() {
 // New / edit habit. The sheet edits a draft; Save writes it.
 function habitSheet(id, draft) {
   const h = id ? S.habits.get(id) : null;
-  const d = draft || (h ? { name: h.name, emoji: h.emoji || '', color: h.color || 'blue', freq: h.freq || 'day', days: h.days || [0, 1, 2, 3, 4], per: h.per || 3, goal: h.goal || 'once', target: h.target || 1, remind: h.remind || '' }
-    : { name: '', emoji: '💧', color: HCOLORS[habitsAll().length % HCOLORS.length][0], freq: 'day', days: [0, 1, 2, 3, 4], per: 3, goal: 'once', target: 1, remind: '' });
+  const d = draft || (h ? { name: h.name, emoji: h.emoji || '', color: h.color || 'blue', freq: h.freq || 'day', days: h.days || [0, 1, 2, 3, 4], per: h.per || 3, goal: h.goal || 'once', target: h.target || 1, remind: h.remind || '', limDay: h.limDay ?? 3, limWeek: h.limWeek ?? 0, limMonth: h.limMonth ?? 0 }
+    : { name: '', emoji: '💧', color: HCOLORS[habitsAll().length % HCOLORS.length][0], freq: 'day', days: [0, 1, 2, 3, 4], per: 3, goal: 'once', target: 1, remind: '', limDay: 3, limWeek: 0, limMonth: 0 });
   const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   const stepper = (act, val, unit) => `<div class="hstep2"><div class="stepper"><button aria-label="Less" data-act="${act}" data-d="-1">${I.minus}</button><div>${val}</div><button aria-label="More" data-act="${act}" data-d="1">${I.plus(18, 2.5)}</button></div><span>${unit}</span></div>`;
   const today = todayK();
@@ -967,15 +990,16 @@ function habitSheet(id, draft) {
 <div class="field"><label class="eyebrow" for="hname">Name</label><input id="hname" value="${esc(d.name)}" placeholder="e.g. Drink water" ${h ? '' : 'autofocus'} autocomplete="off" enterkeyhint="done"></div>
 <div class="grp"><div class="eyebrow">Icon</div><div class="emopick">${HEMOJI.map(e => `<button data-act="hemoji" data-e="${e}" aria-pressed="${d.emoji === e}">${e}</button>`).join('')}</div></div>
 <div class="grp"><div class="eyebrow">Colour</div><div class="swatches">${HCOLORS.map(([c, hex]) => `<button class="sw" data-act="hcolor" data-c="${c}" style="background:${hex}" aria-label="${c}" aria-pressed="${d.color === c}"></button>`).join('')}</div></div>
-<div class="grp"><div class="eyebrow">How often</div>${seg('hfreq', [['day', 'Every day'], ['days', 'Some days'], ['week', 'Times a week']], d.freq)}
+<div class="grp"><div class="eyebrow">Type</div>${seg('hgoal', [['once', 'Just do it'], ['count', 'Count'], ['min', 'Minutes'], ['limit', 'Limit']], d.goal)}
+${d.goal === 'count' ? stepper('htarget', d.target, d.target === 1 ? 'time' : 'times') : d.goal === 'min' ? stepper('htarget', d.target, 'minutes') : ''}
+${d.goal === 'limit' ? `<div class="small" style="color:var(--ink-3);margin-top:6px">Tap once each time (one coffee, one drink). Set any of the caps below; leave one at No limit to skip it.</div>${[['limDay', 'a day'], ['limWeek', 'a week'], ['limMonth', 'a month']].map(([f, l]) => `<div class="hstep2"><div class="stepper"><button aria-label="Less" data-act="hlim" data-f="${f}" data-d="-1">${I.minus}</button><div>${d[f] || '–'}</div><button aria-label="More" data-act="hlim" data-f="${f}" data-d="1">${I.plus(18, 2.5)}</button></div><span>${d[f] ? `max ${l}` : `No limit ${l}`}</span></div>`).join('')}` : ''}</div>
+${d.goal === 'limit' ? '' : `<div class="grp"><div class="eyebrow">How often</div>${seg('hfreq', [['day', 'Every day'], ['days', 'Some days'], ['week', 'Times a week']], d.freq)}
 ${d.freq === 'days' ? `<div class="hdays">${HDAYS.map((x, i) => `<button data-act="hday" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${HDAYL[i]}">${x}</button>`).join('')}</div>` : ''}
-${d.freq === 'week' ? stepper('hper', d.per, d.per === 1 ? 'time a week' : 'times a week') : ''}</div>
-<div class="grp"><div class="eyebrow">Goal each time</div>${seg('hgoal', [['once', 'Just do it'], ['count', 'Count'], ['min', 'Minutes']], d.goal)}
-${d.goal === 'count' ? stepper('htarget', d.target, d.target === 1 ? 'time' : 'times') : d.goal === 'min' ? stepper('htarget', d.target, 'minutes') : ''}</div>
+${d.freq === 'week' ? stepper('hper', d.per, d.per === 1 ? 'time a week' : 'times a week') : ''}</div>`}
 <div class="grp"><div class="eyebrow">Reminder, optional</div><div class="row">${isDesk()
     ? `<input id="hrem" type="time" class="newtag" style="flex:1" value="${d.remind}" aria-label="Reminder time">`
     : `<button class="bigbtn" style="flex:1">${d.remind ? `Remind me at ${clockAP(d.remind)}` : 'Add a reminder'}<input id="hrem" class="overlay-input" type="time" step="300" data-act="hremin" value="${d.remind}" aria-label="Reminder time"></button>`}
-${d.remind ? `<button class="bigbtn" style="padding:0 12px" data-act="hremclear" aria-label="Remove reminder">✕</button>` : ''}</div><div class="small" style="color:var(--ink-3)">Sent only on days it's due and not yet done. Needs notifications turned on in Settings.</div></div>
+${d.remind ? `<button class="bigbtn" style="padding:0 12px" data-act="hremclear" aria-label="Remove reminder">✕</button>` : ''}</div><div class="small" style="color:var(--ink-3)">${d.goal === 'limit' ? 'An evening check-in with your totals.' : "Sent only on days it's due and not yet done."} Needs notifications turned on in Settings.</div></div>
 ${h && hDue(h, today) || h && hVal(h, today) ? `<button class="boardrow" data-act="hadjopen" data-hid="${h.id}"><span><span style="color:var(--ink-2)">Today</span>&nbsp;&nbsp;<b style="font-weight:600">${esc(hLabel(h, today) || 'Not done')}</b></span>${I.chev}</button>` : ''}
 <div class="foot">${h ? `<span><button class="link" style="font-size:14px" data-act="harchive" data-hid="${h.id}">${h.archived ? 'Restore' : 'Archive'}</button><button class="link" style="font-size:14px;color:var(--now)" data-act="hdelete" data-hid="${h.id}">Delete</button></span>` : '<span></span>'}<button class="bigbtn dark" style="padding:0 20px" data-act="savehabit">Save</button></div>`, { id: 'habit:' + (id || 'new'), habit: id || null, hd: d });
 }
@@ -1435,17 +1459,18 @@ document.addEventListener('click', async (e) => {
       put('habit', h.id, { ['d' + k]: nv }); render(); hAdjSheet(h.id, k); return; }
     case 'newhabit': habitSheet(null); return;
     case 'edithabit': habitSheet(el.dataset.hid); return;
-    case 'hemoji': case 'hcolor': case 'hfreq': case 'hgoal': case 'hday': case 'hper': case 'htarget': case 'hremclear': { const d = hDraft(); if (!d) return;
+    case 'hemoji': case 'hcolor': case 'hfreq': case 'hgoal': case 'hday': case 'hper': case 'htarget': case 'hremclear': case 'hlim': { const d = hDraft(); if (!d) return;
       if (act === 'hemoji') d.emoji = el.dataset.e; else if (act === 'hcolor') d.color = el.dataset.c; else if (act === 'hfreq') d.freq = el.dataset.v;
-      else if (act === 'hgoal') { d.goal = el.dataset.v; d.target = d.goal === 'min' ? (d.target > 1 ? d.target : 20) : d.goal === 'count' ? (d.target > 1 && d.target < 50 ? d.target : 8) : 1; }
+      else if (act === 'hgoal') { d.goal = el.dataset.v; d.target = d.goal === 'min' ? (d.target > 1 ? d.target : 20) : d.goal === 'count' ? (d.target > 1 && d.target < 50 ? d.target : 8) : 1; if (d.goal === 'limit' && (!d.emoji || d.emoji === '💧')) d.emoji = '☕'; }
       else if (act === 'hday') { const i = Number(el.dataset.i); d.days = d.days.includes(i) ? d.days.filter(x => x !== i) : [...d.days, i].sort(); }
       else if (act === 'hper') d.per = Math.min(7, Math.max(1, d.per + Number(el.dataset.d)));
       else if (act === 'htarget') d.target = Math.max(1, d.target + Number(el.dataset.d) * (d.goal === 'min' ? 5 : 1));
       else if (act === 'hremclear') d.remind = '';
+      else if (act === 'hlim') d[el.dataset.f] = Math.max(0, (Number(d[el.dataset.f]) || 0) + Number(el.dataset.d));
       habitSheet(st.habit, d); return; }
     case 'savehabit': { const d = hDraft(); if (!d) return; d.name = d.name.trim(); if (!d.name) { $('#hname').focus(); return; }
-      if (d.freq === 'days' && !d.days.length) { toast('Pick at least one day'); return; }
-      const f = { name: d.name, emoji: d.emoji, color: d.color, freq: d.freq, days: d.days, per: d.per, goal: d.goal, target: d.goal === 'once' ? 1 : d.target, remind: d.remind };
+      if (d.goal !== 'limit' && d.freq === 'days' && !d.days.length) { toast('Pick at least one day'); return; }
+      const f = { name: d.name, emoji: d.emoji, color: d.color, freq: d.freq, days: d.days, per: d.per, goal: d.goal, target: d.goal === 'once' || d.goal === 'limit' ? 1 : d.target, remind: d.remind, limDay: d.limDay, limWeek: d.limWeek, limMonth: d.limMonth };
       const id = st.habit || rid('h_'); put('habit', id, st.habit ? f : { ...f, o: Date.now(), created: new Date().toISOString(), archived: false });
       if (isDesk()) habitsSheet(); else { closeSheet(); if (S.ui.mtab !== 'habits') openHabits(); } render(); toast(st.habit ? 'Habit saved' : `${d.name} added · log it from today`); return; }
     case 'harchive': { const h = S.habits.get(el.dataset.hid); if (!h) return; put('habit', h.id, { archived: !h.archived }); if (isDesk()) habitsSheet(); else closeSheet(); render(); toast(h.archived ? 'Habit restored' : 'Habit archived · its history is kept', true); return; }

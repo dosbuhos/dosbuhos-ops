@@ -802,12 +802,23 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .htile .hn { font-size: 12px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .htile .hv { font-size: 11px; line-height: 1; color: var(--ink-3); }
 .hhide { flex: none; align-self: center; background: none; border: 0; color: var(--ink-3); font: inherit; font-size: 12px; padding: 8px; }
-.hdone { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.hdone { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 16px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 13px; }
 .hdone .hdots { display: flex; }
 .hdone .hdots i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg); display: inline-flex; align-items: center; justify-content: center; margin-left: -6px; }
 .hdone .hdots i:first-child { margin-left: 0; }
 .hdone .hdots svg { width: 11px; height: 11px; fill: none; stroke: #111318; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.hdone .hshow { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+.hdone .hdbtn { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.hdone .hshow { margin-left: auto; color: var(--ink-3); font-size: 12px; background: none; border: 0; font-family: inherit; cursor: pointer; padding: 4px 0 4px 8px; }
+.hlimchip { border: 1px solid var(--line-2); background: var(--seg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; cursor: pointer; -webkit-touch-callout: none; user-select: none; }
+.hlimchip.over { border-color: var(--now); color: var(--now); }
+.hring.lim.atcap .arc { stroke: var(--sun); }
+.hring.lim.over .trk, .hring.lim.over .arc { stroke: var(--now); }
+.h14 i.over { background: var(--now); }
+.hlimsum { display: flex; gap: 8px; }
+.hlimsum > div { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--seg); }
+.hlimsum b { font-size: 22px; font-weight: 700; }
+.hlimsum span { font-size: 12px; color: var(--ink-2); }
+.hlimsum .over b { color: var(--now); }
 .caphab { border-top: 1px solid var(--line); padding-top: 12px; }
 .caphab .hrow { border-top: 0; padding: 4px 0 0; }
 .dhabits .dhab { -webkit-touch-callout: none; }

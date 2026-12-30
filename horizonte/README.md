@@ -143,3 +143,7 @@ Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or l
 - Computer: "Habits today" at the top of the lists panel; right-click a habit to adjust.
 - Reminders: the 5-minute cron sends a push at a habit's reminder time when it is due and not done (devices with alerts on).
 - Habits never count toward Inbox or Late.
+
+## v87: limits
+- Habit goal `limit`: "no more than" caps `limDay`, `limWeek` (ISO week, Mon–Sun) and `limMonth` (calendar month); 0 = no cap. Tap adds one. Ring fills toward the tightest cap, amber at a cap, red when over. A day is a success when every cap held as of that day (streaks and the two-week grid use that).
+- Limits are always shown and never count toward "all done"; on the collapsed line they stay as small tappable chips. A reminder on a limit is an evening check-in with the day's total.

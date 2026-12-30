@@ -89,6 +89,10 @@ export async function tick(env, origin) {
   // habit reminders: at the habit's reminder time (this 5-minute tick), when it is due today and not yet done
   const hrows = (await env.DB.prepare("SELECT id, data FROM rec WHERE kind = 'habit' AND COALESCE(json_extract(data, '$.del'), '') = '' AND COALESCE(json_extract(data, '$.remind'), '') != ''").all()).results;
   for (const r of hrows) { const h = { id: r.id, ...JSON.parse(r.data) }; if (h.archived) continue;
+    if (h.goal === 'limit') { // evening check-in with the totals
+      const m = toMin(h.remind); if (now.min < m || now.min >= m + 5 || !await once(env, `habit:${h.id}:${now.day}`)) continue;
+      const msg = { title: `${h.emoji ? h.emoji + ' ' : ''}${h.name}`, body: `${Number(h['d' + now.day] || 0)} today${Number(h.limDay) ? ` of ${h.limDay}` : ''}`, tag: 'habit-' + h.id, url: '/' };
+      for (const s of subs) if (s.alerts) await send(env, origin, s, msg); continue; }
     const m = toMin(h.remind); if (now.min < m || now.min >= m + 5 || !habitDue(h, now.day) || habitMet(h, now.day)) continue;
     if (!await once(env, `habit:${h.id}:${now.day}`)) continue;
     const msg = { title: `${h.emoji ? h.emoji + ' ' : ''}${h.name}`, body: h.goal === 'count' ? `${Number(h['d' + now.day] || 0)} of ${h.target} so far today` : h.goal === 'min' ? `${h.target} minutes today` : 'Not done yet today', tag: 'habit-' + h.id, url: '/' };
