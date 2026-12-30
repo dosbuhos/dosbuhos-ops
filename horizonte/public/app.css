@@ -845,3 +845,12 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .hdays button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .hstep2 { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
 .hstep { align-self: center; }
+
+/* v90: habits open from the right end of today's unscheduled line */
+.m .foldrow .hfold { margin-left: auto; text-align: right; }
+.m .foldrow .hfold.alldone { color: var(--ok, #4ADE80); }
+.m .foldrow .hfold .hover { width: 7px; height: 7px; border-radius: 50%; background: var(--now); margin-right: 6px; }
+.hrow.inbody { border-top: 0; padding: 2px 0 8px; margin: 0 -4px; }
+.hfoldbtn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.hfoldbtn svg { width: 14px; height: 14px; transition: transform .15s; }
+.hfoldbtn[aria-expanded=false] svg { transform: rotate(-90deg); }

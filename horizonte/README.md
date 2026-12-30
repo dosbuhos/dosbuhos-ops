@@ -150,3 +150,7 @@ Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or l
 
 ## v88: monthly goals
 - Habit `freq: 'month'` with `per` (1–31): "N times a month", calendar month. Shown on today until the month's N are done; the streak counts months in a row that hit N.
+
+## v90: habits fold away
+- Phone: habits moved out of the header. Today's "unscheduled" line has "Habits · n of m" on its right end (a red dot when a limit is over); tapping it opens the rings below the line (`ui.open.mhab`), tapping the left side opens the unscheduled tasks as before.
+- Computer: "Habits today" in the lists panel folds with its header (`ui.dhfold`).

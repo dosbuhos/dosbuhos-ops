@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 88;
+const BUILD = 90;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -778,7 +778,9 @@ function mHours() {
   } else {
     const untimed = [...P.meetings.filter(x => !x.at), ...P.targets, ...P.rest].filter(isOpen), fin = untimedDone(P), open = !!S.ui.open.mun;
     const lbl = untimed.length ? `${untimed.length} unscheduled${fin.length ? ` · ${fin.length} done` : ''}` : fin.length ? `No time set · ${fin.length} done` : 'Add a task';
-    body += `<div class="foldrow"><button class="lbl" data-act="toggle" data-key="mun" aria-expanded="${open}">${lbl} ${open ? I.down : I.chev}</button></div>`;
+    const hab = k === t ? habitsDue(k) : [], hopen = !!S.ui.open.mhab;
+    body += `<div class="foldrow"><button class="lbl" data-act="toggle" data-key="mun" aria-expanded="${open}">${lbl} ${open ? I.down : I.chev}</button>${hab.length ? habFold(k, hab, hopen) : ''}</div>`;
+    if (hab.length && hopen) body += `<div class="hrow inbody">${hab.map(h => hTile(h, k)).join('')}</div>`;
     if (open) { body += `<div class="qadd"><span class="box" aria-hidden="true"></span><input class="inline-add" id="ia-${k}" data-addto="${k}" placeholder="Add…" aria-label="Add a task to ${relDay(k) || dayShort(k)}" autocomplete="off" enterkeyhint="done"></div>`;
       body += untimed.map(x => mcard(x)).join('') + fin.map(x => mcard(x)).join(''); }
   }
@@ -786,7 +788,7 @@ function mHours() {
   body += `<div class="hgrid"><div class="gutter" aria-hidden="true">${gutter}</div>${gridHTML(k, MG, h0, h1, { mobile: true, edge: 3, skipOpen: past })}</div>`;
   const title = `<button class="tdy ${k === t ? 'cur' : ''}" data-act="mtoday" ${k === t ? 'aria-current="date"' : ''}>Today</button><span class="date">${MON[d.getMonth()]} ${d.getDate()}, ${DOW[d.getDay()]}</span>`;
   const right = `<button class="plain" aria-label="In review" data-act="summary" data-k="${k}">${I.chart}</button><button class="plain" data-sync aria-label="Sync status" data-act="settings"></button>`;
-  return `<header class="mh hours">${mtop(title, right)}${weekStrip(k)}${k === t ? habitRow(k) : ''}</header>
+  return `<header class="mh hours">${mtop(title, right)}${weekStrip(k)}</header>
 <main class="mm" data-list="hours" data-swipe="day" data-k="${k}">${body}</main>`;
 }
 function mDoneToggle(key, done) {
@@ -938,16 +940,17 @@ function hRing(h, k, s = 36) {
 }
 const hTile = (h, k) => `<button class="htile" data-act="hlog" data-hid="${h.id}" data-k="${k}" aria-label="${esc(h.name)}${hLabel(h, k) ? ': ' + hLabel(h, k) : ''}">${hRing(h, k)}<span class="hn">${esc(h.name)}</span><span class="hv">${hLabel(h, k) || 'Tap'}</span></button>`;
 // Phone: the row under the week strip on today. Shrinks to one line once everything due is done.
-function habitRow(k) {
-  const hs = habitsDue(k); if (!hs.length) return '';
-  const goals = hs.filter(h => !isLim(h)), lims = hs.filter(isLim), all = goals.length > 0 && goals.every(h => hMet(h, k));
-  if (all && !S.ui.open.hshow) return `<div class="hdone"><button class="hdbtn" data-act="toggle" data-key="hshow"><span class="hdots">${goals.slice(0, 6).map(h => `<i style="background:${hColor(h.color)}">${HCHECK}</i>`).join('')}</span><span>${goals.length === 1 ? `${esc(goals[0].name)} done` : `All ${goals.length} done`}</span></button>${lims.map(h => `<button class="hlimchip${hLim(h, k).over.length ? ' over' : ''}" data-act="hlog" data-hid="${h.id}" data-k="${k}" aria-label="${esc(h.name)}: ${hLabel(h, k)}, tap to add one">${esc(h.emoji || '•')} ${hVal(h, k)}</button>`).join('')}<button class="hshow" data-act="toggle" data-key="hshow">Show</button></div>`;
-  return `<div class="hrow">${hs.map(h => hTile(h, k)).join('')}${all ? `<button class="hhide" data-act="toggle" data-key="hshow" aria-label="Hide habits">Hide</button>` : ''}</div>`;
+// Phone: the right end of today's "unscheduled" line. Says how many habits are done; tap to open the rings below it.
+function habFold(k, hs, open) {
+  const goals = hs.filter(h => !isLim(h)), n = goals.filter(h => hMet(h, k)).length, over = hs.some(h => isLim(h) && hLim(h, k).over.length);
+  const txt = goals.length ? `Habits · ${n} of ${goals.length}` : `Habits · ${hs.length}`;
+  return `<button class="lbl hfold${goals.length && n === goals.length ? ' alldone' : ''}" data-act="toggle" data-key="mhab" aria-expanded="${open}">${over ? '<i class="hover"></i>' : ''}${txt} ${open ? I.down : I.chev}</button>`;
 }
 // Computer: a short checklist at the top of the lists panel.
 function deskHabits() {
   const k = todayK(), hs = habitsDue(k), gs = hs.filter(h => !isLim(h)), n = gs.filter(h => hMet(h, k)).length;
-  return `<div class="navhead"><span class="eyebrow">Habits today${gs.length ? ` · ${n} of ${gs.length}` : ''}</span><button class="link" data-act="openhabits">${habitsList().length ? 'Manage' : '+ New habit'}</button></div>${hs.length ? `<div class="navgroup dhabits">${hs.map(h => `<button class="navrow dhab" data-act="hlog" data-hid="${h.id}" data-k="${k}" title="Right-click to adjust">${hRing(h, k, 24)}<span class="lbl">${esc(h.name)}</span><span class="n">${hLabel(h, k)}</span></button>`).join('')}</div>` : ''}`;
+  const fold = !!S.ui.dhfold && hs.length;
+  return `<div class="navhead">${hs.length ? `<button class="eyebrow hfoldbtn" data-act="dhfold" aria-expanded="${!fold}">${I.down}Habits today${gs.length ? ` · ${n} of ${gs.length}` : ''}</button>` : '<span class="eyebrow">Habits today</span>'}<button class="link" data-act="openhabits">${habitsList().length ? 'Manage' : '+ New habit'}</button></div>${hs.length && !fold ? `<div class="navgroup dhabits">${hs.map(h => `<button class="navrow dhab" data-act="hlog" data-hid="${h.id}" data-k="${k}" title="Right-click to adjust">${hRing(h, k, 24)}<span class="lbl">${esc(h.name)}</span><span class="n">${hLabel(h, k)}</span></button>`).join('')}</div>` : ''}`;
 }
 // One tap: a yes/no habit toggles, minutes fill to the goal (tap again to clear), a count goes up by one.
 function hTap(id, k) {
@@ -1457,6 +1460,7 @@ document.addEventListener('click', async (e) => {
     case 'markdone': case 'reopen': toggleDone(st.id); closeSheet(); render(); return;
     case 'delete': put('task', st.id, { del: new Date().toISOString() }); closeSheet(); render(); toast('Deleted', true); return;
     case 'openhabits': openHabits(); return;
+    case 'dhfold': S.ui.dhfold = !S.ui.dhfold; saveUI(); render(); return;
     case 'habitsback': if (history.state?.hz === 'habits') { history.back(); return; } S.ui.mtab = S.ui.mprev || 'hours'; render(); return;
     case 'hlog': { hTap(el.dataset.hid, el.dataset.k); const row = st?.capture && $('.caphab .hrow'); if (row) row.innerHTML = habitsDue(el.dataset.k).map(h => hTile(h, el.dataset.k)).join(''); return; }
     case 'hadjopen': hAdjSheet(el.dataset.hid, todayK()); return;
