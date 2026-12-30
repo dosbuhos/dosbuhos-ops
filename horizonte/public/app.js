@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 91;
+const BUILD = 92;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -437,7 +437,7 @@ function render() {
   if (desk && pnl) { const n = $('.panel'); if (n) n.scrollTop = pScroll; }
   if (!desk && lastLayout === 'mob' && mScroll != null && $('.mm') && !S.ui.mjump) $('.mm').scrollTop = mScroll;
   if (!desk && S.ui.mtab === 'hours' && (S.ui.mjump || lastLayout !== 'mob')) scrollPhoneHours();
-  if (!desk) { S.ui.mjump = false; $('.mbar [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  if (!desk) { S.ui.mjump = false; keepTabInView(); }
   if (desk && S.ui.zoom === 'hours' && !tlScroll) scrollHoursToNow();
   lastLayout = desk ? 'desk' : 'mob';
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if ('value' in el && keep.v != null) el.value = keep.v; } }
@@ -745,6 +745,17 @@ const MBAR = [['inbox', 'Inbox'], ['late', 'Late'], ['hours', 'Hours'], ['days',
 // Late = open tasks whose day or period has passed. Meetings that passed are not late, they just happened.
 const lateTasks = () => overdueTasks().filter(t => t.kind !== 'meeting');
 const MG = 56; // px per hour on the phone grid
+// The view bar starts at Inbox. It slides only as far as needed to show the current tab fully, never centring it
+// (centring pushed Inbox off the left edge on open).
+function keepTabInView() {
+  const bar = $('.mbar'), cur = bar?.querySelector('[aria-current]'); if (!cur) return;
+  const pad = 16, right = cur.offsetLeft + cur.offsetWidth + pad;
+  if (right <= bar.clientWidth) { bar.scrollLeft = 0; return; }
+  const left = cur.offsetLeft - pad; let x = bar.scrollLeft;
+  if (right > x + bar.clientWidth) x = right - bar.clientWidth; // reveal its right edge
+  if (left < x) x = left; // ...without hiding its left edge
+  bar.scrollLeft = x;
+}
 function renderMobile() {
   const tab = S.ui.mtab, n = inboxCount(), nl = lateTasks().length;
   if (['days', 'weeks', 'months', 'quarters', 'years', 'horizons'].includes(tab)) S.ui.mzoom = tab;
