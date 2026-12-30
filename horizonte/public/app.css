@@ -797,7 +797,7 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .hring .he svg { position: static; transform: none; width: 0.9em; height: 0.9em; fill: none; stroke: #111318; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hrow { display: flex; gap: 2px; padding: 8px 6px 9px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); }
 .hrow::-webkit-scrollbar { display: none; }
-.htile { flex: 1 0 64px; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 2px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; border-radius: 10px; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.htile { -webkit-user-select: none; flex: 1 0 64px; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 2px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; border-radius: 10px; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
 .htile:active { background: var(--hover); }
 .htile .hn { font-size: 12px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .htile .hv { font-size: 11px; line-height: 1; color: var(--ink-3); }

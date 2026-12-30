@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 92;
+const BUILD = 93;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -1703,14 +1703,17 @@ let hHold = null;
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch') return; const ht = e.target.closest('[data-act=hlog]'); if (!ht) return;
   const x = e.clientX, y = e.clientY; clearTimeout(hHold?.t);
-  hHold = { x, y, t: setTimeout(() => { hHold = null; navigator.vibrate?.(10); suppressClick = true; setTimeout(() => { suppressClick = false; }, 600); hAdjSheet(ht.dataset.hid, ht.dataset.k); }, 500) };
+  hHold = { x, y, t: setTimeout(() => { hHold = null; if (sheetState?.hadj === ht.dataset.hid) return; navigator.vibrate?.(10); suppressClick = true; setTimeout(() => { suppressClick = false; }, 600); hAdjSheet(ht.dataset.hid, ht.dataset.k); }, 500) };
 });
 ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, (e) => { if (hHold && (e.type !== 'pointermove' || Math.hypot(e.clientX - hHold.x, e.clientY - hHold.y) > 8)) { clearTimeout(hHold.t); hHold = null; } }));
 const subHoldCancel = (e) => { if (subHold && (e.type !== 'pointermove' || Math.hypot(e.clientX - subHold.x, e.clientY - subHold.y) > 8)) { clearTimeout(subHold.t); subHold = null; } };
 ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, subHoldCancel));
 document.addEventListener('contextmenu', (e) => {
   const ht = e.target.closest('[data-act=hlog]');
-  if (ht) { e.preventDefault(); if (e.pointerType !== 'touch') hAdjSheet(ht.dataset.hid, ht.dataset.k); return; }
+  // Android turns a long press into contextmenu and cancels the pointer, so the hold timer never fires: open it from here.
+  if (ht) { e.preventDefault(); clearTimeout(hHold?.t); hHold = null; if (sheetState?.hadj === ht.dataset.hid) return;
+    if (e.pointerType === 'touch' || lastPtr === 'touch') { navigator.vibrate?.(10); suppressClick = true; setTimeout(() => { suppressClick = false; }, 600); }
+    hAdjSheet(ht.dataset.hid, ht.dataset.k); return; }
   const sr = e.target.closest('.sheet .subrow[data-i]');
   if (sr) { e.preventDefault(); subMenu(+sr.dataset.i, e.clientX, e.clientY); return; }
   const card = e.target.closest('.card[data-tid]'); if (!card) return; e.preventDefault();
