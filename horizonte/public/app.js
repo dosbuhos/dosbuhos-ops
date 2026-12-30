@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 90;
+const BUILD = 91;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -890,6 +890,8 @@ function hLim(h, k) { // totals and caps as of day k
   const over = L.filter(x => x[1] > x[2]), left = L.length ? Math.min(...L.map(x => x[2] - x[1])) : Infinity, tight = L.slice().sort((a, b) => (a[2] - a[1]) - (b[2] - b[1]))[0];
   return { L, over, left, tight, ratio: L.length ? Math.max(...L.map(x => x[1] / x[2])) : 0 };
 }
+// Two-week grid for a limit shows how much was logged: empty = none, light = some, full = at a cap, red = over.
+const hLimCell = (h, d) => { const v = hVal(h, d); if (!v) return ''; const x = hLim(h, d); return x.over.length ? 'over' : x.left === 0 ? 'on' : 'part'; };
 const hCreated = (h) => (h.created || '').slice(0, 10) || '0000';
 function hMonthCount(h, k, upTo = true) { const [a, b] = periodRange(periodOf('month', k)); let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) { if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
 function hWeekCount(h, k, upTo = true) { const mon = weekStart(isoWeek(k)); let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
@@ -970,7 +972,7 @@ ${h.goal === 'count' || h.goal === 'min' || isLim(h) ? `<div class="stepper hste
 }
 function habitsBody() {
   const hs = habitsList(), arch = habitsAll().filter(h => h.archived), t = todayK(), days = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
-  const item = (h) => `<button class="hitem" data-act="edithabit" data-hid="${h.id}"><span class="hi-top"><span class="hemo">${esc(h.emoji || '•')}</span><span class="hi-txt"><b>${esc(h.name)}</b><span>${esc(hSched(h))}</span></span><span class="hi-st">${esc(hStat(h))}</span></span><span class="h14" style="--hc:${hColor(h.color)}">${days.map(d => `<i class="${isLim(h) ? (d < hCreated(h) ? '' : hMet(h, d) ? 'on' : 'over') : hMet(h, d) ? 'on' : hVal(h, d) ? 'part' : ''}${d === t ? ' now' : ''}" title="${esc(dayShort(d))}${hLabel(h, d) ? ': ' + hLabel(h, d) : ''}"></i>`).join('')}</span></button>`;
+  const item = (h) => `<button class="hitem" data-act="edithabit" data-hid="${h.id}"><span class="hi-top"><span class="hemo">${esc(h.emoji || '•')}</span><span class="hi-txt"><b>${esc(h.name)}</b><span>${esc(hSched(h))}</span></span><span class="hi-st">${esc(hStat(h))}</span></span><span class="h14" style="--hc:${hColor(h.color)}">${days.map(d => `<i class="${isLim(h) ? hLimCell(h, d) : hMet(h, d) ? 'on' : hVal(h, d) ? 'part' : ''}${d === t ? ' now' : ''}" title="${esc(dayShort(d))}${hLabel(h, d) ? ': ' + hLabel(h, d) : ''}"></i>`).join('')}</span></button>`;
   let s = hs.length ? `<div class="hhead"><span>Last 2 weeks</span><span>${esc(dayShort(days[0]))} – ${esc(dayShort(t))}</span></div>${hs.map(item).join('')}`
     : `<div class="empty">No habits yet. Add one, like drinking water or reading 20 minutes, and it shows up on today for one-tap logging.</div>`;
   if (arch.length) { const open = S.ui.open.harch; s += `<button class="showmore harch" data-act="toggle" data-key="harch">Archived · ${arch.length} ${open ? '▴' : '▾'}</button>${open ? arch.map(item).join('') : ''}`; }
