@@ -147,3 +147,6 @@ Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or l
 ## v87: limits
 - Habit goal `limit`: "no more than" caps `limDay`, `limWeek` (ISO week, Mon–Sun) and `limMonth` (calendar month); 0 = no cap. Tap adds one. Ring fills toward the tightest cap, amber at a cap, red when over. A day is a success when every cap held as of that day (streaks and the two-week grid use that).
 - Limits are always shown and never count toward "all done"; on the collapsed line they stay as small tappable chips. A reminder on a limit is an evening check-in with the day's total.
+
+## v88: monthly goals
+- Habit `freq: 'month'` with `per` (1–31): "N times a month", calendar month. Shown on today until the month's N are done; the streak counts months in a row that hit N.

@@ -131,7 +131,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 87;
+const BUILD = 88;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -889,17 +889,21 @@ function hLim(h, k) { // totals and caps as of day k
   return { L, over, left, tight, ratio: L.length ? Math.max(...L.map(x => x[1] / x[2])) : 0 };
 }
 const hCreated = (h) => (h.created || '').slice(0, 10) || '0000';
+function hMonthCount(h, k, upTo = true) { const [a, b] = periodRange(periodOf('month', k)); let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) { if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
 function hWeekCount(h, k, upTo = true) { const mon = weekStart(isoWeek(k)); let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upTo && d > k) break; if (hMet(h, d)) n++; } return n; }
 // Due on a day: every day; on its chosen weekdays; or, for "N times a week", every day until the week's N are done.
 function hDue(h, k) {
   if (isLim(h)) return true;
   if (h.freq === 'days') return (h.days || []).includes(hDow(k));
   if (h.freq === 'week') return hMet(h, k) || hWeekCount(h, k) < (h.per || 3);
+  if (h.freq === 'month') return hMet(h, k) || hMonthCount(h, k) < (h.per || 12);
   return true;
 }
 const habitsDue = (k) => habitsList().filter(h => hDue(h, k));
 function hStreak(h) {
   const t = todayK();
+  if (h.freq === 'month') { const per = h.per || 12; let n = 0, mk = periodOf('month', t); if (hMonthCount(h, t, false) >= per) n++; mk = shiftPeriod(mk, -1);
+    while (n < 120 && hMonthCount(h, periodRange(mk)[1], false) >= per) { n++; mk = shiftPeriod(mk, -1); } return n; }
   if (h.freq === 'week') { const per = h.per || 3; let n = 0, wk = isoWeek(t); if (hWeekCount(h, t, false) >= per) n++; wk = shiftPeriod(wk, -1);
     while (n < 300 && hWeekCount(h, periodRange(wk)[1], false) >= per) { n++; wk = shiftPeriod(wk, -1); } return n; }
   if (isLim(h)) { let n = 0, d = t; for (let i = 0; i < 1000 && d >= hCreated(h); i++, d = addDays(d, -1)) { if (!hMet(h, d)) break; n++; } return n; }
@@ -915,7 +919,7 @@ function hLabel(h, k) { const v = hVal(h, k), g = hTarget(h);
 function hSched(h) {
   if (isLim(h)) { const c = [['limDay', 'a day'], ['limWeek', 'a week'], ['limMonth', 'a month']].filter(([f]) => Number(h[f]) > 0).map(([f, l]) => `${h[f]} ${l}`); return c.length ? 'Max ' + c.join(' · ') : 'Count only'; }
   const goal = h.goal === 'count' || h.goal === 'min' ? `${hTarget(h)} ${hUnit(h)}` : '';
-  const when = h.freq === 'days' ? ((h.days || []).length ? (h.days || []).slice().sort().map(i => HDAYL[i]).join(', ') : 'No days picked') : h.freq === 'week' ? `${h.per || 3} times a week` : 'Every day';
+  const when = h.freq === 'days' ? ((h.days || []).length ? (h.days || []).slice().sort().map(i => HDAYL[i]).join(', ') : 'No days picked') : h.freq === 'week' ? `${h.per || 3} times a week` : h.freq === 'month' ? `${h.per || 12} times a month` : 'Every day';
   return [goal, when].filter(Boolean).join(' · ');
 }
 function hStat(h) {
@@ -923,6 +927,7 @@ function hStat(h) {
   if (isLim(h)) { const x = hLim(h, t); if (x.over.length) return `Over ${x.over[0][0] === 'day' ? 'today' : 'this ' + x.over[0][0]}`; const w = x.L.find(y => y[0] === 'week'), m = x.L.find(y => y[0] === 'month');
     return [w ? `Week ${w[1]}/${w[2]}` : '', m ? `Month ${m[1]}/${m[2]}` : ''].filter(Boolean).join(' · ') || `${hVal(h, t)} today`; }
   if (h.freq === 'week') { const n = hWeekCount(h, t, false), per = h.per || 3; return n >= per ? 'Done this week' : `${n} of ${per} this week`; }
+  if (h.freq === 'month') { const n = hMonthCount(h, t, false), per = h.per || 12, s = hStreak(h); return n >= per ? `Done this month${s >= 2 ? ` · 🔥 ${s}` : ''}` : `${n} of ${per} this month`; }
   const s = hStreak(h); return s >= 2 ? `🔥 ${s}` : hMet(h, t) ? 'Done today' : '';
 }
 function hRing(h, k, s = 36) {
@@ -993,9 +998,9 @@ function habitSheet(id, draft) {
 <div class="grp"><div class="eyebrow">Type</div>${seg('hgoal', [['once', 'Just do it'], ['count', 'Count'], ['min', 'Minutes'], ['limit', 'Limit']], d.goal)}
 ${d.goal === 'count' ? stepper('htarget', d.target, d.target === 1 ? 'time' : 'times') : d.goal === 'min' ? stepper('htarget', d.target, 'minutes') : ''}
 ${d.goal === 'limit' ? `<div class="small" style="color:var(--ink-3);margin-top:6px">Tap once each time (one coffee, one drink). Set any of the caps below; leave one at No limit to skip it.</div>${[['limDay', 'a day'], ['limWeek', 'a week'], ['limMonth', 'a month']].map(([f, l]) => `<div class="hstep2"><div class="stepper"><button aria-label="Less" data-act="hlim" data-f="${f}" data-d="-1">${I.minus}</button><div>${d[f] || '–'}</div><button aria-label="More" data-act="hlim" data-f="${f}" data-d="1">${I.plus(18, 2.5)}</button></div><span>${d[f] ? `max ${l}` : `No limit ${l}`}</span></div>`).join('')}` : ''}</div>
-${d.goal === 'limit' ? '' : `<div class="grp"><div class="eyebrow">How often</div>${seg('hfreq', [['day', 'Every day'], ['days', 'Some days'], ['week', 'Times a week']], d.freq)}
+${d.goal === 'limit' ? '' : `<div class="grp"><div class="eyebrow">How often</div>${seg('hfreq', [['day', 'Every day'], ['days', 'Some days'], ['week', 'Per week'], ['month', 'Per month']], d.freq)}
 ${d.freq === 'days' ? `<div class="hdays">${HDAYS.map((x, i) => `<button data-act="hday" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${HDAYL[i]}">${x}</button>`).join('')}</div>` : ''}
-${d.freq === 'week' ? stepper('hper', d.per, d.per === 1 ? 'time a week' : 'times a week') : ''}</div>`}
+${d.freq === 'week' ? stepper('hper', d.per, d.per === 1 ? 'time a week' : 'times a week') : d.freq === 'month' ? stepper('hper', d.per, d.per === 1 ? 'time a month' : 'times a month') : ''}</div>`}
 <div class="grp"><div class="eyebrow">Reminder, optional</div><div class="row">${isDesk()
     ? `<input id="hrem" type="time" class="newtag" style="flex:1" value="${d.remind}" aria-label="Reminder time">`
     : `<button class="bigbtn" style="flex:1">${d.remind ? `Remind me at ${clockAP(d.remind)}` : 'Add a reminder'}<input id="hrem" class="overlay-input" type="time" step="300" data-act="hremin" value="${d.remind}" aria-label="Reminder time"></button>`}
@@ -1460,10 +1465,10 @@ document.addEventListener('click', async (e) => {
     case 'newhabit': habitSheet(null); return;
     case 'edithabit': habitSheet(el.dataset.hid); return;
     case 'hemoji': case 'hcolor': case 'hfreq': case 'hgoal': case 'hday': case 'hper': case 'htarget': case 'hremclear': case 'hlim': { const d = hDraft(); if (!d) return;
-      if (act === 'hemoji') d.emoji = el.dataset.e; else if (act === 'hcolor') d.color = el.dataset.c; else if (act === 'hfreq') d.freq = el.dataset.v;
+      if (act === 'hemoji') d.emoji = el.dataset.e; else if (act === 'hcolor') d.color = el.dataset.c; else if (act === 'hfreq') { d.freq = el.dataset.v; if (d.freq === 'month' && d.per <= 7) d.per = 12; if (d.freq === 'week' && d.per > 7) d.per = 3; }
       else if (act === 'hgoal') { d.goal = el.dataset.v; d.target = d.goal === 'min' ? (d.target > 1 ? d.target : 20) : d.goal === 'count' ? (d.target > 1 && d.target < 50 ? d.target : 8) : 1; if (d.goal === 'limit' && (!d.emoji || d.emoji === '💧')) d.emoji = '☕'; }
       else if (act === 'hday') { const i = Number(el.dataset.i); d.days = d.days.includes(i) ? d.days.filter(x => x !== i) : [...d.days, i].sort(); }
-      else if (act === 'hper') d.per = Math.min(7, Math.max(1, d.per + Number(el.dataset.d)));
+      else if (act === 'hper') d.per = Math.min(d.freq === 'month' ? 31 : 7, Math.max(1, d.per + Number(el.dataset.d)));
       else if (act === 'htarget') d.target = Math.max(1, d.target + Number(el.dataset.d) * (d.goal === 'min' ? 5 : 1));
       else if (act === 'hremclear') d.remind = '';
       else if (act === 'hlim') d[el.dataset.f] = Math.max(0, (Number(d[el.dataset.f]) || 0) + Number(el.dataset.d));

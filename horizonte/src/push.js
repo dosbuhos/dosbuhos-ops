@@ -121,6 +121,7 @@ function habitMet(h, k) { return Number(h['d' + k] || 0) >= hTarget(h); }
 function habitDue(h, k) {
   const d = new Date(k + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7;
   if (h.freq === 'days') return (h.days || []).includes(dow);
+  if (h.freq === 'month') { let n = 0; for (let x = k.slice(0, 8) + '01'; x < k; x = new Date(new Date(x + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10)) if (habitMet(h, x)) n++; return n < (h.per || 12); }
   if (h.freq === 'week') { let n = 0; for (let i = 0; i < dow; i++) { const x = new Date(d.getTime() - (dow - i) * 864e5).toISOString().slice(0, 10); if (habitMet(h, x)) n++; } return n < (h.per || 3); }
   return true;
 }
