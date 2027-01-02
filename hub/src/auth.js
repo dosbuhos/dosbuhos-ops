@@ -1,5 +1,6 @@
 // Google sign-in (OAuth 2.0 / OpenID Connect) and Hub sessions.
 // Who gets in: anyone in the users table with active = 1, plus the HUB_ADMIN_EMAILS secret (created as admins on first sign-in).
+// A second Google address in user_aliases signs in as the user it points to.
 // Session = a row in D1 plus a signed cookie that names it, 30 days; removing the row or deactivating the user locks them out at once.
 // Needs: var GOOGLE_CLIENT_ID, secrets GOOGLE_CLIENT_SECRET and SESSION_SECRET; redirect URI https://<host>/auth/callback in Google Cloud.
 
@@ -39,6 +40,13 @@ export async function currentUser(request, env) {
   ).bind(sid, Date.now()).first();
   if (!row) return null;
   return { email: row.email, name: row.name, admin: row.is_admin === 1, sid: row.sid };
+}
+
+// Another Google address of someone already on the list (table user_aliases): the Hub signs them in as that person, so
+// every app sees one email for them whichever account they picked (Eric, 2 Jan 2027). Unknown addresses pass through.
+export async function resolveAlias(env, email) {
+  const r = await env.DB.prepare('SELECT email FROM user_aliases WHERE alias = ?').bind(email).first().catch(() => null);
+  return r && r.email ? String(r.email).toLowerCase() : email;
 }
 
 async function userFor(env, email, name) {
@@ -87,15 +95,16 @@ export async function handleAuth(request, env, url) {
     if (!r.ok || !tok.id_token) { console.log('google token exchange failed', r.status, tok.error, tok.error_description); return loginPage(url, `Google no confirmó el acceso (${tok.error || r.status}).`); }
     // id_token comes straight from Google's token endpoint over TLS, so its claims can be trusted; still check audience.
     const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-    const email = String(p.email || '').toLowerCase();
-    if (p.aud !== env.GOOGLE_CLIENT_ID || !p.email_verified || !email) return loginPage(url, 'Google no confirmó el acceso.');
+    const google = String(p.email || '').toLowerCase();
+    if (p.aud !== env.GOOGLE_CLIENT_ID || !p.email_verified || !google) return loginPage(url, 'Google no confirmó el acceso.');
+    const email = await resolveAlias(env, google);
     const u = await userFor(env, email, String(p.name || ''));
-    if (!u) { await audit(env, email, 'login.denied'); return loginPage(url, `${email} no tiene acceso. Pide a Eric que te agregue.`); }
+    if (!u) { await audit(env, google, 'login.denied'); return loginPage(url, `${google} no tiene acceso. Pide a Eric que te agregue.`); }
     const sid = crypto.randomUUID();
     const exp = Math.floor(Date.now() / 1000) + DAYS * 86400;
     await env.DB.prepare('INSERT INTO sessions (id, email, created_at, expires_at, ua) VALUES (?, ?, ?, ?, ?)')
       .bind(sid, email, Date.now(), exp * 1000, (request.headers.get('user-agent') || '').slice(0, 200)).run();
-    await audit(env, email, 'login');
+    await audit(env, email, 'login', '', google !== email ? `con ${google}` : '');
     const next = decodeURIComponent(state.split('.').slice(1).join('.') || '/');
     const headers = new Headers({ location: next.startsWith('/') && !next.startsWith('//') ? next : '/' });
     headers.append('set-cookie', cookie(COOKIE, `${sid}|${exp}|${await hmac(env, `${sid}|${exp}`)}`, DAYS * 86400));

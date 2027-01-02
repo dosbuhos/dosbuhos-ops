@@ -20,7 +20,7 @@ no build step. Scope: https://claude.ai/artifact/J8sWyuAjcF942KVg2KcoiD
 
 1. Cloudflare dashboard → Workers & Pages → Create → Import a repository → `dosbuhos-ops`.
 2. Project name `hub` (must match `name` in wrangler.jsonc), root directory `hub`, build command empty, deploy command `npx wrangler deploy`.
-3. Deploy. URL: `https://hub.dos-buhos.workers.dev`. Every push to `main` that touches `hub/` redeploys. Database migrations are not applied by the build: run `npm run db:remote` (or apply the new file in `migrations/` from Claude) before pushing code that needs them. 0001–0010 are applied.
+3. Deploy. URL: `https://hub.dos-buhos.workers.dev`. Every push to `main` that touches `hub/` redeploys. Database migrations are not applied by the build: run `npm run db:remote` (or apply the new file in `migrations/` from Claude) before pushing code that needs them. 0001–0031 are applied.
 
 ## One-time setup
 
@@ -30,6 +30,9 @@ no build step. Scope: https://claude.ai/artifact/J8sWyuAjcF942KVg2KcoiD
    - `HUB_ADMIN_EMAILS` — comma-separated Google accounts that are Hub admins from their first sign-in
 2. Google Cloud → that OAuth client → add redirect URI `https://hub.dos-buhos.workers.dev/auth/callback` (later also `https://apps.dosbuhos.com/auth/callback`).
 3. Sign in. Admin → People: add each person by Gmail and pick their apps and roles. Nobody not on the list can sign in.
+4. Someone with more than one Google account: add the other address to the `user_aliases` table (`alias` = that
+   address, `email` = their row in `users`). Signing in with it opens the Hub as them, with their apps and roles, and the
+   audit log says which address they used. There is no Admin screen for this yet; add it in D1.
 
 Emails stay out of this repo (it is public): people live in D1, admins in the HUB_ADMIN_EMAILS secret.
 
