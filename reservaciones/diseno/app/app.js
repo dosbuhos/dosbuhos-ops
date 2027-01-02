@@ -96,7 +96,37 @@ function poner(seccion, vista, html, clave = '') {
   document.body.className = `s-${seccion} v-${vista}`; app.innerHTML = html;
   if (!conVentas()) for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#ventas"]')) a.remove();
   conProgramas(seccion); conAviso(seccion); conToques();
-  ultima = clave; scrollTo(0, y); listo();
+  ultima = clave; scrollTo(0, y); if (tel.matches) { aSuTamano(); hojasQueCierran(); } listo();
+}
+
+// ---- The phone's screens fit it, and its sheets close without their X (Eric, 2 Jan 2027: on Melanie's phone the page
+// stayed zoomed in past the right edge, the X out of sight, and pulling the handle did nothing) ----
+/** A screen opens at the phone's own size: a zoom left over from pinching is undone (the viewport is told once not to
+ *  go past 1, then let go, so pinching still works on the new screen). */
+function aSuTamano() {
+  const vv = window.visualViewport, m = document.querySelector('meta[name="viewport"]');
+  if (!vv || !m || vv.scale <= 1.01) return;
+  const c = m.getAttribute('content'); m.setAttribute('content', `${c}, maximum-scale=1`); setTimeout(() => m.setAttribute('content', c), 350);
+}
+/** A sheet (a booking, a message, a review) closes by its X, by a tap on the dimmed page above it, or by pulling its top
+ *  (the handle and the X's row) down; a short pull springs back. Each one ends in its own X, so the page closes it as it
+ *  always has. */
+function hojasQueCierran() {
+  for (const h of app.querySelectorAll(deClase('hj'))) {
+    const x = [...h.querySelectorAll('button[aria-label="Cerrar"]')].find((b) => b.closest(deClase('hj')) === h); if (!x) continue;
+    const cerrar = () => x.click(), f = h.previousElementSibling;
+    if (f && esDeClase(f, 'fondo')) { f.style.cursor = 'pointer'; f.addEventListener('click', cerrar); }
+    const zona = [...h.querySelectorAll(`${deClase('asa')}, ${deClase('hj-x')}`)].filter((z) => z.closest(deClase('hj')) === h);
+    for (const z of zona) z.style.touchAction = 'none';
+    let y0 = null, dy = 0;
+    const suelta = (cierra) => { if (y0 === null) return; y0 = null; h.style.transition = 'transform .18s ease-out';
+      if (cierra) { h.style.transform = `translateY(${innerHeight}px)`; setTimeout(cerrar, 160); } else h.style.transform = ''; };
+    h.addEventListener('pointerdown', (e) => { if (e.button > 0 || e.target.closest('button, a') || !zona.some((z) => z.contains(e.target))) return;
+      y0 = e.clientY; dy = 0; h.style.transition = 'none'; try { h.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ } });
+    h.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); h.style.transform = dy ? `translateY(${dy}px)` : ''; });
+    h.addEventListener('pointerup', () => suelta(dy > 70));
+    h.addEventListener('pointercancel', () => suelta(false));
+  }
 }
 const fuera = (titulo, texto) => { document.body.className = 's-reservas v-espera'; ultima = '';
   app.innerHTML = `<div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: #f6f4ee; color: #1c1a18; font: 16px/1.45 Archivo, system-ui, sans-serif; text-align: center"><strong style="font-size: 18px">${titulo}</strong>${texto}</div>`; listo(); };

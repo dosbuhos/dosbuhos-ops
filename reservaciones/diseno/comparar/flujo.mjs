@@ -238,6 +238,23 @@ for (const ancho of [360, 390]) for (const [que, cuando, ruta, fila] of PANTALLA
   if (process.env.VER) { await v.p.screenshot({ path: `${DISENO}app/movil-${ancho}-${que.replace(/[^a-z0-9ñáéíóú]+/gi, '-')}.png`, fullPage: true }); }
   await v.cerrar();
 }
+// MOV-H. The phone's booking sheet closes without its X (Eric, 2 Jan 2027: on Melanie's phone the page sat zoomed past the
+// right edge, the X out of sight, and pulling the handle did nothing): a pull down from its top closes it, a short pull
+// springs back, a tap on the dimmed page above it closes it; the page is never wider than the phone.
+{ const v = await abrir({ cuando: momento('2026-11-28', '14:30'), ancho: 360, ruta: '#/reservas' }); rellena = true;
+  const listo = () => v.p.waitForFunction(() => document.documentElement.dataset.listo === location.hash && !document.body.classList.contains('v-espera'), null, { timeout: 10000 }).catch(() => v.errores.push('no se pintó'));
+  const abreFicha = async () => { await v.p.evaluate(() => { const e = document.querySelector('#app [role="list"] [data-id]'); if (e) (e.querySelector('a') || e).click(); });
+    await v.p.waitForFunction(() => /\/r\//.test(location.hash), null, { timeout: 8000 }).catch(() => {}); await listo(); await v.p.waitForTimeout(200); };
+  const tira = async (dy) => { const b = await v.p.evaluate(() => { const x = document.querySelector('#app section[role="dialog"] button[aria-label="Cerrar"]'); const r = x.getBoundingClientRect(); return { x: 40, y: r.top + r.height / 2 }; });
+    await v.p.mouse.move(b.x, b.y); await v.p.mouse.down(); for (let i = 1; i <= 6; i++) await v.p.mouse.move(b.x, b.y + dy * i / 6); await v.p.mouse.up(); await v.p.waitForTimeout(450); };
+  const hash = () => v.p.evaluate(() => location.hash);
+  await listo(); await abreFicha(); const en = await hash(), ancho = await v.p.evaluate(() => document.documentElement.scrollWidth);
+  await tira(25); const corto = await hash();
+  await tira(150); await listo(); const largo = await hash();
+  await abreFicha(); await v.p.evaluate(() => { const f = document.querySelector('#app section[role="dialog"]').previousElementSibling; f.click(); }); await v.p.waitForTimeout(300); await listo(); const fondo = await hash();
+  ok(/\/r\//.test(en) && ancho <= 360 && corto === en && !/\/r\//.test(largo) && !/\/r\//.test(fondo) && !v.errores.length,
+    `MOV-H la ficha del teléfono se cierra sin la X: abierta ${en}, ancho ${ancho}, jalón corto ${corto === en ? 'se queda' : 'cerró'}, jalón largo ${/\/r\//.test(largo) ? 'no cerró' : 'cerró'}, toque arriba ${/\/r\//.test(fondo) ? 'no cerró' : 'cerró'} ${v.errores.join(' | ')}`);
+  await v.cerrar(); }
 if (process.env.SOLO === 'MOV') { await nav.close(); cerrar(); console.log(`pantallas del teléfono: ${visto.length - fallas.length} de ${visto.length} bien`); for (const f of fallas) console.log(`  NO ${f}`); process.exit(fallas.length ? 1 : 0); }
 
 // ---- A. Tuesday 15 Dec 2026, 17:50: no service today. Computer, as an owner. ----
